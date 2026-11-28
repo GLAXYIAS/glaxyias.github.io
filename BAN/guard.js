@@ -493,6 +493,7 @@
   var updateChangedUrls = null; // files whose bytes really changed
   var updatePendingUrls = null;
   var updatePendingTries = 0;
+  var updateRestampAt = null;   // stamps seen moving without the bytes moving
   var UPDATE_CONFIRM_MS = 7000;
   // Give the ten-minute browser cache time to stop serving the old build before
   // interrupting anyone: the notice appears five minutes after the change is
@@ -637,6 +638,20 @@
     updateBaseline = build;
   }
 
+  // Take the new stamps for the files that are settled and keep the old stamp
+  // for any file still under watch, so a mixed answer is checked again instead
+  // of being forgotten.
+  function adoptSome(probes, urls) {
+    var old = updateProbes ? sigMap(updateProbes) : {};
+    var next = [];
+    for (var i = 0; i < probes.length; i++) {
+      var p = probes[i];
+      next.push({ url: p.url, sig: urls[p.url] ? p.sig : (old[p.url] || p.sig) });
+    }
+    updateProbes = next;
+    updateBaseline = hashOf(fingerprintOf(next));
+  }
+
   function showUpdatePopup(build) {
     if (document.getElementById('nx-update-popup')) return;
     var legacy = document.getElementById('nxos-update-popup');
@@ -756,9 +771,29 @@
       return !updateHashes || diff.hashes[url] !== updateHashes[url];
     });
     if (!realNow.length) {
-      // Headers moved but the bytes did not: a re-stamp, not a new build.
-      adoptProbes(probes, build);
+      // Headers moved but every byte still matches what this page has. During
+      // a deploy the edges can answer with mixed generations, and a single
+      // stale read would hide a real change for good, so the new stamp is
+      // trusted only after the bytes have matched twice.
+      var nowTs = Date.now();
+      if (!updateRestampAt) updateRestampAt = {};
+      var adopt = {};
+      var waiting = false;
+      for (var r = 0; r < diff.moved.length; r++) {
+        var movedUrl = diff.moved[r];
+        if (!updateRestampAt[movedUrl]) {
+          updateRestampAt[movedUrl] = nowTs;
+          waiting = true;
+        } else if (nowTs - updateRestampAt[movedUrl] >= UPDATE_CONFIRM_MS - 500) {
+          adopt[movedUrl] = 1;
+          delete updateRestampAt[movedUrl];
+        } else {
+          waiting = true;
+        }
+      }
+      adoptSome(probes, adopt);
       updatePendingAt = 0;
+      if (waiting) armConfirm();
       return build;
     }
     if (!updatePendingAt) {
@@ -787,6 +822,7 @@
     }
     updatePendingAt = 0;
     updateNotified = build;
+    updateRestampAt = null;
     updateChangedUrls = realNow;
     updateTargetHashes = {};
     if (updateHashes) {
@@ -860,7 +896,17 @@
   window.nxUpdateWatch = {
     check: checkForUpdates,
     refresh: applyUpdate,
-    assets: pageAssets
+    assets: pageAssets,
+    state: function () {
+      return {
+        pending: updatePendingAt,
+        notified: updateNotified,
+        changed: updateChangedUrls,
+        target: updateTargetHashes ? Object.keys(updateTargetHashes).length : 0,
+        hashes: updateHashes ? Object.keys(updateHashes).length : 0,
+        restamp: updateRestampAt ? Object.keys(updateRestampAt) : []
+      };
+    }
   };
 
   function startUpdateWatch() {
