@@ -489,6 +489,10 @@
   var updatePendingAt = 0;
   var updateHashes = null;
   var updateTargetHashes = null;
+  var updateProbes = null;      // HEAD stamps this page was loaded with
+  var updateChangedUrls = null; // files whose bytes really changed
+  var updatePendingUrls = null;
+  var updatePendingTries = 0;
   var UPDATE_CONFIRM_MS = 7000;
   // Give the ten-minute browser cache time to stop serving the old build before
   // interrupting anyone: the notice appears five minutes after the change is
@@ -551,11 +555,9 @@
 
   async function probeAssets() {
     var urls = pageAssets();
-    var list = [];
-    for (var i = 0; i < urls.length; i++) {
-      var probe = await probeAsset(urls[i]);
-      if (!probe) return null;
-      list.push(probe);
+    var list = await Promise.all(urls.map(probeAsset));
+    for (var i = 0; i < list.length; i++) {
+      if (!list[i]) return null;
     }
     return list;
   }
@@ -596,14 +598,43 @@
     return out;
   }
 
-  function sameHashes(a, b) {
-    if (!a || !b) return false;
-    var keys = Object.keys(a);
-    if (keys.length !== Object.keys(b).length) return false;
-    for (var i = 0; i < keys.length; i++) {
-      if (a[keys[i]] !== b[keys[i]]) return false;
+  function sigMap(probes) {
+    var map = {};
+    for (var i = 0; i < probes.length; i++) map[probes[i].url] = probes[i].sig;
+    return map;
+  }
+
+  // Only a file whose HEAD stamp moved can be serving new bytes, so the poll
+  // downloads just those files and compares their bodies with the copies this
+  // page was loaded with. A deploy that only re-stamps timestamps therefore
+  // costs headers, not a full download of the whole site.
+  async function changedBodies(probes) {
+    var base = updateProbes ? sigMap(updateProbes) : null;
+    var moved = [];
+    for (var i = 0; i < probes.length; i++) {
+      var p = probes[i];
+      if (!base || base[p.url] !== p.sig) moved.push(p.url);
     }
-    return true;
+    if (!moved.length) return { moved: [], hashes: {} };
+    var pairs = await Promise.all(moved.map(async function (url) {
+      try {
+        var res = await fetch(url, { cache: 'no-store' });
+        return [url, hashOf(await res.text())];
+      } catch (err) {
+        return [url, null];
+      }
+    }));
+    var hashes = {};
+    for (var j = 0; j < pairs.length; j++) {
+      if (!pairs[j][1]) return null; // could not read one: try again next poll
+      hashes[pairs[j][0]] = pairs[j][1];
+    }
+    return { moved: moved, hashes: hashes };
+  }
+
+  function adoptProbes(probes, build) {
+    updateProbes = probes;
+    updateBaseline = build;
   }
 
   function showUpdatePopup(build) {
@@ -660,8 +691,13 @@
     }
   }
 
+  // Only the files whose bytes change need a fresh cache entry; every other
+  // URL already holds exactly the bytes it will keep serving.
   async function warmAssetCaches(probes) {
-    var assets = probes.slice(1); // the page itself is re-fetched by navigating
+    var assets = probes.slice(1).filter(function (p) {
+      return updateHashes && updateTargetHashes &&
+        updateTargetHashes[p.url] && updateTargetHashes[p.url] !== updateHashes[p.url];
+    });
     if (!assets.length) return true;
     var deadline = Date.now() + (UPDATE_REFRESH_SECONDS - 2) * 1000;
     for (;;) {
@@ -690,51 +726,76 @@
     location.replace(location.pathname + '?v=' + build);
   }
 
+  function armConfirm() {
+    setTimeout(function () {
+      if (updateAlive() && !updateNotified) checkForUpdates();
+    }, UPDATE_CONFIRM_MS);
+  }
+
   async function checkForUpdates() {
     if (!updateAlive() || !document.body) return null;
     var probes = await probeAssets();
     if (!probes) return null;
     var build = hashOf(fingerprintOf(probes));
     if (updateBaseline === null) {
+      updateProbes = probes;
       updateBaseline = build;
       updateHashes = await contentHashes(probes);
       return build;
     }
-    if (build === updateBaseline || build === updateNotified) {
-      updatePendingAt = 0;
-      return build;
-    }
     // Once the notice is up (or the reload is underway) leave the cycle alone.
     if (updateApplying || document.getElementById('nx-update-popup')) return build;
-    // Headers moved. Check the bodies before believing it: a re-stamped file
-    // has the same bytes, and adopting the new stamps keeps the page quiet.
-    var hashes = await contentHashes(probes);
-    if (hashes && updateHashes && sameHashes(hashes, updateHashes)) {
-      updateBaseline = build;
+    // The usual answer: every stamp still matches, so nothing is downloaded.
+    if (build === updateBaseline) {
       updatePendingAt = 0;
       return build;
     }
-    // Already armed for this content: only the stamps moved again, so keep the
-    // existing five-minute hold instead of restarting it on every edge flip.
-    if (hashes && updateTargetHashes && sameHashes(hashes, updateTargetHashes)) {
-      updateBaseline = build;
+    var diff = await changedBodies(probes);
+    if (!diff) return build;
+    var realNow = diff.moved.filter(function (url) {
+      return !updateHashes || diff.hashes[url] !== updateHashes[url];
+    });
+    if (!realNow.length) {
+      // Headers moved but the bytes did not: a re-stamp, not a new build.
+      adoptProbes(probes, build);
       updatePendingAt = 0;
       return build;
     }
-    // A real change must be seen twice: right after a deploy the edges can
-    // still answer with mixed generations, and one sample would pop the notice
-    // for a page that has already caught up.
     if (!updatePendingAt) {
+      // First sighting of a real change: look again in a moment before
+      // believing it, because edges can answer with mixed generations.
       updatePendingAt = Date.now();
-      setTimeout(function () {
-        if (updateAlive() && !updateNotified) checkForUpdates();
-      }, UPDATE_CONFIRM_MS);
+      updatePendingTries = 0;
+      updatePendingUrls = realNow;
+      armConfirm();
+      return build;
+    }
+    var stable = updatePendingUrls.every(function (url) {
+      return diff.hashes[url] && updateHashes && diff.hashes[url] !== updateHashes[url];
+    });
+    if (!stable) {
+      // An edge is still catching up. Keep the change armed and look again
+      // shortly instead of waiting for the next slow poll.
+      updatePendingTries += 1;
+      updatePendingUrls = realNow;
+      if (updatePendingTries > 8) {
+        updatePendingAt = 0;
+      } else {
+        armConfirm();
+      }
       return build;
     }
     updatePendingAt = 0;
     updateNotified = build;
-    updateBaseline = build;
-    if (hashes) updateTargetHashes = hashes;
+    updateChangedUrls = realNow;
+    updateTargetHashes = {};
+    if (updateHashes) {
+      for (var k in updateHashes) {
+        if (Object.prototype.hasOwnProperty.call(updateHashes, k)) updateTargetHashes[k] = updateHashes[k];
+      }
+    }
+    for (var m = 0; m < realNow.length; m++) updateTargetHashes[realNow[m]] = diff.hashes[realNow[m]];
+    adoptProbes(probes, build);
     scheduleUpdate();
     return build;
   }
@@ -747,24 +808,51 @@
     }, UPDATE_DELAY_MS);
   }
 
-  // Runs once the hold has passed. Re-reads the current content so the popup
-  // and the cache warm-up target what is on the server now, not what was there
-  // when the change was first seen five minutes ago.
+  // Runs once the hold has passed. Re-reads only the files that carry new
+  // bytes: if they still match the old build the change was rolled back during
+  // the hold and nothing pops; if they match the new build the notice is safe.
   async function beginUpdate() {
     if (!updateAlive() || updateApplying || document.getElementById('nx-update-popup')) return;
+    if (!updateChangedUrls || !updateTargetHashes) return;
     var probes = await probeAssets();
     if (!probes) return;
-    var hashes = await contentHashes(probes);
     var build = hashOf(fingerprintOf(probes));
-    if (hashes && updateHashes && sameHashes(hashes, updateHashes)) {
-      // The change was rolled back during the hold; nothing to reload.
-      updateBaseline = build;
+    var bodies = await Promise.all(updateChangedUrls.map(async function (url) {
+      try {
+        var res = await fetch(url, { cache: 'no-store' });
+        return [url, hashOf(await res.text())];
+      } catch (err) {
+        return [url, null];
+      }
+    }));
+    var sawOld = false;
+    var readAll = true;
+    for (var i = 0; i < bodies.length; i++) {
+      var url = bodies[i][0];
+      var h = bodies[i][1];
+      if (!h) { readAll = false; continue; }
+      if (updateHashes && h === updateHashes[url]) sawOld = true;
+      else if (h !== updateTargetHashes[url]) updateTargetHashes[url] = h;
+    }
+    if (sawOld) {
+      // Rolled back during the hold: keep the page as it is.
+      adoptProbes(probes, build);
       updateNotified = null;
+      updateChangedUrls = null;
+      updateTargetHashes = null;
       return;
     }
-    if (hashes) updateTargetHashes = hashes;
+    if (!readAll) {
+      // Could not read one of the files this round; try again shortly.
+      if (updateTimer) clearTimeout(updateTimer);
+      updateTimer = setTimeout(function () {
+        updateTimer = null;
+        if (updateAlive()) beginUpdate();
+      }, 10000);
+      return;
+    }
+    adoptProbes(probes, build);
     updateNotified = build;
-    updateBaseline = build;
     updateWarming = warmAssetCaches(probes);
     showUpdatePopup(build);
   }
