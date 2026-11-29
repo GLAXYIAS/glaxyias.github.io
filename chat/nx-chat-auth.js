@@ -5,11 +5,11 @@
  * request carries a pass that it gives out at sign-in. The site never asked
  * for one, so the PM panel stayed empty for everybody.
  *
- * This keeps the pass in this browser and attaches it to private-message
- * requests. The Login page trades the typed password for a fresh pass, so it
- * renews itself in the background without asking again. If there is no pass
- * at all, the PM panel shows a short "sign in again" note instead of an empty
- * list that never fills.
+ * BAN/guard.js already knows how to attach a pass stored under `nx_token`, it
+ * was just never filled in. This file fills that key in at sign-in and renews
+ * it in the background, and also adds the header itself as a safety net. If
+ * there is no pass at all, the PM panel shows a short "sign in again" note
+ * instead of an empty list that never fills.
  */
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
   var TOKEN_KEY = 'nxChatToken';
+  var SITE_TOKEN_KEY = 'nx_token';
   var EXP_KEY = 'nxChatTokenExp';
   var USER_KEY = 'nxChatTokenUser';
   var CRED_KEY = 'nxChatLogin';
@@ -36,14 +37,28 @@
     } catch (e) { return ''; }
   }
 
+  function expFromToken(token) {
+    try {
+      var part = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (part.length % 4) part += '=';
+      var payload = readJSON(decodeBase64(part));
+      return (payload && payload.e) || 0;
+    } catch (e) { return 0; }
+  }
+
+  function clearPass() {
+    [TOKEN_KEY, SITE_TOKEN_KEY, EXP_KEY, USER_KEY, CRED_KEY].forEach(function (key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    });
+  }
+
   function rememberPass(data) {
     if (!data || !data.token) return '';
     try {
-      var part = data.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
-      while (part.length % 4) part += '=';
-      var payload = readJSON(decodeBase64(part));
-      localStorage.setItem(EXP_KEY, String((payload && payload.e) || 0));
       localStorage.setItem(TOKEN_KEY, data.token);
+      // The site's own helper (BAN/guard.js) reads this one.
+      localStorage.setItem(SITE_TOKEN_KEY, data.token);
+      localStorage.setItem(EXP_KEY, String(expFromToken(data.token)));
       if (data.user && data.user.username) localStorage.setItem(USER_KEY, data.user.username);
     } catch (e) {}
     return data.token;
@@ -51,12 +66,17 @@
 
   function currentToken() {
     var token = '';
-    try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+    try {
+      token = localStorage.getItem(TOKEN_KEY) || localStorage.getItem(SITE_TOKEN_KEY) || '';
+    } catch (e) { return ''; }
     if (!token) return '';
     var who = localStorage.getItem(USER_KEY) || '';
     var chatUser = localStorage.getItem('chatUser') || '';
-    if (who && chatUser && who.toLowerCase() !== chatUser.toLowerCase()) return '';
-    var exp = Number(localStorage.getItem(EXP_KEY) || 0);
+    if (who && chatUser && who.toLowerCase() !== chatUser.toLowerCase()) {
+      clearPass();   // someone else signed in on this browser since
+      return '';
+    }
+    var exp = Number(localStorage.getItem(EXP_KEY) || 0) || expFromToken(token);
     if (exp && Date.now() > exp - 60000) return '';
     return token;
   }
@@ -150,16 +170,18 @@
   if (typeof nativeFetch === 'function') {
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (url.indexOf(API) === -1 || url.indexOf('/private-messages') === -1) {
-        return nativeFetch.apply(window, arguments);
-      }
+      if (url.indexOf(API) === -1) return nativeFetch.apply(window, arguments);
+
+      var wantsPass = url.indexOf('/private-messages') !== -1;
       var token = currentToken();
       if (token) {
-        return withPass(input, init, token).then(function (res) {
-          if (res && (res.status === 401 || res.status === 403)) showPmHint();
+        var sent = wantsPass ? withPass(input, init, token) : nativeFetch.apply(window, arguments);
+        return Promise.resolve(sent).then(function (res) {
+          if (wantsPass && res && (res.status === 401 || res.status === 403)) showPmHint();
           return res;
         });
       }
+      if (!wantsPass) return nativeFetch.apply(window, arguments);
       return renew()
         .then(function (ok) { return withPass(input, init, ok ? currentToken() : ''); })
         .then(function (res) {
@@ -191,13 +213,11 @@
   }
 
   if (/\/chat\//i.test(location.pathname)) {
-    if (!currentToken()) {
-      renew().then(function (ok) {
-        if (!ok) setTimeout(function () { if (!currentToken()) showPmHint(); }, 2500);
-      });
-    }
+    if (!currentToken()) renew();
     document.addEventListener('DOMContentLoaded', function () {
-      setTimeout(function () { if (!currentToken()) showPmHint(); }, 1500);
+      setTimeout(function () {
+        if (!currentToken() && !readJSON(localStorage.getItem(CRED_KEY) || '')) showPmHint();
+      }, 2000);
     });
   }
 })();
