@@ -1,0 +1,30 @@
+name: Ai helper auto-reply
+
+# Answers private messages sent to Ai helper. The account password is kept in
+# the repository secret AI_HELPER_PASSWORD (Settings -> Secrets and variables ->
+# Actions -> New repository secret). Nothing secret is stored in this file.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-helper-bot
+  cancel-in-progress: false
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Reply to new private messages
+        env:
+          AI_HELPER_PASSWORD: ${{ secrets.AI_HELPER_PASSWORD }}
+        run: node .github/scripts/ai-helper-bot.mjs
