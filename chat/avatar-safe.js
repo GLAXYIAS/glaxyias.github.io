@@ -23,6 +23,26 @@
 })();
 
 /*
+ * Shared background with the dashboard (Settings -> Customization).
+ * Written synchronously while the page is still parsing so the colours are on
+ * before chat.js builds the interface. See /themes/site-theme.js.
+ */
+(function loadNxSiteTheme() {
+  if (document.querySelector('script[data-nx-site-theme]')) return;
+  var src = '../themes/site-theme.js?v=20261129chat1';
+  if (document.readyState === 'loading') {
+    try {
+      document.write('<script src="' + src + '" data-nx-site-theme="1"><\/script>');
+      return;
+    } catch (e) {}
+  }
+  var script = document.createElement('script');
+  script.src = src;
+  script.setAttribute('data-nx-site-theme', '1');
+  (document.head || document.documentElement).appendChild(script);
+})();
+
+/*
  * Chat profanity guard: the CDN filter wipes any field it flags when the
  * field is committed (Enter/blur). That erased the whole message before the
  * writer could fix the flagged word. Swallow that change event for the chat
