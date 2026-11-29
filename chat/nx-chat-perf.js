@@ -12,11 +12,10 @@
  *    of KB of text being parsed and redrawn every few seconds.
  * 3. Nothing is downloaded while the tab is in the background; the last answer
  *    is reused, so a chat left open in another tab stops using the network.
- * 4. A small sync service reads the chat list and sends this browser only the
- *    messages after the newest one it already has. The old messages stay on
- *    screen, and a quiet poll is usually a few dozen bytes instead of 3 MB.
- *    If the sync service is unavailable, the chat falls back to its old direct
- *    request so it still works.
+ * 4. The chat no longer downloads the whole list every 3 seconds. It refreshes
+ *    when a new-message alert arrives (instantly), when the tab is focused,
+ *    and on a slow backup check. With alerts on, the backup is every 5 minutes;
+ *    without them it is every 30 seconds. Old messages stay on screen.
  * 5. The role list barely changes, so it is reused for 20 seconds, and a slow
  *    request never piles up behind the next poll.
  */
@@ -26,20 +25,47 @@
   window.__nxChatPerf = true;
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
-  var RELAY = 'https://null-chat-sync-sgt1mm-preview.freebuff.site/messages';
   var ALL_MESSAGES = 100000;
   var nativeFetch = window.fetch;
   if (typeof nativeFetch !== 'function') return;
 
-  // Private messages are checked a little more often too.
+  /* ------------------------------------------------ poll timing (data saver) */
+  var NO_ALERT_CHECK = 30000;
+  var ALERT_CHECK = 300000;
+  var timers = Object.create(null);
+  var timerSeq = 0;
   var nativeSetInterval = window.setInterval;
+  var nativeClearInterval = window.clearInterval;
+
+  function pollDelay() {
+    return (typeof Notification !== 'undefined' && Notification.permission === 'granted')
+      ? ALERT_CHECK
+      : NO_ALERT_CHECK;
+  }
+
   if (typeof nativeSetInterval === 'function' && !nativeSetInterval.__nxChatFast) {
     var fastSetInterval = function (fn, wait) {
-      if (wait === 5000) wait = 3000;
+      if (wait === 3000) {
+        var id = -(++timerSeq);
+        var tick = function () {
+          if (!timers[id]) return;
+          try { fn(); } catch (e) {}
+          timers[id] = setTimeout(tick, pollDelay());
+        };
+        timers[id] = setTimeout(tick, pollDelay());
+        return id;
+      }
+      if (wait === 5000) wait = 15000;
       return nativeSetInterval.call(window, fn, wait);
     };
     fastSetInterval.__nxChatFast = true;
     window.setInterval = fastSetInterval;
+    if (typeof nativeClearInterval === 'function') {
+      window.clearInterval = function (id) {
+        if (timers[id]) { clearTimeout(timers[id]); delete timers[id]; return; }
+        return nativeClearInterval.call(window, id);
+      };
+    }
   }
 
   var lastGood = Object.create(null);
@@ -48,11 +74,6 @@
   var ROLES_TTL = 20000;
   var messagePoll = { last: 0, delay: 1000 };
   var dataGeneration = 0;
-  var syncRows = null;
-  var syncId = '';
-  var relayCache = null;
-  var relayBroken = false;
-  var forceFull = false;
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -97,28 +118,6 @@
     return changed ? JSON.stringify(data) : text;
   }
 
-  function mergeRows(rows, replace) {
-    if (replace || !syncRows) {
-      syncRows = rows.slice();
-    } else {
-      var seen = Object.create(null);
-      for (var i = 0; i < syncRows.length; i++) {
-        if (syncRows[i] && syncRows[i].id) seen[syncRows[i].id] = true;
-      }
-      for (var j = 0; j < rows.length; j++) {
-        var row = rows[j];
-        if (!row || !row.id || seen[row.id]) continue;
-        seen[row.id] = true;
-        syncRows.push(row);
-      }
-    }
-    syncId = syncRows.length ? String(syncRows[syncRows.length - 1].id) : '';
-  }
-
-  function relayTarget(wantFull) {
-    return RELAY + '?limit=' + ALL_MESSAGES + (wantFull || !syncId ? '&full=1' : '&since=' + encodeURIComponent(syncId));
-  }
-
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -138,14 +137,7 @@
           }
         }
         dataGeneration += 1;
-        if (isMsgPost) {
-          messagePoll.last = 0;
-          messagePoll.delay = 0;
-          if (relayCache) relayCache.at = 0;
-          // An edit or delete can change a message that is already on screen,
-          // so ask for a fresh full copy. A normal send only needs the new part.
-          if (method === 'PATCH' || method === 'DELETE') forceFull = true;
-        }
+        if (isMsgPost) { messagePoll.last = 0; messagePoll.delay = 0; }
       }
     }
 
@@ -163,52 +155,6 @@
     var isPm = url.indexOf('/private-messages') !== -1;
     var isRoles = url.indexOf('/user-roles') !== -1;
     if (!isMessages && !isPm && !isRoles) return nativeFetch.apply(window, arguments);
-
-    if (isMessages && !relayBroken) {
-      var target = relayTarget(forceFull);
-      var knownMerged = relayCache;
-      if (document.hidden && knownMerged) return Promise.resolve(reply(knownMerged.text));
-      if (inFlight[target] && knownMerged) return Promise.resolve(reply(knownMerged.text));
-      if (knownMerged && (Date.now() - messagePoll.last) < messagePoll.delay) {
-        return Promise.resolve(reply(knownMerged.text));
-      }
-
-      var generation = dataGeneration;
-      var relayRequest = nativeFetch.call(window, target, init).then(function (res) {
-        if (!res || !res.ok) throw new Error('sync ' + (res ? res.status : 'network'));
-        var isFull = res.headers.get('X-Null-Full') === '1';
-        return res.text().then(function (body) {
-          var data;
-          try { data = JSON.parse(body); } catch (e) { throw new Error('sync json'); }
-          var rows = Array.isArray(data) ? data : (data && Array.isArray(data.messages) ? data.messages : []);
-          var replace = isFull || forceFull || !syncRows;
-          mergeRows(rows, replace);
-          forceFull = false;
-
-          var raw = JSON.stringify({ success: true, messages: syncRows });
-          var out = (!replace && rows.length === 0 && knownMerged) ? knownMerged.text : shrinkImages(raw);
-          if (generation !== dataGeneration) {
-            // A send finished while this older answer was on its way; do not
-            // cache an answer that may not contain the new message.
-            return reply(out);
-          }
-          relayCache = { text: out, at: Date.now(), tail: raw.slice(-120) };
-          messagePoll.last = Date.now();
-          messagePoll.delay = 1000;
-          return reply(out);
-        });
-      }).catch(function () {
-        // Keep the chat working even if the sync service is down or out of
-        // allowance: use the direct service for the rest of this page.
-        relayBroken = true;
-        relayCache = null;
-        return window.fetch(url, init);
-      });
-      inFlight[target] = relayRequest;
-      var clearRelay = function () { if (inFlight[target] === relayRequest) delete inFlight[target]; };
-      relayRequest.then(clearRelay, clearRelay);
-      return relayRequest;
-    }
 
     var known = lastGood[url];
     if (document.hidden && known) return Promise.resolve(reply(known.text));
@@ -238,7 +184,7 @@
         lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
         if (isMessages) {
           messagePoll.last = Date.now();
-          messagePoll.delay = 1000; // the 3-second poll sets the pace
+          messagePoll.delay = 1000; // a slow backup check sets the pace
         }
         return reply(out);
       });
@@ -248,6 +194,109 @@
     request.then(clear, clear);
     return request;
   };
+
+  /* ------------------------------------- instant refresh on a message alert */
+  function refreshNow() {
+    var run = window.refreshChatMessages;
+    if (typeof run !== 'function') return;
+    try { run(); } catch (e) {}
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      var msg = event.data || {};
+      if (msg.type === 'nx-new-message') refreshNow();
+    });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshNow();
+  });
+
+  /* ------------------------------------------- turn on alerts (data saver) */
+  var VAPID_PUBLIC_KEY = 'BIwwvnF9JUMYs-q5qeCj8CHrXqtwBOjcC0WtvWtDMu_XniMQOlFIq-09hZmdnYCvQS7fnjC0dhC-em9UNrd3WWw';
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  function enableAlerts() {
+    return Notification.requestPermission().then(function (result) {
+      if (result !== 'granted') throw new Error('not granted');
+      return navigator.serviceWorker.register('/chat/sw.js?v=20261129alerts1', { scope: '/chat/' });
+    }).then(function (reg) {
+      return navigator.serviceWorker.ready.then(function () { return reg; });
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        return reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      });
+    }).then(function (sub) {
+      return fetch(API + '/push-subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: localStorage.getItem('chatUser') || '',
+          subscription: sub.toJSON(),
+          created_at: new Date().toISOString()
+        })
+      }).then(function (res) {
+        if (!res.ok) throw new Error('subscription not saved');
+      });
+    });
+  }
+
+  function addAlertBanner() {
+    try {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (localStorage.getItem('nx-alert-banner') === 'off') return;
+      if (document.getElementById('nx-alert-banner')) return;
+
+      var bar = document.createElement('div');
+      bar.id = 'nx-alert-banner';
+      bar.innerHTML = '<span>Want new messages instantly and less data use?</span>' +
+        '<button type="button" id="nx-alert-on">Turn on alerts</button>' +
+        '<button type="button" id="nx-alert-off" aria-label="Not now">×</button>';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;max-width:460px;margin:0 auto;z-index:9999;' +
+        'display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;' +
+        'background:#141a24;color:#e8eef7;border:1px solid #2d3b4d;box-shadow:0 8px 30px rgba(0,0,0,.45);' +
+        'font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;';
+      var text = bar.querySelector('span');
+      if (text) text.style.cssText = 'flex:1;min-width:120px;';
+      var on = bar.querySelector('#nx-alert-on');
+      var off = bar.querySelector('#nx-alert-off');
+      on.style.cssText = 'border:0;border-radius:8px;padding:8px 10px;background:#5eead4;color:#06201b;font-weight:700;cursor:pointer;white-space:nowrap;';
+      off.style.cssText = 'border:0;background:transparent;color:#9fb0c4;font-size:20px;line-height:1;cursor:pointer;padding:2px 4px;';
+
+      off.onclick = function () {
+        localStorage.setItem('nx-alert-banner', 'off');
+        bar.remove();
+      };
+      on.onclick = function () {
+        on.disabled = true;
+        on.textContent = 'Turning on…';
+        enableAlerts().then(function () {
+          localStorage.setItem('nx-alert-banner', 'off');
+          bar.remove();
+          refreshNow();
+        }).catch(function () {
+          on.disabled = false;
+          on.textContent = 'Turn on alerts';
+        });
+      };
+
+      (document.body || document.documentElement).appendChild(bar);
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addAlertBanner);
+  else addAlertBanner();
 })();
 
 /* Chat bubbles: keep the lines people type, but not the spaces used to indent

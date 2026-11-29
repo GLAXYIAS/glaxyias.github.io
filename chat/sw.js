@@ -129,6 +129,24 @@ async function hasVisibleChatClient() {
   }
 }
 
+async function notifyChatClients(data, category) {
+  try {
+    const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const chat = clientList.filter((c) => (
+      c.url.indexOf('/chat') !== -1
+      && c.url.indexOf('push-test.html') === -1
+    ));
+    chat.forEach((client) => {
+      try {
+        client.postMessage({ type: 'nx-new-message', tag: data.tag || '', category });
+      } catch (e) {}
+    });
+    return chat.some((c) => c.visibilityState === 'visible');
+  } catch (e) {
+    return false;
+  }
+}
+
 function showPushNotification(data, category) {
   const tag = data.tag || (category === 'pm' ? 'pm' : 'nullchat');
   const title = data.title || (category === 'mention' ? 'You were mentioned' : 'Null X Chat');
@@ -182,10 +200,12 @@ self.addEventListener('push', (event) => {
     const [username, prefs] = await Promise.all([readPushUsername(), readPushPrefs()]);
     const category = classifyPush(data, username);
     if (!shouldShowPush(category, prefs)) return;
-    // If this device already has the chat visible, the page itself handles
-    // alerts. This also stops senders from being notified about their own
-    // message. Test pushes deliberately bypass this check.
-    if (category !== 'test' && await hasVisibleChatClient()) return;
+    // Tell any open chat tab that there is something new. The page then loads
+    // the list once, instead of the chat downloading it on a fast timer.
+    const visible = await notifyChatClients(data, category);
+    // A visible tab already shows the new message and handles its own alerts.
+    // Test pushes deliberately show a notification too.
+    if (category !== 'test' && visible) return;
     await showPushNotification(data, category);
   })());
 });
