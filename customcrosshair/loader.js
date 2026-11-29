@@ -34,6 +34,51 @@
 
     const BASE = getBasePath();
     let currentScriptEl = null;
+    let motionStyleEl = null;
+
+    // Device settings with "reduce motion" switched on make the site stylesheet
+    // cut every animation to 0.01ms, which froze the chosen crosshair into a
+    // still picture. Copy the crosshair's own animation values back with
+    // !important so it keeps moving while the rest of the page stays calm.
+    function keepAnimated(styleEl) {
+        try {
+            if (!styleEl || !styleEl.sheet) return;
+            const key = styleEl.getAttribute('data-nx-crosshair') || '1';
+            if (motionStyleEl && motionStyleEl.isConnected && motionStyleEl.getAttribute('data-for-style') === key) return;
+            const rules = styleEl.sheet.cssRules || [];
+            const parts = [];
+            for (let i = 0; i < rules.length; i++) {
+                const rule = rules[i];
+                if (!rule.selectorText || !rule.style) continue;
+                const anim = rule.style.getPropertyValue('animation');
+                let decl = '';
+                if (anim) {
+                    decl = 'animation:' + anim + ' !important;';
+                } else {
+                    const name = rule.style.getPropertyValue('animation-name');
+                    if (!name) continue;
+                    decl = 'animation-name:' + name + ' !important;';
+                    ['duration', 'timing-function', 'delay', 'iteration-count', 'direction', 'fill-mode', 'play-state'].forEach(function (prop) {
+                        const value = rule.style.getPropertyValue('animation-' + prop);
+                        if (value) decl += 'animation-' + prop + ':' + value + ' !important;';
+                    });
+                }
+                parts.push(rule.selectorText + '{' + decl + '}');
+            }
+            if (!parts.length) return;
+            if (motionStyleEl && motionStyleEl.parentNode) motionStyleEl.parentNode.removeChild(motionStyleEl);
+            motionStyleEl = document.createElement('style');
+            motionStyleEl.id = 'nx-crosshair-motion';
+            motionStyleEl.setAttribute('data-for-style', key);
+            motionStyleEl.textContent = '@media (prefers-reduced-motion: reduce){' + parts.join('') + '}';
+            (document.head || document.documentElement).appendChild(motionStyleEl);
+        } catch (e) {}
+    }
+
+    function keepAnimatedFromDom() {
+        const active = document.querySelector('style[data-nx-crosshair]');
+        if (active) keepAnimated(active);
+    }
 
     function getSelected() {
         let v = localStorage.getItem(STORAGE_KEY);
@@ -76,6 +121,7 @@
             script.src = BASE + CATALOG[id].file + '?v=' + Date.now();
             script.async = false;
             script.dataset.nxCrosshairLoader = '1';
+            script.onload = function () { setTimeout(keepAnimatedFromDom, 0); };
             script.onerror = function () {
                 console.error('[NxCrosshair] Failed to load', script.src);
             };
@@ -128,6 +174,7 @@
     const mo = new MutationObserver(() => {
         document.querySelectorAll('#crosshair-style-select, select[data-crosshair-select]').forEach(fillSelect);
         syncPickers(getSelected());
+        keepAnimatedFromDom();
     });
     mo.observe(document.documentElement, { childList: true, subtree: true });
 
