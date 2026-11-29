@@ -123,3 +123,13 @@
     return request;
   };
 })();
+
+/* Chat links: plain web addresses in messages become clickable. Kept in its own
+   small file so the list of endings can be updated without touching the
+   speed-ups above. */
+(function () {
+  try {
+    if (document.querySelector('script[data-nx-chat-links]')) return;
+    document.write('<script src="/chat/nx-chat-links.js?v=1" data-nx-chat-links="1"><\/script>');
+  } catch (e) {}
+})();
