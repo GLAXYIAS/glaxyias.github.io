@@ -12,10 +12,11 @@
  *    of KB of text being parsed and redrawn every few seconds.
  * 3. Nothing is downloaded while the tab is in the background; the last answer
  *    is reused, so a chat left open in another tab stops using the network.
- * 4. The poll runs every 3 seconds and its saved answer is reused for only one
- *    second, so new messages show up on the next check. Sending, editing or
- *    deleting a message drops the saved answer at once, so your own message
- *    does not wait behind the old copy.
+ * 4. A small sync service reads the chat list and sends this browser only the
+ *    messages after the newest one it already has. The old messages stay on
+ *    screen, and a quiet poll is usually a few dozen bytes instead of 3 MB.
+ *    If the sync service is unavailable, the chat falls back to its old direct
+ *    request so it still works.
  * 5. The role list barely changes, so it is reused for 20 seconds, and a slow
  *    request never piles up behind the next poll.
  */
@@ -25,6 +26,7 @@
   window.__nxChatPerf = true;
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
+  var RELAY = 'https://null-chat-sync-sgt1mm-preview.freebuff.site/messages';
   var ALL_MESSAGES = 100000;
   var nativeFetch = window.fetch;
   if (typeof nativeFetch !== 'function') return;
@@ -46,6 +48,11 @@
   var ROLES_TTL = 20000;
   var messagePoll = { last: 0, delay: 1000 };
   var dataGeneration = 0;
+  var syncRows = null;
+  var syncId = '';
+  var relayCache = null;
+  var relayBroken = false;
+  var forceFull = false;
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -90,6 +97,28 @@
     return changed ? JSON.stringify(data) : text;
   }
 
+  function mergeRows(rows, replace) {
+    if (replace || !syncRows) {
+      syncRows = rows.slice();
+    } else {
+      var seen = Object.create(null);
+      for (var i = 0; i < syncRows.length; i++) {
+        if (syncRows[i] && syncRows[i].id) seen[syncRows[i].id] = true;
+      }
+      for (var j = 0; j < rows.length; j++) {
+        var row = rows[j];
+        if (!row || !row.id || seen[row.id]) continue;
+        seen[row.id] = true;
+        syncRows.push(row);
+      }
+    }
+    syncId = syncRows.length ? String(syncRows[syncRows.length - 1].id) : '';
+  }
+
+  function relayTarget(wantFull) {
+    return RELAY + '?limit=' + ALL_MESSAGES + (wantFull || !syncId ? '&full=1' : '&since=' + encodeURIComponent(syncId));
+  }
+
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -109,7 +138,14 @@
           }
         }
         dataGeneration += 1;
-        if (isMsgPost) { messagePoll.last = 0; messagePoll.delay = 0; }
+        if (isMsgPost) {
+          messagePoll.last = 0;
+          messagePoll.delay = 0;
+          if (relayCache) relayCache.at = 0;
+          // An edit or delete can change a message that is already on screen,
+          // so ask for a fresh full copy. A normal send only needs the new part.
+          if (method === 'PATCH' || method === 'DELETE') forceFull = true;
+        }
       }
     }
 
@@ -127,6 +163,52 @@
     var isPm = url.indexOf('/private-messages') !== -1;
     var isRoles = url.indexOf('/user-roles') !== -1;
     if (!isMessages && !isPm && !isRoles) return nativeFetch.apply(window, arguments);
+
+    if (isMessages && !relayBroken) {
+      var target = relayTarget(forceFull);
+      var knownMerged = relayCache;
+      if (document.hidden && knownMerged) return Promise.resolve(reply(knownMerged.text));
+      if (inFlight[target] && knownMerged) return Promise.resolve(reply(knownMerged.text));
+      if (knownMerged && (Date.now() - messagePoll.last) < messagePoll.delay) {
+        return Promise.resolve(reply(knownMerged.text));
+      }
+
+      var generation = dataGeneration;
+      var relayRequest = nativeFetch.call(window, target, init).then(function (res) {
+        if (!res || !res.ok) throw new Error('sync ' + (res ? res.status : 'network'));
+        var isFull = res.headers.get('X-Null-Full') === '1';
+        return res.text().then(function (body) {
+          var data;
+          try { data = JSON.parse(body); } catch (e) { throw new Error('sync json'); }
+          var rows = Array.isArray(data) ? data : (data && Array.isArray(data.messages) ? data.messages : []);
+          var replace = isFull || forceFull || !syncRows;
+          mergeRows(rows, replace);
+          forceFull = false;
+
+          var raw = JSON.stringify({ success: true, messages: syncRows });
+          var out = (!replace && rows.length === 0 && knownMerged) ? knownMerged.text : shrinkImages(raw);
+          if (generation !== dataGeneration) {
+            // A send finished while this older answer was on its way; do not
+            // cache an answer that may not contain the new message.
+            return reply(out);
+          }
+          relayCache = { text: out, at: Date.now(), tail: raw.slice(-120) };
+          messagePoll.last = Date.now();
+          messagePoll.delay = 1000;
+          return reply(out);
+        });
+      }).catch(function () {
+        // Keep the chat working even if the sync service is down or out of
+        // allowance: use the direct service for the rest of this page.
+        relayBroken = true;
+        relayCache = null;
+        return window.fetch(url, init);
+      });
+      inFlight[target] = relayRequest;
+      var clearRelay = function () { if (inFlight[target] === relayRequest) delete inFlight[target]; };
+      relayRequest.then(clearRelay, clearRelay);
+      return relayRequest;
+    }
 
     var known = lastGood[url];
     if (document.hidden && known) return Promise.resolve(reply(known.text));
