@@ -83,9 +83,9 @@
     rounded: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif'
   };
 
-  /* Two pages paint their own surfaces by hand instead of using the shared
-     names. The rules below are the only extra paint they need; everything
-     else on them already reads the variables set in applyPage(). */
+  /* Two pages paint some surfaces by hand or with Tailwind colour classes
+     instead of the shared names. These rules are the only extra paint they
+     need; everything else already reads the variables set in applyPage(). */
   var PAGE_SKINS = {
     '/TOS/': [
       'body{background:var(--bg)!important;color:var(--text)!important;}',
@@ -107,21 +107,21 @@
       '#ack-banner{background:color-mix(in srgb,var(--panel) 95%,transparent)!important;border-color:var(--border)!important;}',
       '.ack-btn{background:var(--accent)!important;color:var(--bg)!important;}',
       '.ack-btn:hover{background:var(--accent-2,var(--accent))!important;}',
-      '::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 30%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 10%,transparent)!important;}'
+      '::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 30%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 10%,transparent)!important;}',
+      /* Tailwind amber classes used in the markup */
+      'html body .text-amber-300,html body .text-amber-400,html body .text-amber-500,html body .text-yellow-300,html body .text-yellow-400,html body .text-yellow-500,html body .text-orange-300,html body .text-orange-400,html body .text-orange-500{color:var(--accent)!important;}',
+      'html body .border-amber-400,html body .border-amber-500,html body .border-orange-400,html body .border-orange-500{border-color:var(--accent)!important;}',
+      'html body .bg-amber-400,html body .bg-amber-500,html body .bg-orange-400,html body .bg-orange-500{background-color:var(--accent)!important;}'
     ],
     '/Login/': [
-      'body{background:var(--bg)!important;color:var(--text)!important;}',
-      '.auth-wrapper{background:color-mix(in srgb,var(--bg) 85%,transparent)!important;}',
-      '.auth-wrapper::before{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)!important;}',
-      '.login-container{background:color-mix(in srgb,var(--panel) 96%,transparent)!important;border-color:var(--accent)!important;}',
-      '.tab-btn.active{background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)))!important;color:var(--bg)!important;}',
-      'input{border-color:var(--accent)!important;background:color-mix(in srgb,var(--bg) 70%,transparent)!important;color:var(--text)!important;}',
-      'input:focus{border-color:var(--accent-2,var(--accent))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)!important;}',
-      '.submit-btn{background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)))!important;color:var(--bg)!important;}',
-      '.submit-btn:hover{filter:brightness(1.08);}',
-      '#resetPwModal .rpw-box{background:var(--panel)!important;border-color:var(--accent)!important;}',
-      '#resetPwModal .rpw-save{background:var(--accent)!important;color:var(--bg)!important;}',
-      '#resetPwModal .rpw-save:hover{background:var(--accent-2,var(--accent))!important;}'
+      'body{background:linear-gradient(135deg,var(--bg-primary),var(--bg))!important;color:var(--text-primary)!important;}',
+      '.login-container{background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 96%,transparent),var(--panel))!important;}',
+      '.auth-wrapper::before{background:radial-gradient(circle at 20% 20%,color-mix(in srgb,var(--accent-gold) 18%,transparent),transparent 60%)!important;}',
+      'input:focus{background-color:color-mix(in srgb,var(--panel) 75%,transparent)!important;}',
+      '#resetPwModal .rpw-box{background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 98%,transparent),var(--panel))!important;}',
+      '#resetPwModal .rpw-box input:focus{background:color-mix(in srgb,var(--panel) 75%,transparent)!important;}',
+      '.submit-btn:hover{box-shadow:0 8px 30px color-mix(in srgb,var(--accent-gold) 40%,transparent)!important;}',
+      '#resetPwModal .rpw-save:hover{box-shadow:0 6px 20px color-mix(in srgb,var(--accent-gold) 40%,transparent)!important;}'
     ]
   };
 
@@ -251,9 +251,7 @@
     }
   }
 
-  /* Every other page: hand the palette to the names its stylesheet uses.
-     Profile uses --nx-*, the terms page uses --bg/--panel/--accent/--text,
-     chat uses its own set above. */
+  /* Every other page: hand the palette to the names its stylesheet uses. */
   function applyPage() {
     var pal = paletteOf(homeKey());
     if (!pal) return;
@@ -291,7 +289,16 @@
       '--border-glow': rgba(pal.border, 0.6),
       '--text': text,
       '--muted': pal.muted,
-      '--soft': text
+      '--soft': text,
+      '--green': accent,
+      /* login page names */
+      '--bg-primary': pal.bg,
+      '--bg-secondary': pal.sidebar,
+      '--accent-gold': accent,
+      '--accent-orange': hover,
+      '--border-gold': rgba(pal.border, 0.7),
+      '--text-primary': text,
+      '--text-secondary': pal.muted
     });
 
     if (document.body) {
