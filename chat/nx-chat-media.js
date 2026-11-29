@@ -45,6 +45,40 @@
   }
   installRenderer();
 
+  /* Keep the lines people type, but not the spaces used to indent the chat's
+     own HTML. Without this, every bubble starts with a line of blank space. */
+  function addDisplayStyle() {
+    if (document.getElementById('nx-chat-display-css')) return;
+    var style = document.createElement('style');
+    style.id = 'nx-chat-display-css';
+    style.textContent = '.message-text-bubble{white-space:pre-line;}';
+    (document.head || document.documentElement).appendChild(style);
+  }
+  addDisplayStyle();
+
+  function trimBubble(bubble) {
+    if (!bubble) return;
+    var first = bubble.firstChild;
+    while (first && first.nodeType === 3 && !first.nodeValue.trim()) {
+      bubble.removeChild(first);
+      first = bubble.firstChild;
+    }
+    if (first && first.nodeType === 3) first.nodeValue = first.nodeValue.replace(/^\s+/, '');
+    var last = bubble.lastChild;
+    while (last && last.nodeType === 3 && !last.nodeValue.trim()) {
+      bubble.removeChild(last);
+      last = bubble.lastChild;
+    }
+    if (last && last.nodeType === 3) last.nodeValue = last.nodeValue.replace(/\s+$/, '');
+  }
+
+  function tidyBubbles(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.classList && root.classList.contains('message-text-bubble')) trimBubble(root);
+    var found = root.querySelectorAll ? root.querySelectorAll('.message-text-bubble') : [];
+    for (var i = 0; i < found.length; i++) trimBubble(found[i]);
+  }
+
   /* ------------------------------------------------------ composer pieces */
   function parts(which) {
     var pm = which === 'pm';
@@ -315,6 +349,7 @@
   /* ------------------------------------- friendly labels for media rows */
   function tidyMedia(root) {
     if (!root || root.nodeType !== 1) return;
+    tidyBubbles(root);
     var rows = [];
     if (root.classList && root.classList.contains('message-wrapper')) rows.push(root);
     var found = root.querySelectorAll ? root.querySelectorAll('.message-wrapper') : [];
@@ -344,6 +379,9 @@
     try {
       new MutationObserver(function (mutations) {
         for (var i = 0; i < mutations.length; i++) {
+          var target = mutations[i].target;
+          var host = target && target.closest ? target.closest('.message-text-bubble') : null;
+          if (host) trimBubble(host);
           for (var j = 0; j < mutations[i].addedNodes.length; j++) {
             tidyMedia(mutations[i].addedNodes[j]);
           }

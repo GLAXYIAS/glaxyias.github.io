@@ -12,8 +12,10 @@
  *    of KB of text being parsed and redrawn every few seconds.
  * 3. Nothing is downloaded while the tab is in the background; the last answer
  *    is reused, so a chat left open in another tab stops using the network.
- * 4. When an answer takes long, the poll is spaced out to twice that time (up
- *    to 15 seconds) so the browser is not stuck downloading instead of drawing.
+ * 4. The poll runs every 3 seconds and its saved answer is reused for only one
+ *    second, so new messages show up on the next check. Sending, editing or
+ *    deleting a message drops the saved answer at once, so your own message
+ *    does not wait behind the old copy.
  * 5. The role list barely changes, so it is reused for 20 seconds, and a slow
  *    request never piles up behind the next poll.
  */
@@ -27,11 +29,23 @@
   var nativeFetch = window.fetch;
   if (typeof nativeFetch !== 'function') return;
 
+  // Private messages are checked a little more often too.
+  var nativeSetInterval = window.setInterval;
+  if (typeof nativeSetInterval === 'function' && !nativeSetInterval.__nxChatFast) {
+    var fastSetInterval = function (fn, wait) {
+      if (wait === 5000) wait = 3000;
+      return nativeSetInterval.call(window, fn, wait);
+    };
+    fastSetInterval.__nxChatFast = true;
+    window.setInterval = fastSetInterval;
+  }
+
   var lastGood = Object.create(null);
   var inFlight = Object.create(null);
   var imageUrls = Object.create(null);
   var ROLES_TTL = 20000;
-  var messagePoll = { last: 0, delay: 3000 };
+  var messagePoll = { last: 0, delay: 1000 };
+  var dataGeneration = 0;
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -79,6 +93,26 @@
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+    // Sending, editing or deleting a message must not wait behind the cached
+    // copy of the chat. Drop it now so the refresh right after the change sees
+    // the new message instead of the old one.
+    if ((method === 'POST' || method === 'PATCH' || method === 'DELETE') && url.indexOf(API) !== -1) {
+      var isPmPost = url.indexOf('/private-messages') !== -1;
+      var isMsgPost = !isPmPost && url.indexOf('/messages') !== -1;
+      if (isPmPost || isMsgPost) {
+        for (var key in lastGood) {
+          if (isPmPost
+            ? key.indexOf('/private-messages') !== -1
+            : (key.indexOf('/messages') !== -1 && key.indexOf('/private-messages') === -1)) {
+            delete lastGood[key];
+          }
+        }
+        dataGeneration += 1;
+        if (isMsgPost) { messagePoll.last = 0; messagePoll.delay = 0; }
+      }
+    }
+
     if (method !== 'GET' || url.indexOf(API) === -1) return nativeFetch.apply(window, arguments);
 
     // Ask for the full history every time (the service only understands
@@ -102,7 +136,7 @@
       return Promise.resolve(reply(known.text));
     }
 
-    var started = Date.now();
+    var requestGeneration = dataGeneration;
     var request = nativeFetch.call(window, input, init).then(function (res) {
       if (!res || !res.ok) return res;
       return res.text().then(function (body) {
@@ -114,10 +148,15 @@
             out = shrinkImages(body);
           }
         }
+        if ((isMessages || isPm) && requestGeneration !== dataGeneration) {
+          // A send finished while this older answer was on its way; do not cache
+          // an answer that may not contain the new message.
+          return reply(out);
+        }
         lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
         if (isMessages) {
           messagePoll.last = Date.now();
-          messagePoll.delay = Math.min(15000, Math.max(3000, (messagePoll.last - started) * 2));
+          messagePoll.delay = 1000; // the 3-second poll sets the pace
         }
         return reply(out);
       });
@@ -127,6 +166,65 @@
     request.then(clear, clear);
     return request;
   };
+})();
+
+/* Chat bubbles: keep the lines people type, but not the spaces used to indent
+   the chat's own HTML. Without this, a short message starts with a blank line
+   and a row of spaces, which looks like a big empty space beside it. */
+(function () {
+  try {
+    var style = document.createElement('style');
+    style.id = 'nx-chat-bubble-css';
+    style.textContent = '.message-text-bubble{white-space:pre-line!important;}';
+    (document.head || document.documentElement).appendChild(style);
+
+    function trimBubble(bubble) {
+      if (!bubble) return;
+      var first = bubble.firstChild;
+      while (first && first.nodeType === 3 && !first.nodeValue.trim()) {
+        bubble.removeChild(first);
+        first = bubble.firstChild;
+      }
+      if (first && first.nodeType === 3) first.nodeValue = first.nodeValue.replace(/^\s+/, '');
+      var last = bubble.lastChild;
+      while (last && last.nodeType === 3 && !last.nodeValue.trim()) {
+        bubble.removeChild(last);
+        last = bubble.lastChild;
+      }
+      if (last && last.nodeType === 3) last.nodeValue = last.nodeValue.replace(/\s+$/, '');
+    }
+
+    function tidy(root) {
+      if (!root || root.nodeType !== 1) return;
+      if (root.classList && root.classList.contains('message-text-bubble')) trimBubble(root);
+      var found = root.querySelectorAll ? root.querySelectorAll('.message-text-bubble') : [];
+      for (var i = 0; i < found.length; i++) trimBubble(found[i]);
+    }
+
+    function watch(root) {
+      if (!root) return;
+      tidy(root);
+      try {
+        new MutationObserver(function (mutations) {
+          for (var i = 0; i < mutations.length; i++) {
+            var target = mutations[i].target;
+            var host = target && target.closest ? target.closest('.message-text-bubble') : null;
+            if (host) trimBubble(host);
+            for (var j = 0; j < mutations[i].addedNodes.length; j++) tidy(mutations[i].addedNodes[j]);
+          }
+        }).observe(root, { childList: true, subtree: true });
+      } catch (e) {}
+    }
+
+    function start() {
+      watch(document.getElementById('chat-messages'));
+      watch(document.getElementById('pm-thread-messages'));
+      watch(document.getElementById('pm-convo-list'));
+      tidy(document.body);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+  } catch (e) {}
 })();
 
 /* Chat links: plain web addresses in messages become clickable. Kept in its own
