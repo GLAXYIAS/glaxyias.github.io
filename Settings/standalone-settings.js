@@ -119,12 +119,110 @@
     });
   }
 
+  /* Customization panel. Built here so the page picks it up without touching
+     its markup: accent colour, text size, font and the theme animations. */
+  function initCustomization() {
+    var page = document.querySelector('.settings-standalone-container');
+    if (!page || byId('nx-custom-section')) return;
+
+    var section = document.createElement('div');
+    section.className = 'setting-section';
+    section.id = 'nx-custom-section';
+    section.style.cssText = 'margin-bottom:35px;';
+    section.innerHTML =
+      '<h3 style="color:#ffab40;margin-bottom:12px;font-size:1.2rem;"><i class="fas fa-sliders-h" style="margin-right:8px;"></i>Customization</h3>' +
+      '<p class="setting-label" style="color:#ccc;font-size:0.9rem;margin-bottom:16px;">Fine-tune the look. These sit on top of whichever background you pick and are saved to this browser.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;">' +
+        '<div><label for="nxCustomAccent" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Accent colour</label>' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<input type="color" id="nxCustomAccent" value="#e07a00" aria-label="Accent colour" style="width:58px;height:40px;padding:3px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,138,0,0.4);border-radius:8px;cursor:pointer;">' +
+            '<button type="button" id="nxCustomAccentReset" style="padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Use theme colour</button>' +
+          '</div>' +
+        '</div>' +
+        '<div><label for="nxCustomText" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Text size</label>' +
+          '<select id="nxCustomText" class="settings-input" style="min-width:160px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;">' +
+            '<option value="small">Small</option><option value="normal" selected>Normal</option><option value="large">Large</option>' +
+          '</select>' +
+        '</div>' +
+        '<div><label for="nxCustomFont" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Font</label>' +
+          '<select id="nxCustomFont" class="settings-input" style="min-width:170px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;">' +
+            '<option value="default">Default</option><option value="sans">Clean sans</option><option value="mono">Monospace</option><option value="rounded">Rounded</option>' +
+          '</select>' +
+        '</div>' +
+        '<label for="nxCustomMotion" style="display:flex;align-items:center;gap:9px;color:#ccc;font-size:0.92rem;padding-bottom:10px;cursor:pointer;">' +
+          '<input type="checkbox" id="nxCustomMotion" checked style="width:18px;height:18px;cursor:pointer;">Theme animations</label>' +
+      '</div>' +
+      '<p id="nxCustomHint" style="color:#9a9a9a;font-size:0.82rem;margin:14px 0 0;">Using the background&#39;s own accent colour.</p>' +
+      '<button type="button" id="nxCustomResetAll" style="margin-top:14px;padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Reset customization</button>';
+
+    var bgCurrent = page.querySelector('.nx-bg-current');
+    var bgSection = bgCurrent && bgCurrent.closest ? bgCurrent.closest('.setting-section') : null;
+    if (bgSection && bgSection.parentNode) bgSection.parentNode.insertBefore(section, bgSection.nextSibling);
+    else page.insertBefore(section, page.firstChild);
+
+    var api = window.NXCustom;
+    if (!api) return;
+
+    var accent = byId('nxCustomAccent');
+    var text = byId('nxCustomText');
+    var font = byId('nxCustomFont');
+    var motion = byId('nxCustomMotion');
+    var hint = byId('nxCustomHint');
+    var resetAccent = byId('nxCustomAccentReset');
+    var resetAll = byId('nxCustomResetAll');
+    var current = api.read();
+
+    if (current.accent) accent.value = current.accent;
+    text.value = current.text;
+    font.value = current.font;
+    motion.checked = current.motion !== false;
+    hint.textContent = current.accent
+      ? 'Your own accent colour is on top of this background.'
+      : 'Using the background\u2019s own accent colour.';
+
+    accent.addEventListener('input', function () {
+      api.set({ accent: accent.value });
+      hint.textContent = 'Your own accent colour is on top of this background.';
+    });
+
+    text.addEventListener('change', function () {
+      api.set({ text: text.value });
+    });
+
+    font.addEventListener('change', function () {
+      api.set({ font: font.value });
+    });
+
+    motion.addEventListener('change', function () {
+      api.set({ motion: motion.checked });
+      hint.textContent = motion.checked ? 'Theme animations are on.' : 'Theme animations are off.';
+    });
+
+    resetAccent.addEventListener('click', function () {
+      api.set({ accent: '' });
+      var key = window.NXThemes && window.NXThemes.current ? window.NXThemes.current() : 'purple';
+      var pal = window.NXThemes && window.NXThemes.palettes ? window.NXThemes.palettes[key] : null;
+      accent.value = (pal && pal.accent) || '#e07a00';
+      hint.textContent = 'Using the background\u2019s own accent colour.';
+    });
+
+    resetAll.addEventListener('click', function () {
+      var fresh = api.reset();
+      accent.value = '#e07a00';
+      text.value = fresh.text;
+      font.value = fresh.font;
+      motion.checked = fresh.motion !== false;
+      hint.textContent = 'Customization reset.';
+    });
+  }
+
   function init() {
     initSplash();
     initIframe();
     initCloak();
     initAutoLaunch();
     initPanic();
+    initCustomization();
   }
 
   if (document.readyState === 'loading') {
