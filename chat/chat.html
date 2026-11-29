@@ -60,6 +60,29 @@
   cursor: pointer; font-size: 12px; padding: 6px;
 }
 .notif-btn-ghost:hover { color: #999; }
+
+/* Chat composer: roomy send button and a message box that grows with lines */
+#message-input, #pm-message-input {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-height: 140px;
+  resize: none;
+  overflow-y: auto;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.input-area button[type="submit"] {
+  flex: 0 0 auto;
+  height: 44px;
+  min-width: 96px;
+  padding: 0 26px;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+}
+.message-text-bubble { white-space: pre-wrap; }
+.message-text-bubble audio.nx-media-audio { display: block; width: 280px; max-width: 100%; }
+.message-text-bubble video.nx-media-video { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; }
 </style>
 
 </head>
@@ -105,14 +128,14 @@
             </div>
             <div id="chat-messages" class="messages-container"></div>
             <form id="chat-form" class="input-area">
-                <button type="button" id="attach-image-btn" class="attach-btn" title="Attach an image"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4ce/emoji.svg" alt="attach"></button>
-                <input type="file" id="attach-image-input" accept="image/*" style="display:none;">
-                <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off" maxlength="1200">
+                <button type="button" id="attach-image-btn" class="attach-btn" title="Attach an image, audio or video"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4ce/emoji.svg" alt="attach"></button>
+                <input type="file" id="attach-image-input" accept="image/*,audio/*,video/*" style="display:none;">
+                <textarea id="message-input" rows="1" placeholder="Type a message..." autocomplete="off" maxlength="1200" title="Enter sends · Shift+Enter starts a new line"></textarea>
                 <button type="submit">Send</button>
                 <span id="char-counter" style="font-size: 11px; color: var(--text-muted); margin-left: 10px; min-width: 50px; text-align: right;">0 / 1200</span>
                 <div id="image-preview-bar" class="image-preview-bar hidden">
                     <img id="image-preview-thumb" src="" alt="preview">
-                    <span>Image attached — press Send</span>
+                    <span id="image-preview-label">Image attached — press Send</span>
                     <button type="button" id="cancel-image-btn">✕</button>
                 </div>
             </form>
@@ -144,13 +167,13 @@
                         <p class="pm-empty-hint">Pick a conversation on the left, or start a new one.</p>
                     </div>
                     <form id="pm-thread-form" class="input-area hidden">
-                        <button type="button" id="pm-attach-image-btn" class="attach-btn" title="Attach an image"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4ce/emoji.svg" alt="attach"></button>
-                        <input type="file" id="pm-attach-image-input" accept="image/*" style="display:none;">
-                        <input type="text" id="pm-message-input" placeholder="Send your first message..." autocomplete="off" maxlength="1200">
+                        <button type="button" id="pm-attach-image-btn" class="attach-btn" title="Attach an image, audio or video"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4ce/emoji.svg" alt="attach"></button>
+                        <input type="file" id="pm-attach-image-input" accept="image/*,audio/*,video/*" style="display:none;">
+                        <textarea id="pm-message-input" rows="1" placeholder="Send your first message..." autocomplete="off" maxlength="1200" title="Enter sends · Shift+Enter starts a new line"></textarea>
                         <button type="submit">Send</button>
                         <div id="pm-image-preview-bar" class="image-preview-bar hidden">
                             <img id="pm-image-preview-thumb" src="" alt="preview">
-                            <span>Image attached — press Send</span>
+                            <span id="pm-image-preview-label">Image attached — press Send</span>
                             <button type="button" id="pm-cancel-image-btn">✕</button>
                         </div>
                     </form>
@@ -504,6 +527,7 @@
 <script src="chat.js?v=20261127-ipspam1"></script>
 <script src="lightbox.js"></script>
 <script src="chat-actions.js?v=2"></script>
+<script src="nx-chat-media.js?v=20261129media1"></script>
 <script>
 /* Overlay patch: keep --panel-bg-alpha in sync with the darkness slider */
 (function () {
