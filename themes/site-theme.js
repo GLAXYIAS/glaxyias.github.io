@@ -1,17 +1,17 @@
-/* themes/site-theme.js - keeps the chat page in step with the dashboard.
+/* themes/site-theme.js - paints a page from the background picked on the dashboard.
  *
  * The homepage saves its background in `nxup_theme` and its tweaks in
- * `nx_custom`. Chat draws with its own colour names (--bg-dark, --bg-panel,
- * ...), so this file maps the saved palette onto them.
+ * `nx_custom`. Pages that do not load themes.js (chat, profile, terms) read
+ * those keys here and map the palette onto their own colour names.
  *
- * Settings owns the switch:
+ * Chat has its own switch (Settings -> Chat page):
  *   nx_link_pages = '1' -> chat copies the homepage background (default)
  *   nx_link_pages = '0' -> chat uses its own choice from `nx_chat_theme`
  */
 (function () {
   'use strict';
 
-  if (location.pathname.indexOf('/chat/') === -1) return;
+  var isChat = location.pathname.indexOf('/chat/') !== -1;
 
   /* key: page bg, panel bg, accent, border, text, muted */
   var PALETTES = {
@@ -73,7 +73,7 @@
     onyx:      '#000000,#0b0b0b,#ffffff,#3a3a3a,#ffffff,#9a9a9a'
   };
 
-  var VARS = [
+  var CHAT_VARS = [
     '--accent', '--accent-soft', '--accent-border', '--bg-dark',
     '--bg-panel', '--bg-panel-soft', '--border-soft', '--text-muted'
   ];
@@ -117,6 +117,15 @@
     return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + alpha + ')';
   }
 
+  function lift(hex, amount) {
+    var c = rgbOf(hex);
+    if (!c) return hex;
+    var out = c.map(function (v) {
+      return Math.max(0, Math.min(255, Math.round(v + (255 - v) * amount)));
+    });
+    return '#' + out.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+
   function paletteOf(key) {
     var row = PALETTES[key];
     if (!row) return null;
@@ -146,10 +155,19 @@
     return c && typeof c === 'object' ? c : {};
   }
 
-  function clear() {
+  function setVars(vars) {
     [document.documentElement, document.body].forEach(function (el) {
       if (!el || !el.style) return;
-      VARS.forEach(function (name) { el.style.removeProperty(name); });
+      Object.keys(vars).forEach(function (name) {
+        el.style.setProperty(name, vars[name], 'important');
+      });
+    });
+  }
+
+  function clearChat() {
+    [document.documentElement, document.body].forEach(function (el) {
+      if (!el || !el.style) return;
+      CHAT_VARS.forEach(function (name) { el.style.removeProperty(name); });
       if (el === document.body) {
         el.style.removeProperty('background-color');
         el.style.removeProperty('font-family');
@@ -157,22 +175,22 @@
     });
   }
 
-  function apply() {
+  /* Chat: its own set of colour names. */
+  function applyChat() {
     var on = linked();
     var key = on ? homeKey() : chatKey();
     var pal = key ? paletteOf(key) : null;
     document.documentElement.setAttribute('data-nx-link', on ? 'on' : 'off');
 
     if (!pal) {
-      /* Separate and no chat background chosen: chat keeps its own look. */
-      clear();
+      clearChat();
       return;
     }
 
     var opts = custom();
     var customAccent = /^#[0-9a-f]{6}$/i.test(String(opts.accent || '')) ? String(opts.accent) : '';
     var accent = customAccent || pal.accent;
-    var vars = {
+    setVars({
       '--accent': accent,
       '--accent-soft': rgba(accent, 0.15),
       '--accent-border': rgba(accent, 0.22),
@@ -181,13 +199,6 @@
       '--bg-panel-soft': rgba(accent, 0.05),
       '--border-soft': rgba(pal.border, 0.16),
       '--text-muted': pal.muted
-    };
-
-    [document.documentElement, document.body].forEach(function (el) {
-      if (!el || !el.style) return;
-      Object.keys(vars).forEach(function (name) {
-        el.style.setProperty(name, vars[name], 'important');
-      });
     });
 
     if (document.body) {
@@ -198,10 +209,65 @@
     }
   }
 
+  /* Every other page: hand the palette to the names its stylesheet uses.
+     Profile uses --nx-*, the terms page uses --bg/--panel/--accent/--text,
+     chat uses its own set above. */
+  function applyPage() {
+    var pal = paletteOf(homeKey());
+    if (!pal) return;
+    var opts = custom();
+    var customAccent = /^#[0-9a-f]{6}$/i.test(String(opts.accent || '')) ? String(opts.accent) : '';
+    var accent = customAccent || pal.accent;
+    var hover = lift(accent, 0.18);
+    var text = pal.text;
+
+    setVars({
+      /* dashboard names */
+      '--accent': accent,
+      '--accent-color': accent,
+      '--accent-hover': hover,
+      '--accent-soft': rgba(accent, 0.15),
+      '--accent-border': rgba(accent, 0.22),
+      '--bg-dashboard': pal.bg,
+      '--bg-sidebar': pal.sidebar,
+      '--text-main': text,
+      '--text-muted': pal.muted,
+      '--border-color': rgba(pal.border, 0.4),
+      /* profile names */
+      '--nx-bg': pal.bg,
+      '--nx-panel': pal.sidebar,
+      '--nx-border': rgba(pal.border, 0.35),
+      '--nx-accent': accent,
+      '--nx-accent-2': hover,
+      '--nx-text': text,
+      '--nx-muted': pal.muted,
+      /* terms page names */
+      '--bg': pal.bg,
+      '--panel': pal.sidebar,
+      '--card': rgba(pal.sidebar, 0.88),
+      '--border': rgba(pal.border, 0.3),
+      '--border-glow': rgba(pal.border, 0.6),
+      '--text': text,
+      '--muted': pal.muted,
+      '--soft': text
+    });
+
+    if (document.body) {
+      document.body.style.setProperty('background-color', pal.bg, 'important');
+      document.body.style.setProperty('color', text, 'important');
+    }
+    document.documentElement.setAttribute('data-nx-page-theme', homeKey());
+  }
+
+  function apply() {
+    if (isChat) applyChat();
+    else applyPage();
+  }
+
   function boot() {
     apply();
-    /* The chat builds its panels after this file runs; re-apply briefly so a
-       late theme write from chat.js cannot leave the page half-themed. */
+    /* Panels are built after this file runs on most pages; re-apply briefly so
+       a late stylesheet or a re-render cannot leave the page half-themed. */
     setTimeout(apply, 500);
     setTimeout(apply, 1800);
   }
