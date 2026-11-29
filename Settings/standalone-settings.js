@@ -23,6 +23,11 @@
     try { localStorage.setItem(key, value); } catch (e) {}
   }
 
+  function currentAccent(fallback) {
+    var value = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    return value || fallback || '#e07a00';
+  }
+
   function initSplash() {
     var checkbox = byId('toggle-study-cloak');
     if (!checkbox) return;
@@ -139,6 +144,29 @@
     return out;
   }
 
+  /* This page writes its colours straight into the markup, so it kept its own
+     orange while the homepage showed the picked background. These rules hand
+     every one of those colours over to the theme variables the homepage uses. */
+  function initThemeSync() {
+    if (byId('nx-settings-theme')) return;
+    var style = document.createElement('style');
+    style.id = 'nx-settings-theme';
+    style.textContent = [
+      'body{background-color:var(--bg-dashboard)!important;color:var(--text-main)!important;}',
+      '.settings-standalone-container{background:var(--bg-sidebar)!important;border-color:var(--border-color)!important;box-shadow:0 8px 32px rgba(0,0,0,0.5),0 0 24px var(--border-color)!important;}',
+      '.settings-standalone-container h1,.settings-standalone-container h2,.settings-standalone-container h3,.settings-standalone-container h4,.settings-standalone-container h5{color:var(--accent)!important;}',
+      '.settings-standalone-container .settings-divider{border:0!important;height:1px!important;background:linear-gradient(to right,var(--accent),transparent)!important;}',
+      '.settings-standalone-container a{color:var(--accent)!important;border-color:var(--border-color)!important;}',
+      '.settings-standalone-container button{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--bg-dashboard)!important;}',
+      '.settings-standalone-container button:hover{filter:brightness(1.12);}',
+      '.settings-standalone-container input:not([type=checkbox]):not([type=range]),.settings-standalone-container select,.settings-standalone-container textarea{background:var(--bg-dashboard)!important;border-color:var(--border-color)!important;color:var(--text-main)!important;}',
+      '.settings-standalone-container .setting-label,.settings-standalone-container label{color:var(--text-main)!important;}',
+      '.settings-standalone-container .nx-bg-choice{border-color:var(--border-color)!important;}',
+      '.settings-standalone-container .nx-bg-choice.is-active,.settings-standalone-container .nx-bg-choice[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--border-color)!important;}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(style);
+  }
+
   /* The settings stylesheet has no switch of its own, so give this one its
      track and knob here. */
   function initSwitchStyles() {
@@ -148,7 +176,7 @@
     style.textContent = [
       '#nxLinkPages + .slider::before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .18s ease;}',
       '#nxLinkPages:checked + .slider::before{transform:translateX(22px);}',
-      '#nxLinkPages:focus-visible + .slider{outline:2px solid #ffb25e;outline-offset:2px;}'
+      '#nxLinkPages:focus-visible + .slider{outline:2px solid var(--accent,#ffb25e);outline-offset:2px;}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
   }
@@ -167,43 +195,43 @@
     section.id = 'nx-custom-section';
     section.style.cssText = 'margin-bottom:35px;';
     section.innerHTML =
-      '<h3 style="color:#ffab40;margin-bottom:12px;font-size:1.2rem;"><i class="fas fa-sliders-h" style="margin-right:8px;"></i>Customization</h3>' +
-      '<p class="setting-label" style="color:#ccc;font-size:0.9rem;margin-bottom:16px;">Fine-tune the look. These sit on top of whichever background you pick and are saved to this browser.</p>' +
+      '<h3><i class="fas fa-sliders-h" style="margin-right:8px;"></i>Customization</h3>' +
+      '<p class="setting-label">Fine-tune the look. These sit on top of whichever background you pick and are saved to this browser.</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;">' +
-        '<div><label for="nxCustomAccent" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Accent colour</label>' +
+        '<div><label for="nxCustomAccent" class="setting-label" style="display:block;">Accent colour</label>' +
           '<div style="display:flex;align-items:center;gap:10px;">' +
-            '<input type="color" id="nxCustomAccent" value="#e07a00" aria-label="Accent colour" style="width:58px;height:40px;padding:3px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,138,0,0.4);border-radius:8px;cursor:pointer;">' +
-            '<button type="button" id="nxCustomAccentReset" style="padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Use theme colour</button>' +
+            '<input type="color" id="nxCustomAccent" value="#e07a00" aria-label="Accent colour" style="width:58px;height:40px;padding:3px;border-radius:8px;cursor:pointer;">' +
+            '<button type="button" id="nxCustomAccentReset" class="save-btn">Use theme colour</button>' +
           '</div>' +
         '</div>' +
-        '<div><label for="nxCustomText" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Text size</label>' +
-          '<select id="nxCustomText" class="settings-input" style="min-width:160px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;">' +
+        '<div><label for="nxCustomText" class="setting-label" style="display:block;">Text size</label>' +
+          '<select id="nxCustomText" class="settings-input" style="min-width:160px;cursor:pointer;">' +
             '<option value="small">Small</option><option value="normal" selected>Normal</option><option value="large">Large</option>' +
           '</select>' +
         '</div>' +
-        '<div><label for="nxCustomFont" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Font</label>' +
-          '<select id="nxCustomFont" class="settings-input" style="min-width:170px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;">' +
+        '<div><label for="nxCustomFont" class="setting-label" style="display:block;">Font</label>' +
+          '<select id="nxCustomFont" class="settings-input" style="min-width:170px;cursor:pointer;">' +
             '<option value="default">Default</option><option value="sans">Clean sans</option><option value="mono">Monospace</option><option value="rounded">Rounded</option>' +
           '</select>' +
         '</div>' +
-        '<label for="nxCustomMotion" style="display:flex;align-items:center;gap:9px;color:#ccc;font-size:0.92rem;padding-bottom:10px;cursor:pointer;">' +
+        '<label for="nxCustomMotion" style="display:flex;align-items:center;gap:9px;font-size:0.92rem;padding-bottom:10px;cursor:pointer;">' +
           '<input type="checkbox" id="nxCustomMotion" checked style="width:18px;height:18px;cursor:pointer;">Theme animations</label>' +
       '</div>' +
-      '<p id="nxCustomHint" style="color:#9a9a9a;font-size:0.82rem;margin:14px 0 0;">Using the background&#39;s own accent colour.</p>' +
-      '<button type="button" id="nxCustomResetAll" style="margin-top:14px;padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Reset customization</button>' +
-      '<div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,138,0,0.18);">' +
-        '<h4 style="color:#ffab40;margin:0 0 12px;font-size:1rem;"><i class="fas fa-link" style="margin-right:8px;"></i>Chat page</h4>' +
-        '<label for="nxLinkPages" style="display:flex;align-items:center;gap:12px;color:#ccc;font-size:0.92rem;cursor:pointer;">' +
+      '<p id="nxCustomHint" style="color:var(--text-muted);font-size:0.82rem;margin:14px 0 0;">Using the background&#39;s own accent colour.</p>' +
+      '<button type="button" id="nxCustomResetAll" class="save-btn">Reset customization</button>' +
+      '<div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border-color);">' +
+        '<h3 style="font-size:1.05rem;"><i class="fas fa-link" style="margin-right:8px;"></i>Chat page</h3>' +
+        '<label for="nxLinkPages" style="display:flex;align-items:center;gap:12px;font-size:0.92rem;cursor:pointer;">' +
           '<span class="switch" style="position:relative;display:inline-block;width:46px;height:24px;flex:0 0 auto;">' +
             '<input type="checkbox" id="nxLinkPages" checked style="position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;">' +
             '<span class="slider" style="position:absolute;inset:0;background:#444;border-radius:24px;transition:background .2s;pointer-events:none;"></span>' +
           '</span>' +
           '<span>Same background on chat and homepage</span>' +
         '</label>' +
-        '<p id="nxLinkHint" style="color:#9a9a9a;font-size:0.82rem;margin:10px 0 0;padding-left:58px;">Chat uses the background you pick above.</p>' +
+        '<p id="nxLinkHint" style="color:var(--text-muted);font-size:0.82rem;margin:10px 0 0;padding-left:58px;">Chat uses the background you pick above.</p>' +
         '<div id="nxChatThemeRow" style="display:none;margin-top:16px;padding-left:58px;">' +
-          '<label for="nxChatTheme" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Chat background</label>' +
-          '<select id="nxChatTheme" class="settings-input" style="min-width:220px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;"></select>' +
+          '<label for="nxChatTheme" class="setting-label" style="display:block;">Chat background</label>' +
+          '<select id="nxChatTheme" class="settings-input" style="min-width:220px;cursor:pointer;"></select>' +
         '</div>' +
       '</div>';
 
@@ -216,8 +244,8 @@
     var linkPill = link && link.nextElementSibling;
     function paintPill() {
       if (!linkPill) return;
-      linkPill.style.background = link.checked ? '#e07a00' : '#444';
-      linkPill.style.boxShadow = link.checked ? '0 0 10px rgba(224,122,0,0.45)' : 'none';
+      linkPill.style.background = link.checked ? currentAccent('#e07a00') : '#444';
+      linkPill.style.boxShadow = link.checked ? '0 0 10px ' + currentAccent('#e07a00') : 'none';
     }
 
     var api = window.NXCustom;
@@ -261,6 +289,7 @@
         api.set({ accent: '' });
         accent.value = themeAccent();
         hint.textContent = 'Using the background\u2019s own accent colour.';
+        paintPill();
       });
 
       resetAll.addEventListener('click', function () {
@@ -270,11 +299,13 @@
         font.value = fresh.font;
         motion.checked = fresh.motion !== false;
         hint.textContent = 'Customization reset.';
+        paintPill();
       });
 
       /* Switching background should refresh the box when no custom accent is set. */
       window.addEventListener('nx-theme-change', function () {
         if (!api.read().accent) accent.value = themeAccent();
+        paintPill();
       });
     }
 
@@ -327,6 +358,7 @@
   }
 
   function init() {
+    initThemeSync();
     initSplash();
     initIframe();
     initCloak();
