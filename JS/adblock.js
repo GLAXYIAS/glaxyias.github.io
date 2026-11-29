@@ -215,18 +215,18 @@
   } catch (e) {}
 })();
 
-/* Shared background: profile, terms, login, lockscreen and the other site
-   pages take their colours from the background picked on the dashboard.
-   See /themes/site-theme.js. */
+/* Shared background: the pages that are built in the site's own colours take
+   them from the background picked on the dashboard (see /themes/site-theme.js).
+   Pages with their own light or one-off designs are left alone. */
 (function () {
   try {
-    var PAGES = ['/profile/', '/TOS/', '/Login/', '/Lockscreen/', '/calculator/', '/About/', '/unblockers/', '/Cloaks/'];
+    var PAGES = ['/profile/', '/TOS/', '/Login/'];
     var path = location.pathname;
     var wanted = PAGES.some(function (p) { return path.indexOf(p) === 0; });
     if (!wanted) return;
     if (document.querySelector('script[data-nx-page-theme]')) return;
     var script = document.createElement('script');
-    script.src = '/themes/site-theme.js?v=20261129pages1';
+    script.src = '/themes/site-theme.js?v=20261129pages2';
     script.setAttribute('data-nx-page-theme', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
