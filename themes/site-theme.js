@@ -108,10 +108,12 @@
       '.ack-btn{background:var(--accent)!important;color:var(--bg)!important;}',
       '.ack-btn:hover{background:var(--accent-2,var(--accent))!important;}',
       '::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 30%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 10%,transparent)!important;}',
-      /* Tailwind amber classes used in the markup */
-      'html body .text-amber-300,html body .text-amber-400,html body .text-amber-500,html body .text-yellow-300,html body .text-yellow-400,html body .text-yellow-500,html body .text-orange-300,html body .text-orange-400,html body .text-orange-500{color:var(--accent)!important;}',
-      'html body .border-amber-400,html body .border-amber-500,html body .border-orange-400,html body .border-orange-500{border-color:var(--accent)!important;}',
-      'html body .bg-amber-400,html body .bg-amber-500,html body .bg-orange-400,html body .bg-orange-500{background-color:var(--accent)!important;}'
+      /* Tailwind colour classes used in the markup */
+      'html body .text-amber-100,html body .text-amber-200,html body .text-amber-300,html body .text-amber-400,html body .text-amber-500,html body .text-amber-600,html body .text-amber-700,html body .text-yellow-300,html body .text-yellow-400,html body .text-yellow-500,html body .text-orange-300,html body .text-orange-400,html body .text-orange-500{color:var(--accent)!important;}',
+      'html body .group:hover .group-hover\\:text-amber-300,html body .group:hover .group-hover\\:text-amber-400{color:var(--accent-hover)!important;}',
+      'html body .border-amber-400,html body .border-amber-500,html body .border-orange-400,html body .border-orange-500,html body .border-orange-500\\/30{border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important;}',
+      'html body .bg-amber-400,html body .bg-amber-500,html body .bg-orange-400,html body .bg-orange-500{background-color:var(--accent)!important;}',
+      'html body .bg-orange-900\\/10,html body .bg-orange-950\\/60{background-color:color-mix(in srgb,var(--accent) 12%,transparent)!important;}'
     ],
     '/Login/': [
       'body{background:linear-gradient(135deg,var(--bg-primary),var(--bg))!important;color:var(--text-primary)!important;}',
@@ -265,6 +267,7 @@
       /* dashboard names */
       '--accent': accent,
       '--accent-color': accent,
+      '--accent-2': hover,
       '--accent-hover': hover,
       '--accent-soft': rgba(accent, 0.15),
       '--accent-border': rgba(accent, 0.22),
