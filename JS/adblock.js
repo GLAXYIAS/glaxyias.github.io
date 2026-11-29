@@ -232,6 +232,21 @@
   } catch (e) {}
 })();
 
+/* Chat: the sign-in pass for private messages and the speed-ups. Written while
+   the page is still being read, so both are in place before chat.js runs. */
+(function () {
+  try {
+    if (document.readyState !== 'loading') return;
+    var path = location.pathname;
+    if (path.indexOf('/chat/') === 0) {
+      document.write('<script src="/chat/nx-chat-perf.js?v=20261129pm1" data-nx-chat-perf="1"><\/script>');
+      document.write('<script src="/chat/nx-chat-auth.js?v=20261129pm1" data-nx-chat-auth="1"><\/script>');
+    } else if (path.indexOf('/Login/') === 0) {
+      document.write('<script src="/chat/nx-chat-auth.js?v=20261129pm1" data-nx-chat-auth="1"><\/script>');
+    }
+  } catch (e) {}
+})();
+
 /* Shared audio-context watchdog for Unity/WebGL games. */
 /* Keep Web Audio alive after tab switches, OS audio interruptions, or
    browser/device suspend events. Unity's built-in resume loop only runs until
