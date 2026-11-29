@@ -14,8 +14,9 @@
  *    is reused, so a chat left open in another tab stops using the network.
  * 4. The chat no longer downloads the whole list every 3 seconds. It refreshes
  *    when a new-message alert arrives (instantly), when the tab is focused,
- *    and on a slow backup check. With alerts on, the backup is every 5 minutes;
- *    without them it is every 30 seconds. Old messages stay on screen.
+ *    and on a slow backup check. Once alerts are actually set up, the backup
+ *    is every 5 minutes; otherwise it is every 30 seconds. Old messages stay
+ *    on screen.
  * 5. The role list barely changes, so it is reused for 20 seconds, and a slow
  *    request never piles up behind the next poll.
  */
@@ -34,13 +35,12 @@
   var ALERT_CHECK = 300000;
   var timers = Object.create(null);
   var timerSeq = 0;
+  var alertsReady = false; // only true when a real push subscription exists
   var nativeSetInterval = window.setInterval;
   var nativeClearInterval = window.clearInterval;
 
   function pollDelay() {
-    return (typeof Notification !== 'undefined' && Notification.permission === 'granted')
-      ? ALERT_CHECK
-      : NO_ALERT_CHECK;
+    return alertsReady ? ALERT_CHECK : NO_ALERT_CHECK;
   }
 
   if (typeof nativeSetInterval === 'function' && !nativeSetInterval.__nxChatFast) {
@@ -77,6 +77,10 @@
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  function cloneResponse(res) {
+    try { return res.clone(); } catch (e) { return res; }
   }
 
   function blobFor(base64, mime) {
@@ -159,7 +163,7 @@
     var known = lastGood[url];
     if (document.hidden && known) return Promise.resolve(reply(known.text));
     if (isRoles && known && (Date.now() - known.at) < ROLES_TTL) return Promise.resolve(reply(known.text));
-    if (inFlight[url] && known) return Promise.resolve(reply(known.text));
+    if (inFlight[url]) return inFlight[url].then(cloneResponse);
     if (isMessages && known && (Date.now() - messagePoll.last) < messagePoll.delay) {
       return Promise.resolve(reply(known.text));
     }
@@ -192,7 +196,7 @@
     inFlight[url] = request;
     var clear = function () { if (inFlight[url] === request) delete inFlight[url]; };
     request.then(clear, clear);
-    return request;
+    return request.then(cloneResponse);
   };
 
   /* ------------------------------------- instant refresh on a message alert */
@@ -248,9 +252,26 @@
         })
       }).then(function (res) {
         if (!res.ok) throw new Error('subscription not saved');
+        alertsReady = true;
       });
     });
   }
+
+  function checkExistingAlerts() {
+    if (alertsReady) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (typeof navigator.serviceWorker.getRegistration !== 'function') return;
+    try {
+      navigator.serviceWorker.getRegistration('/chat/').then(function (reg) {
+        if (!reg || !reg.pushManager) return;
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) alertsReady = true;
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  checkExistingAlerts();
 
   function addAlertBanner() {
     try {
