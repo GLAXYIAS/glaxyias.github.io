@@ -127,8 +127,21 @@
     return (pal && pal.accent) || '#e07a00';
   }
 
+  function themeChoices() {
+    var list = window.NXThemes && window.NXThemes.list ? window.NXThemes.list : [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] || {};
+      var key = item.key || item.value || '';
+      if (!key) continue;
+      out.push({ key: key, name: item.name || key });
+    }
+    return out;
+  }
+
   /* Customization panel. Built here so the page picks it up without touching
-     its markup: accent colour, text size, font and the theme animations. */
+     its markup: accent colour, text size, font, the theme animations, and the
+     switch that shares this background with the chat page. */
   function initCustomization() {
     var page = document.querySelector('.settings-standalone-container');
     if (!page || byId('nx-custom-section')) return;
@@ -161,16 +174,39 @@
           '<input type="checkbox" id="nxCustomMotion" checked style="width:18px;height:18px;cursor:pointer;">Theme animations</label>' +
       '</div>' +
       '<p id="nxCustomHint" style="color:#9a9a9a;font-size:0.82rem;margin:14px 0 0;">Using the background&#39;s own accent colour.</p>' +
-      '<button type="button" id="nxCustomResetAll" style="margin-top:14px;padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Reset customization</button>';
+      '<button type="button" id="nxCustomResetAll" style="margin-top:14px;padding:9px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,138,0,0.35);color:#ffb25e;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;">Reset customization</button>' +
+      '<div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,138,0,0.18);">' +
+        '<h4 style="color:#ffab40;margin:0 0 12px;font-size:1rem;"><i class="fas fa-link" style="margin-right:8px;"></i>Chat page</h4>' +
+        '<label for="nxLinkPages" style="display:flex;align-items:center;gap:12px;color:#ccc;font-size:0.92rem;cursor:pointer;">' +
+          '<span class="switch" style="position:relative;display:inline-block;width:46px;height:24px;flex:0 0 auto;">' +
+            '<input type="checkbox" id="nxLinkPages" checked style="opacity:0;width:0;height:0;position:absolute;">' +
+            '<span class="slider" style="position:absolute;inset:0;background:#444;border-radius:24px;transition:background .2s;cursor:pointer;"></span>' +
+          '</span>' +
+          '<span>Same background on chat and homepage</span>' +
+        '</label>' +
+        '<p id="nxLinkHint" style="color:#9a9a9a;font-size:0.82rem;margin:10px 0 0;padding-left:58px;">Chat uses the background you pick above.</p>' +
+        '<div id="nxChatThemeRow" style="display:none;margin-top:16px;padding-left:58px;">' +
+          '<label for="nxChatTheme" class="setting-label" style="display:block;color:#ccc;font-size:0.92rem;margin-bottom:8px;">Chat background</label>' +
+          '<select id="nxChatTheme" class="settings-input" style="min-width:220px;padding:10px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,138,0,0.3);color:#fff;border-radius:6px;cursor:pointer;"></select>' +
+        '</div>' +
+      '</div>';
 
     var bgCurrent = page.querySelector('.nx-bg-current');
     var bgSection = bgCurrent && bgCurrent.closest ? bgCurrent.closest('.setting-section') : null;
     if (bgSection && bgSection.parentNode) bgSection.parentNode.insertBefore(section, bgSection.nextSibling);
     else page.insertBefore(section, page.firstChild);
 
-    var api = window.NXCustom;
-    if (!api) return;
+    /* Paint the little switch pill by hand: the page styles a different
+       toggle markup and this one has to look the same on its own. */
+    var link = byId('nxLinkPages');
+    var linkPill = link && link.nextElementSibling;
+    function paintPill() {
+      if (!linkPill) return;
+      linkPill.style.background = link.checked ? '#e07a00' : '#444';
+      linkPill.style.boxShadow = link.checked ? '0 0 10px rgba(224,122,0,0.45)' : 'none';
+    }
 
+    var api = window.NXCustom;
     var accent = byId('nxCustomAccent');
     var text = byId('nxCustomText');
     var font = byId('nxCustomFont');
@@ -178,53 +214,102 @@
     var hint = byId('nxCustomHint');
     var resetAccent = byId('nxCustomAccentReset');
     var resetAll = byId('nxCustomResetAll');
-    var current = api.read();
 
-    accent.value = current.accent || themeAccent();
-    text.value = current.text;
-    font.value = current.font;
-    motion.checked = current.motion !== false;
-    hint.textContent = current.accent
-      ? 'Your own accent colour is on top of this background.'
-      : 'Using the background\u2019s own accent colour.';
+    if (api && accent && text && font && motion && hint && resetAccent && resetAll) {
+      var current = api.read();
+      accent.value = current.accent || themeAccent();
+      text.value = current.text;
+      font.value = current.font;
+      motion.checked = current.motion !== false;
+      hint.textContent = current.accent
+        ? 'Your own accent colour is on top of this background.'
+        : 'Using the background\u2019s own accent colour.';
 
-    accent.addEventListener('input', function () {
-      api.set({ accent: accent.value });
-      hint.textContent = 'Your own accent colour is on top of this background.';
+      accent.addEventListener('input', function () {
+        api.set({ accent: accent.value });
+        hint.textContent = 'Your own accent colour is on top of this background.';
+      });
+
+      text.addEventListener('change', function () {
+        api.set({ text: text.value });
+      });
+
+      font.addEventListener('change', function () {
+        api.set({ font: font.value });
+      });
+
+      motion.addEventListener('change', function () {
+        api.set({ motion: motion.checked });
+        hint.textContent = motion.checked ? 'Theme animations are on.' : 'Theme animations are off.';
+      });
+
+      resetAccent.addEventListener('click', function () {
+        api.set({ accent: '' });
+        accent.value = themeAccent();
+        hint.textContent = 'Using the background\u2019s own accent colour.';
+      });
+
+      resetAll.addEventListener('click', function () {
+        var fresh = api.reset();
+        accent.value = fresh.accent || themeAccent();
+        text.value = fresh.text;
+        font.value = fresh.font;
+        motion.checked = fresh.motion !== false;
+        hint.textContent = 'Customization reset.';
+      });
+
+      /* Switching background should refresh the box when no custom accent is set. */
+      window.addEventListener('nx-theme-change', function () {
+        if (!api.read().accent) accent.value = themeAccent();
+      });
+    }
+
+    /* Chat page: same background, or its own. */
+    var chatRow = byId('nxChatThemeRow');
+    var chatSelect = byId('nxChatTheme');
+    var linkHint = byId('nxLinkHint');
+    if (!link || !chatRow || !chatSelect || !linkHint) return;
+
+    var choices = themeChoices();
+    var html = '<option value="">Chat\u2019s own dark look</option>';
+    for (var i = 0; i < choices.length; i++) {
+      html += '<option value="' + choices[i].key + '">' + choices[i].name + '</option>';
+    }
+    chatSelect.innerHTML = html;
+
+    link.checked = read('nx_link_pages', '1') !== '0';
+    var savedChat = read('nx_chat_theme', '');
+    if (savedChat && chatSelect.querySelector('option[value="' + savedChat.replace(/"/g, '\\"') + '"]')) {
+      chatSelect.value = savedChat;
+    }
+
+    function syncChat() {
+      chatRow.style.display = link.checked ? 'none' : 'block';
+      paintPill();
+      if (link.checked) {
+        linkHint.textContent = 'Chat uses the background you pick above.';
+      } else if (chatSelect.value) {
+        linkHint.textContent = 'Chat has its own background: ' +
+          chatSelect.options[chatSelect.selectedIndex].text + '.';
+      } else {
+        linkHint.textContent = 'Chat keeps its own dark look.';
+      }
+    }
+
+    link.addEventListener('change', function () {
+      write('nx_link_pages', link.checked ? '1' : '0');
+      syncChat();
     });
 
-    text.addEventListener('change', function () {
-      api.set({ text: text.value });
+    chatSelect.addEventListener('change', function () {
+      if (chatSelect.value) write('nx_chat_theme', chatSelect.value);
+      else {
+        try { localStorage.removeItem('nx_chat_theme'); } catch (e) {}
+      }
+      syncChat();
     });
 
-    font.addEventListener('change', function () {
-      api.set({ font: font.value });
-    });
-
-    motion.addEventListener('change', function () {
-      api.set({ motion: motion.checked });
-      hint.textContent = motion.checked ? 'Theme animations are on.' : 'Theme animations are off.';
-    });
-
-    resetAccent.addEventListener('click', function () {
-      api.set({ accent: '' });
-      accent.value = themeAccent();
-      hint.textContent = 'Using the background\u2019s own accent colour.';
-    });
-
-    resetAll.addEventListener('click', function () {
-      var fresh = api.reset();
-      accent.value = fresh.accent || themeAccent();
-      text.value = fresh.text;
-      font.value = fresh.font;
-      motion.checked = fresh.motion !== false;
-      hint.textContent = 'Customization reset.';
-    });
-
-    /* Switching background should refresh the box when no custom accent is set. */
-    window.addEventListener('nx-theme-change', function () {
-      if (!api.read().accent) accent.value = themeAccent();
-    });
+    syncChat();
   }
 
   function init() {
