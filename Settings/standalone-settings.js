@@ -2,6 +2,7 @@
  * The homepage keeps its own settings modal in JS/main.js; this file only
  * handles the controls on Settings/settings.html so that page works without
  * loading the entire game dashboard bundle.
+ * Colours live in Settings/backgrounds.css - nothing here paints the page.
  */
 (function () {
   'use strict';
@@ -142,40 +143,6 @@
       out.push({ key: key, name: item.name || key });
     }
     return out;
-  }
-
-  /* backgrounds.css paints this page from four orange variables and a black
-     fill, so it kept its own colours while the homepage showed the picked
-     background. Point those variables at the theme and the whole page follows,
-     including live background changes. */
-  function initThemeSync() {
-    var root = document.documentElement;
-    var vars = {
-      '--nx-orange': 'var(--accent, #e07a00)',
-      '--nx-orange-text': 'var(--text-main, #f0922a)',
-      '--nx-orange-soft': 'var(--text-muted, #b86a12)',
-      '--nx-orange-hover': 'var(--accent-hover, #f59e0b)'
-    };
-    Object.keys(vars).forEach(function (name) {
-      root.style.setProperty(name, vars[name], 'important');
-    });
-
-    if (byId('nx-settings-theme')) return;
-    var style = document.createElement('style');
-    style.id = 'nx-settings-theme';
-    style.textContent = [
-      'html body{background:var(--bg-dashboard,#000)!important;}',
-      'html body .settings-standalone-container{background:var(--bg-dashboard,#000)!important;}',
-      'html body .settings-standalone-container .setting-section{background:var(--bg-sidebar,#000)!important;border-color:var(--border-color,var(--accent))!important;}',
-      'html body .settings-standalone-container a[href="../index.html"],html body .settings-standalone-container button,html body .settings-standalone-container .save-btn{background:var(--bg-dashboard,#000)!important;border-color:var(--accent)!important;color:var(--accent)!important;}',
-      'html body .settings-standalone-container a[href="../index.html"]:hover,html body .settings-standalone-container button:hover,html body .settings-standalone-container .save-btn:hover{background:var(--bg-sidebar,#000)!important;color:var(--accent-hover,var(--accent))!important;border-color:var(--accent-hover,var(--accent))!important;}',
-      'html body .settings-standalone-container select,html body .settings-standalone-container input,html body .settings-standalone-container textarea{background:var(--bg-dashboard,#000)!important;border-color:var(--border-color,var(--accent))!important;color:var(--text-main,#f0922a)!important;}',
-      'html body .settings-standalone-container select option{background:var(--bg-sidebar,#000)!important;color:var(--text-main,#f0922a)!important;}',
-      'html body .settings-standalone-container input[type="checkbox"],html body .settings-standalone-container input[type="radio"]{accent-color:var(--accent,#e07a00)!important;}',
-      'html body .settings-standalone-container .nx-bg-choice{border-color:var(--border-color,var(--accent))!important;}',
-      'html body .settings-standalone-container .nx-bg-choice.is-active,html body .settings-standalone-container .nx-bg-choice[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--border-color,var(--accent))!important;}'
-    ].join('');
-    (document.head || document.documentElement).appendChild(style);
   }
 
   /* The settings stylesheet has no switch of its own, so give this one its
@@ -368,7 +335,6 @@
   }
 
   function init() {
-    initThemeSync();
     initSplash();
     initIframe();
     initCloak();
