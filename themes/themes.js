@@ -25,9 +25,9 @@ window.applyTheme = function(themeName) {
 
   nxScopeDebugStyles();
 
-  // The background picker below owns the full 44-theme catalog. Let it apply
-  // the palette (including the dashboard CSS variables) so every theme choice
-  // is visible everywhere instead of only being written to localStorage.
+  // The background picker below owns the full catalog. Let it apply the
+  // palette (including the dashboard CSS variables) so every theme choice is
+  // visible everywhere instead of only being written to localStorage.
   if (window.NXThemes && typeof window.NXThemes.apply === 'function') {
     window.NXThemes.apply(name, { persist: true });
     return;
@@ -545,6 +545,24 @@ body.theme-techno { animation: none !important; }
     ['techno', 'Technomorph', 'Circuit black with a sweeping green accent', '#040d08,#0a1a11,#00ff88,#55ffcc,#0d4d2a,#e6fff5,#7fb3a3']
   ];
 
+  /* Second background pack. Previews are drawn from the palette, so a new
+     background only needs the seven colours below. */
+  var EXTRA = [
+    ['sakura', 'Sakura Night', 'Ink-black plum with cherry-blossom pink', '#140a10,#1f1018,#ff6fa5,#ff8fbb,#5c2340,#ffe9f2,#c99aae'],
+    ['mint', 'Fresh Mint', 'Green-black with a cool mint accent', '#06140f,#0a1f18,#3ee6a1,#6bf0bb,#14523c,#e6fff5,#8fc9b3'],
+    ['lavender', 'Lavender Haze', 'Soft violet glow on a near-black page', '#0d0a18,#171226,#b18cff,#c9adff,#3a2a63,#f0eaff,#a99cc9'],
+    ['sunset', 'Sunset Drive', 'Purple-black with a sunset orange-pink', '#150a14,#22101f,#ff7a3d,#ff9a66,#5c2440,#ffe9dd,#c79a92'],
+    ['abyss', 'Abyss Blue', 'Near-black navy with an electric blue', '#020814,#04101f,#2f7dff,#5c9bff,#123a6b,#e6f0ff,#8fa8c9'],
+    ['rust', 'Rusted Iron', 'Charcoal with a rusty iron orange', '#120b07,#1d120b,#d2691e,#e8842f,#4d2a12,#ffece0,#b08a72'],
+    ['lime', 'Lime Voltage', 'Black with an electric lime accent', '#0a0f02,#121a04,#b6ff00,#ccff33,#3a4d00,#f4ffe0,#9aa87a'],
+    ['rosegold', 'Rose Gold', 'Dark cocoa with a rose-gold accent', '#120a0c,#1e1013,#e0a17a,#f0b894,#5c352c,#fff0e8,#c09a8c'],
+    ['cobalt', 'Cobalt Strike', 'Deep blue with a cobalt accent', '#040a14,#081426,#0047ff,#3366ff,#0d2a5c,#e6efff,#8ea6c9'],
+    ['peach', 'Peach Sorbet', 'Warm dark with a soft peach accent', '#140d0a,#201510,#ffb07c,#ffc49c,#5c3424,#fff1e8,#c9a392'],
+    ['jade', 'Jade Temple', 'Dark teal-black with a jade green', '#04120e,#071d17,#00c48c,#33d9a6,#0d4d3c,#e6fff7,#8fc9b8'],
+    ['onyx', 'Onyx White', 'Pure black with bright white accents', '#000000,#0b0b0b,#ffffff,#e0e0e0,#3a3a3a,#ffffff,#9a9a9a']
+  ];
+  EXTRA.forEach(function (row) { CLASSIC.push(row); });
+
   var CHOICES = FEATURED.slice();
 
   CLASSIC.forEach(function (row) {
@@ -847,6 +865,10 @@ body.theme-techno { animation: none !important; }
     /* Keep the animated palettes moving on top of the inline !important vars. */
     startThemeAnimation(key);
 
+    /* Then let the visitor's own tweaks (accent, text size, font, motion)
+       win over the palette. */
+    try { applyCustom(); } catch (e) {}
+
     if (opts.persist !== false) {
       try {
         localStorage.setItem('nxup_theme', JSON.stringify(key));
@@ -980,6 +1002,87 @@ body.theme-techno { animation: none !important; }
       window.NXUpgrade.applyTheme(key);
     } else {
       applyThemeKey(key);
+    }
+  };
+
+  /* --- Site customization ------------------------------------------- */
+  /* Small personal tweaks that sit on top of any background: an accent
+     colour override, a text size, a font choice and an animation switch.
+     Stored in one localStorage key so every page reads the same thing. */
+  var CUSTOM_KEY = 'nx_custom';
+  var CUSTOM_DEFAULTS = { accent: '', text: 'normal', font: 'default', motion: true };
+  var CUSTOM_FONTS = {
+    default: '',
+    sans: 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
+    mono: 'ui-monospace, "Courier New", monospace',
+    rounded: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif'
+  };
+
+  function readCustom() {
+    var out = {
+      accent: CUSTOM_DEFAULTS.accent,
+      text: CUSTOM_DEFAULTS.text,
+      font: CUSTOM_DEFAULTS.font,
+      motion: CUSTOM_DEFAULTS.motion
+    };
+    try {
+      var raw = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '{}');
+      if (raw && typeof raw === 'object') {
+        if (/^#[0-9a-f]{6}$/i.test(String(raw.accent || ''))) out.accent = String(raw.accent).toLowerCase();
+        if (raw.text === 'small' || raw.text === 'normal' || raw.text === 'large') out.text = raw.text;
+        if (CUSTOM_FONTS.hasOwnProperty(raw.font)) out.font = raw.font;
+        if (typeof raw.motion === 'boolean') out.motion = raw.motion;
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function applyCustom() {
+    var c = readCustom();
+    var root = document.documentElement;
+    var key = canonicalKey(root.getAttribute('data-nxup-theme') || storedTheme());
+    var p = PALETTES[key] || PALETTES.purple;
+    var accent = c.accent || p.accent;
+    var hover = c.accent ? mixNxColor(c.accent, '#ffffff', 0.3) : p.hover;
+    root.style.setProperty('--accent', accent, 'important');
+    root.style.setProperty('--accent-color', accent, 'important');
+    root.style.setProperty('--nxup-accent', accent, 'important');
+    root.style.setProperty('--accent-hover', hover, 'important');
+
+    if (c.text === 'small') root.style.fontSize = '93.75%';
+    else if (c.text === 'large') root.style.fontSize = '112.5%';
+    else root.style.removeProperty('font-size');
+
+    if (document.body) {
+      var family = CUSTOM_FONTS[c.font];
+      if (family) document.body.style.setProperty('font-family', family, 'important');
+      else document.body.style.removeProperty('font-family');
+    }
+
+    root.classList.toggle('nx-no-motion', c.motion === false);
+    if (c.motion === false) stopThemeAnimation();
+    else startThemeAnimation(key);
+    return c;
+  }
+
+  window.NXCustom = {
+    defaults: CUSTOM_DEFAULTS,
+    fonts: Object.keys(CUSTOM_FONTS),
+    read: readCustom,
+    apply: applyCustom,
+    set: function (patch) {
+      var next = readCustom();
+      if (patch && typeof patch === 'object') {
+        Object.keys(patch).forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(CUSTOM_DEFAULTS, k)) next[k] = patch[k];
+        });
+      }
+      try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(next)); } catch (e) {}
+      return applyCustom();
+    },
+    reset: function () {
+      try { localStorage.removeItem(CUSTOM_KEY); } catch (e) {}
+      return applyCustom();
     }
   };
 
