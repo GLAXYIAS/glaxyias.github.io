@@ -119,6 +119,14 @@
     });
   }
 
+  /* The colour box should show the colour the site is actually using: the
+     saved custom accent, or whatever accent the current background has. */
+  function themeAccent() {
+    var key = window.NXThemes && window.NXThemes.current ? window.NXThemes.current() : 'purple';
+    var pal = window.NXThemes && window.NXThemes.palettes ? window.NXThemes.palettes[key] : null;
+    return (pal && pal.accent) || '#e07a00';
+  }
+
   /* Customization panel. Built here so the page picks it up without touching
      its markup: accent colour, text size, font and the theme animations. */
   function initCustomization() {
@@ -172,7 +180,7 @@
     var resetAll = byId('nxCustomResetAll');
     var current = api.read();
 
-    if (current.accent) accent.value = current.accent;
+    accent.value = current.accent || themeAccent();
     text.value = current.text;
     font.value = current.font;
     motion.checked = current.motion !== false;
@@ -200,19 +208,22 @@
 
     resetAccent.addEventListener('click', function () {
       api.set({ accent: '' });
-      var key = window.NXThemes && window.NXThemes.current ? window.NXThemes.current() : 'purple';
-      var pal = window.NXThemes && window.NXThemes.palettes ? window.NXThemes.palettes[key] : null;
-      accent.value = (pal && pal.accent) || '#e07a00';
+      accent.value = themeAccent();
       hint.textContent = 'Using the background\u2019s own accent colour.';
     });
 
     resetAll.addEventListener('click', function () {
       var fresh = api.reset();
-      accent.value = '#e07a00';
+      accent.value = fresh.accent || themeAccent();
       text.value = fresh.text;
       font.value = fresh.font;
       motion.checked = fresh.motion !== false;
       hint.textContent = 'Customization reset.';
+    });
+
+    /* Switching background should refresh the box when no custom accent is set. */
+    window.addEventListener('nx-theme-change', function () {
+      if (!api.read().accent) accent.value = themeAccent();
     });
   }
 
