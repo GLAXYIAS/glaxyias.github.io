@@ -9,8 +9,11 @@
  *    hundreds of KB of text.
  * 2. Nothing is downloaded while the tab is in the background; the last answer
  *    is reused, so a chat left open in another tab stops using the network.
- * 3. The role list barely changes, so it is reused for 20 seconds.
- * 4. A slow request no longer piles up behind the next poll.
+ * 3. On a slow connection the 3-second poll is spaced out to twice the time the
+ *    last answer took (up to 15 seconds), so the browser spends its time
+ *    drawing the chat instead of downloading the same list over and over.
+ * 4. The role list barely changes, so it is reused for 20 seconds, and a slow
+ *    request never piles up behind the next poll.
  */
 (function () {
   'use strict';
@@ -25,6 +28,7 @@
   var inFlight = Object.create(null);
   var imageUrls = Object.create(null);
   var ROLES_TTL = 20000;
+  var messagePoll = { last: 0, delay: 3000 };
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -78,7 +82,11 @@
     if (document.hidden && known) return Promise.resolve(reply(known.text));
     if (isRoles && known && (Date.now() - known.at) < ROLES_TTL) return Promise.resolve(reply(known.text));
     if (inFlight[url] && known) return Promise.resolve(reply(known.text));
+    if (isMessages && known && (Date.now() - messagePoll.last) < messagePoll.delay) {
+      return Promise.resolve(reply(known.text));
+    }
 
+    var started = Date.now();
     var request = nativeFetch.apply(window, arguments).then(function (res) {
       if (!res || !res.ok) return res;
       return res.text().then(function (body) {
@@ -91,6 +99,10 @@
           }
         }
         lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
+        if (isMessages) {
+          messagePoll.last = Date.now();
+          messagePoll.delay = Math.min(15000, Math.max(3000, (messagePoll.last - started) * 2));
+        }
         return reply(out);
       });
     });
