@@ -144,25 +144,35 @@
     return out;
   }
 
-  /* This page writes its colours straight into the markup, so it kept its own
-     orange while the homepage showed the picked background. These rules hand
-     every one of those colours over to the theme variables the homepage uses. */
+  /* backgrounds.css paints this page from four orange variables and a black
+     fill, so it kept its own colours while the homepage showed the picked
+     background. Point those variables at the theme and the whole page follows,
+     including live background changes. */
   function initThemeSync() {
+    var root = document.documentElement;
+    var vars = {
+      '--nx-orange': 'var(--accent, #e07a00)',
+      '--nx-orange-text': 'var(--text-main, #f0922a)',
+      '--nx-orange-soft': 'var(--text-muted, #b86a12)',
+      '--nx-orange-hover': 'var(--accent-hover, #f59e0b)'
+    };
+    Object.keys(vars).forEach(function (name) {
+      root.style.setProperty(name, vars[name], 'important');
+    });
+
     if (byId('nx-settings-theme')) return;
     var style = document.createElement('style');
     style.id = 'nx-settings-theme';
     style.textContent = [
-      'body{background-color:var(--bg-dashboard)!important;color:var(--text-main)!important;}',
-      '.settings-standalone-container{background:var(--bg-sidebar)!important;border-color:var(--border-color)!important;box-shadow:0 8px 32px rgba(0,0,0,0.5),0 0 24px var(--border-color)!important;}',
-      '.settings-standalone-container h1,.settings-standalone-container h2,.settings-standalone-container h3,.settings-standalone-container h4,.settings-standalone-container h5{color:var(--accent)!important;}',
-      '.settings-standalone-container .settings-divider{border:0!important;height:1px!important;background:linear-gradient(to right,var(--accent),transparent)!important;}',
-      '.settings-standalone-container a{color:var(--accent)!important;border-color:var(--border-color)!important;}',
-      '.settings-standalone-container button{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--bg-dashboard)!important;}',
-      '.settings-standalone-container button:hover{filter:brightness(1.12);}',
-      '.settings-standalone-container input:not([type=checkbox]):not([type=range]),.settings-standalone-container select,.settings-standalone-container textarea{background:var(--bg-dashboard)!important;border-color:var(--border-color)!important;color:var(--text-main)!important;}',
-      '.settings-standalone-container .setting-label,.settings-standalone-container label{color:var(--text-main)!important;}',
-      '.settings-standalone-container .nx-bg-choice{border-color:var(--border-color)!important;}',
-      '.settings-standalone-container .nx-bg-choice.is-active,.settings-standalone-container .nx-bg-choice[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--border-color)!important;}'
+      'html body{background:var(--bg-dashboard,#000)!important;}',
+      'html body .settings-standalone-container{background:var(--bg-dashboard,#000)!important;}',
+      'html body .settings-standalone-container .setting-section{background:var(--bg-sidebar,#000)!important;border-color:var(--border-color,var(--accent))!important;}',
+      'html body .settings-standalone-container a[href="../index.html"],html body .settings-standalone-container button,html body .settings-standalone-container .save-btn{background:var(--bg-dashboard,#000)!important;border-color:var(--accent)!important;color:var(--accent)!important;}',
+      'html body .settings-standalone-container a[href="../index.html"]:hover,html body .settings-standalone-container button:hover,html body .settings-standalone-container .save-btn:hover{background:var(--bg-sidebar,#000)!important;color:var(--accent-hover,var(--accent))!important;border-color:var(--accent-hover,var(--accent))!important;}',
+      'html body .settings-standalone-container select,html body .settings-standalone-container input,html body .settings-standalone-container textarea{background:var(--bg-dashboard,#000)!important;border-color:var(--border-color,var(--accent))!important;color:var(--text-main,#f0922a)!important;}',
+      'html body .settings-standalone-container select option{background:var(--bg-sidebar,#000)!important;color:var(--text-main,#f0922a)!important;}',
+      'html body .settings-standalone-container .nx-bg-choice{border-color:var(--border-color,var(--accent))!important;}',
+      'html body .settings-standalone-container .nx-bg-choice.is-active,html body .settings-standalone-container .nx-bg-choice[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--border-color,var(--accent))!important;}'
     ].join('');
     (document.head || document.documentElement).appendChild(style);
   }
@@ -193,7 +203,6 @@
     var section = document.createElement('div');
     section.className = 'setting-section';
     section.id = 'nx-custom-section';
-    section.style.cssText = 'margin-bottom:35px;';
     section.innerHTML =
       '<h3><i class="fas fa-sliders-h" style="margin-right:8px;"></i>Customization</h3>' +
       '<p class="setting-label">Fine-tune the look. These sit on top of whichever background you pick and are saved to this browser.</p>' +
