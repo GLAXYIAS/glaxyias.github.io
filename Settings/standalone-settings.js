@@ -171,6 +171,7 @@
       'html body .settings-standalone-container a[href="../index.html"]:hover,html body .settings-standalone-container button:hover,html body .settings-standalone-container .save-btn:hover{background:var(--bg-sidebar,#000)!important;color:var(--accent-hover,var(--accent))!important;border-color:var(--accent-hover,var(--accent))!important;}',
       'html body .settings-standalone-container select,html body .settings-standalone-container input,html body .settings-standalone-container textarea{background:var(--bg-dashboard,#000)!important;border-color:var(--border-color,var(--accent))!important;color:var(--text-main,#f0922a)!important;}',
       'html body .settings-standalone-container select option{background:var(--bg-sidebar,#000)!important;color:var(--text-main,#f0922a)!important;}',
+      'html body .settings-standalone-container input[type="checkbox"],html body .settings-standalone-container input[type="radio"]{accent-color:var(--accent,#e07a00)!important;}',
       'html body .settings-standalone-container .nx-bg-choice{border-color:var(--border-color,var(--accent))!important;}',
       'html body .settings-standalone-container .nx-bg-choice.is-active,html body .settings-standalone-container .nx-bg-choice[aria-pressed="true"]{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--border-color,var(--accent))!important;}'
     ].join('');
