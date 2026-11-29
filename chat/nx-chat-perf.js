@@ -46,6 +46,7 @@
     } catch (e) { return null; }
   }
 
+  var MEDIA = ['[[IMG]]', '[[AUDIO]]', '[[VIDEO]]'];
   function shrinkImages(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { return text; }
@@ -55,17 +56,21 @@
     for (var i = 0; i < rows.length; i++) {
       var msg = rows[i];
       if (!msg || !msg.id || typeof msg.content !== 'string') continue;
-      if (msg.content.indexOf('[[IMG]]data:') !== 0) continue;
+      var marker = null;
+      for (var m = 0; m < MEDIA.length; m++) {
+        if (msg.content.indexOf(MEDIA[m] + 'data:') === 0) { marker = MEDIA[m]; break; }
+      }
+      if (!marker) continue;
       var url = imageUrls[msg.id];
       if (!url) {
         var comma = msg.content.indexOf(',');
         if (comma < 0) continue;
-        var mime = (msg.content.slice(7, comma).match(/data:([^;]+)/) || [])[1] || 'image/png';
+        var mime = (msg.content.slice(marker.length, comma).match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
         url = blobFor(msg.content.slice(comma + 1), mime);
         if (!url) continue;
         imageUrls[msg.id] = url;
       }
-      msg.content = '[[IMG]]' + url;
+      msg.content = marker + url;
       changed = true;
     }
     return changed ? JSON.stringify(data) : text;
