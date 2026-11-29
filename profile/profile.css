@@ -1,4 +1,6 @@
-/* Null-X Profile — polished own + public view */
+/* Null-X Profile - polished own + public view
+ * Colours come from --nx-* (set by themes/site-theme.js from the background
+ * picked on the dashboard). The values below are only fallbacks. */
 :root {
   --nx-bg: #0a0a0c;
   --nx-panel: #121218;
@@ -26,7 +28,7 @@ body, html {
 
 .sidebar {
   width: 240px;
-  background: #050508;
+  background: var(--nx-panel);
   border-right: 1px solid rgba(255,255,255,0.06);
   padding: 24px 12px;
   flex-shrink: 0;
@@ -45,15 +47,18 @@ body, html {
   gap: 10px;
   padding: 12px 14px;
   border-radius: 10px;
-  color: rgba(255,255,255,0.65);
+  color: var(--nx-muted);
   text-decoration: none;
   font-size: 0.92rem;
   transition: background 0.15s, color 0.15s;
 }
-.menu-item:hover { background: rgba(139,0,255,0.12); color: #fff; }
+.menu-item:hover {
+  background: color-mix(in srgb, var(--nx-accent) 12%, transparent);
+  color: var(--nx-text);
+}
 .menu-item.active {
-  background: rgba(139,0,255,0.22);
-  color: #fff;
+  background: color-mix(in srgb, var(--nx-accent) 22%, transparent);
+  color: var(--nx-text);
   border: 1px solid var(--nx-border);
 }
 
@@ -65,7 +70,7 @@ body, html {
   align-items: flex-start;
   overflow-y: auto;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(139,0,255,0.18), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--nx-accent) 18%, transparent), transparent 55%),
     var(--nx-bg);
 }
 
@@ -82,7 +87,7 @@ body, html {
   text-align: center;
   padding: 36px 24px 28px;
   border-radius: 20px;
-  background: linear-gradient(180deg, rgba(28,18,40,0.9), rgba(14,12,20,0.95));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--nx-panel) 90%, transparent), var(--nx-bg));
   border: 1px solid var(--nx-border);
   overflow: hidden;
 }
@@ -92,7 +97,7 @@ body, html {
   transform: translateX(-50%);
   width: 280px;
   height: 160px;
-  background: radial-gradient(circle, rgba(139,0,255,0.35), transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--nx-accent) 35%, transparent), transparent 70%);
   pointer-events: none;
 }
 .avatar-wrap {
@@ -106,8 +111,8 @@ body, html {
   height: 120px;
   border-radius: 50%;
   object-fit: contain;
-  border: 3px solid rgba(139,0,255,0.55);
-  background: #1a1224;
+  border: 3px solid color-mix(in srgb, var(--nx-accent) 55%, transparent);
+  background: var(--nx-panel);
   box-shadow: 0 8px 28px rgba(0,0,0,0.45);
   display: block;
   image-rendering: auto;
@@ -122,9 +127,9 @@ body, html {
   justify-content: center;
   font-size: 2.2rem;
   font-weight: 700;
-  color: #e9d5ff;
-  background: linear-gradient(135deg, #4c1d95, #7c3aed 45%, #db2777);
-  border: 3px solid rgba(139,0,255,0.55);
+  color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--nx-accent) 55%, #000), var(--nx-accent));
+  border: 3px solid color-mix(in srgb, var(--nx-accent) 55%, transparent);
 }
 .avatar-fallback.show { display: flex; }
 .role-badge {
@@ -132,7 +137,7 @@ body, html {
   bottom: -4px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #ff3b3b, #ff6b35);
+  background: linear-gradient(90deg, var(--nx-accent-2), #ff6b35);
   color: #fff;
   font-size: 0.65rem;
   font-weight: 800;
@@ -145,6 +150,7 @@ body, html {
   margin: 8px 0 4px;
   font-size: 1.55rem;
   font-weight: 700;
+  color: var(--nx-text);
 }
 .hero-handle {
   margin: 0 0 14px;
@@ -154,7 +160,7 @@ body, html {
 .hero-bio {
   margin: 0 auto 18px;
   max-width: 36ch;
-  color: rgba(255,255,255,0.78);
+  color: color-mix(in srgb, var(--nx-text) 78%, transparent);
   font-size: 0.95rem;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -176,17 +182,17 @@ body, html {
   gap: 8px;
   padding: 8px 12px;
   border-radius: 999px;
-  background: rgba(0,0,0,0.35);
+  background: color-mix(in srgb, var(--nx-bg) 65%, transparent);
   border: 1px solid rgba(255,255,255,0.08);
   font-size: 0.8rem;
-  color: rgba(255,255,255,0.7);
+  color: var(--nx-muted);
 }
-.meta-chip i { color: #c084fc; }
-.meta-chip strong { color: #fff; font-weight: 600; }
+.meta-chip i { color: var(--nx-accent); }
+.meta-chip strong { color: var(--nx-text); font-weight: 600; }
 
 .profile-card {
-  background: rgba(18,16,28,0.85);
-  border: 1px solid rgba(139,0,255,0.2);
+  background: color-mix(in srgb, var(--nx-panel) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nx-accent) 20%, transparent);
   border-radius: 16px;
   padding: 18px 18px 16px;
 }
@@ -195,7 +201,7 @@ body, html {
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #c4b5fd;
+  color: var(--nx-accent);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -213,14 +219,14 @@ body, html {
   gap: 8px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(139,0,255,0.2);
+  background: color-mix(in srgb, var(--nx-accent) 20%, transparent);
   border: 1px solid var(--nx-border);
-  color: #ede9fe;
+  color: var(--nx-text);
   cursor: pointer;
   font-size: 0.88rem;
   font-weight: 600;
 }
-.custom-file-upload:hover { background: rgba(139,0,255,0.32); }
+.custom-file-upload:hover { background: color-mix(in srgb, var(--nx-accent) 32%, transparent); }
 .file-name-fallback, .hint {
   font-size: 0.8rem;
   color: var(--nx-muted);
@@ -229,9 +235,9 @@ body, html {
 
 .styled-input, .styled-textarea {
   width: 100%;
-  background: rgba(0,0,0,0.35);
+  background: color-mix(in srgb, var(--nx-bg) 65%, transparent);
   border: 1px solid rgba(255,255,255,0.1);
-  color: #fff;
+  color: var(--nx-text);
   border-radius: 10px;
   padding: 12px 14px;
   font-size: 0.95rem;
@@ -239,7 +245,7 @@ body, html {
   outline: none;
 }
 .styled-input:focus, .styled-textarea:focus {
-  border-color: rgba(139,0,255,0.55);
+  border-color: color-mix(in srgb, var(--nx-accent) 55%, transparent);
 }
 .styled-input[readonly] {
   opacity: 0.75;
@@ -258,7 +264,7 @@ body, html {
 
 .view-bio-text {
   margin: 0;
-  color: rgba(255,255,255,0.8);
+  color: color-mix(in srgb, var(--nx-text) 80%, transparent);
   line-height: 1.5;
   white-space: pre-wrap;
 }
@@ -274,7 +280,7 @@ body, html {
   letter-spacing: 0.06em;
   color: var(--nx-muted);
 }
-.meta-value { font-weight: 600; color: #fff; }
+.meta-value { font-weight: 600; color: var(--nx-text); }
 
 .actions-container {
   display: flex;
@@ -291,8 +297,8 @@ body, html {
   font-size: 0.95rem;
   color: #fff;
   cursor: pointer;
-  background: linear-gradient(90deg, #8b00ff, #6d28d9);
-  box-shadow: 0 6px 20px rgba(139,0,255,0.35);
+  background: linear-gradient(90deg, var(--nx-accent), color-mix(in srgb, var(--nx-accent) 65%, #000));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--nx-accent) 35%, transparent);
 }
 .save-btn:hover { filter: brightness(1.08); }
 .save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
