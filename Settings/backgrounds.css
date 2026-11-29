@@ -1,13 +1,25 @@
-/* Black / darker-orange settings surface and background preview picker. */
+/* Settings surface and background preview picker.
+ * Every colour on this page is defined here and comes from the background
+ * picked on the dashboard: themes.js sets --accent, --bg-dashboard,
+ * --bg-sidebar, --text-main, --text-muted and --accent-hover. Nothing else
+ * overrides this page from outside. */
 :root {
-  --nx-orange: #e07a00;
-  --nx-orange-text: #f0922a;
-  --nx-orange-soft: #b86a12;
-  --nx-orange-hover: #f59e0b;
+  --nx-page-bg: var(--bg-dashboard, #000);
+  --nx-page-panel: var(--bg-sidebar, #000);
+  --nx-page-text: var(--text-main, #f0922a);
+  --nx-page-muted: var(--text-muted, #b86a12);
+  --nx-page-accent: var(--accent, #e07a00);
+  --nx-page-accent-hover: var(--accent-hover, #f59e0b);
+
+  /* Older rules below still use these names. */
+  --nx-orange: var(--nx-page-accent);
+  --nx-orange-text: var(--nx-page-text);
+  --nx-orange-soft: var(--nx-page-muted);
+  --nx-orange-hover: var(--nx-page-accent-hover);
 }
 
 body {
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   color: var(--nx-orange-text) !important;
 }
 
@@ -17,7 +29,7 @@ body {
   padding: 32px 30px 40px !important;
   border: 1px solid var(--nx-orange) !important;
   border-radius: 16px !important;
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   box-shadow: none !important;
   color: var(--nx-orange-text) !important;
 }
@@ -46,13 +58,13 @@ body {
 }
 
 .settings-standalone-container a[href="../index.html"] {
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   border: 1px solid var(--nx-orange) !important;
   color: var(--nx-orange-text) !important;
 }
 
 .settings-standalone-container a[href="../index.html"]:hover {
-  background: #000 !important;
+  background: var(--nx-page-panel) !important;
   border-color: var(--nx-orange-hover) !important;
   color: var(--nx-orange-hover) !important;
 }
@@ -69,7 +81,7 @@ body {
   padding: 18px 20px;
   border: 1px solid var(--nx-orange);
   border-radius: 12px;
-  background: #000;
+  background: var(--nx-page-panel);
 }
 
 .settings-standalone-container .setting-section h3 {
@@ -92,16 +104,22 @@ body {
 .settings-standalone-container input[type="text"],
 .settings-standalone-container input[type="url"],
 .settings-standalone-container input[type="search"],
+.settings-standalone-container input[type="color"],
 .settings-standalone-container textarea {
   border: 1px solid var(--nx-orange) !important;
   border-radius: 8px !important;
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   color: var(--nx-orange-text) !important;
   box-shadow: none !important;
 }
 
+.settings-standalone-container input[type="checkbox"],
+.settings-standalone-container input[type="radio"] {
+  accent-color: var(--nx-page-accent) !important;
+}
+
 .settings-standalone-container select option {
-  background: #000 !important;
+  background: var(--nx-page-panel) !important;
   color: var(--nx-orange-text) !important;
 }
 
@@ -118,7 +136,7 @@ body {
   opacity: 1;
 }
 
-/* Every settings button: black fill, orange outline, orange text. */
+/* Every settings button: plain fill, accent outline, accent text. */
 .settings-standalone-container button,
 .settings-standalone-container .save-btn,
 .settings-standalone-container .ghost-btn,
@@ -131,8 +149,8 @@ body {
   padding: 9px 14px;
   border: 1px solid var(--nx-orange) !important;
   border-radius: 8px !important;
-  background: #000 !important;
-  color: var(--nx-orange-text) !important;
+  background: var(--nx-page-bg) !important;
+  color: var(--nx-orange) !important;
   font: inherit;
   font-size: .85rem;
   font-weight: 700;
@@ -148,7 +166,7 @@ body {
 .settings-standalone-container .ghost-btn:hover,
 .settings-standalone-container .file-btn:hover,
 .settings-standalone-container .nx-outline-btn:hover {
-  background: #000 !important;
+  background: var(--nx-page-panel) !important;
   border-color: var(--nx-orange-hover) !important;
   color: var(--nx-orange-hover) !important;
   box-shadow: none !important;
@@ -165,7 +183,7 @@ body {
   padding: 12px;
   border: 1px solid var(--nx-orange);
   border-radius: 10px;
-  background: #000;
+  background: var(--nx-page-panel);
   margin-bottom: 10px;
 }
 
@@ -176,7 +194,7 @@ body {
   display: block;
   border: 1px solid var(--nx-orange);
   border-radius: 7px;
-  background: #050505;
+  background: var(--nx-page-bg);
 }
 
 .nx-bg-current-copy { min-width: 0; flex: 1 1 auto; }
@@ -200,7 +218,7 @@ body {
   color: var(--nx-orange-soft);
   font-size: .78rem;
 }
-.nx-bg-current .nx-outline-btn { flex: 0 0 auto; border: 1px solid #e07a00 !important; }
+.nx-bg-current .nx-outline-btn { flex: 0 0 auto; border: 1px solid var(--nx-page-accent) !important; }
 
 /* Background gallery popout */
 .nx-bg-modal {
@@ -226,7 +244,7 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   overflow: hidden;
   border: 1px solid var(--nx-orange);
   border-radius: 16px;
-  background: #000;
+  background: var(--nx-page-bg);
   color: var(--nx-orange-text);
   box-shadow: none;
 }
@@ -266,7 +284,7 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   overflow: visible;
   border: 1px solid var(--nx-orange) !important;
   border-radius: 10px !important;
-  background: #000 !important;
+  background: var(--nx-page-panel) !important;
   color: var(--nx-orange-text) !important;
   text-align: left !important;
   cursor: pointer;
@@ -278,7 +296,7 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   object-fit: cover;
   border-radius: 9px 9px 0 0;
   border-bottom: 1px solid var(--nx-orange);
-  background: #050505;
+  background: var(--nx-page-bg);
 }
 .nx-bg-choice-copy { display: block; padding: 10px 12px 11px; }
 .nx-bg-choice-copy strong { display: block; color: var(--nx-orange-text); font-size: .9rem; line-height: 1.25; }
@@ -294,7 +312,7 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   justify-content: center;
   border: 1px solid var(--nx-orange);
   border-radius: 50%;
-  background: #000;
+  background: var(--nx-page-bg);
   color: var(--nx-orange-text);
   font-size: .75rem;
   font-weight: 900;
@@ -318,12 +336,12 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
 
 /* Dashboard settings modal chrome */
 #settingsModal > div {
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   border: 1px solid var(--nx-orange) !important;
   box-shadow: none !important;
 }
 #settingsModal > div > div:first-child {
-  background: #000 !important;
+  background: var(--nx-page-bg) !important;
   border-bottom: 1px solid var(--nx-orange) !important;
 }
 #settingsModal #modal-settings-content { color: var(--nx-orange-text) !important; }
