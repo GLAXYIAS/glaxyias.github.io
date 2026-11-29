@@ -83,6 +83,48 @@
     rounded: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif'
   };
 
+  /* Two pages paint their own surfaces by hand instead of using the shared
+     names. The rules below are the only extra paint they need; everything
+     else on them already reads the variables set in applyPage(). */
+  var PAGE_SKINS = {
+    '/TOS/': [
+      'body{background:var(--bg)!important;color:var(--text)!important;}',
+      '.hero-card{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,transparent),var(--bg))!important;border-color:var(--border)!important;}',
+      '.hero-card::before{background:radial-gradient(600px circle at var(--mouse-x,50%) var(--mouse-y,50%),color-mix(in srgb,var(--accent) 18%,transparent),transparent 40%)!important;}',
+      '.hero-title-text{background:linear-gradient(135deg,var(--text) 0%,var(--accent) 45%,var(--accent-2,var(--accent)) 80%,var(--text) 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;}',
+      '.hero-icon-wrapper{background:color-mix(in srgb,var(--accent) 15%,transparent)!important;box-shadow:0 0 20px color-mix(in srgb,var(--accent) 30%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 40%,transparent)!important;}',
+      '.search-input{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--text)!important;}',
+      '.search-input:focus{background:color-mix(in srgb,var(--panel) 95%,transparent)!important;box-shadow:0 0 25px color-mix(in srgb,var(--accent) 30%,transparent)!important;}',
+      '.toc-pill{background:color-mix(in srgb,var(--panel) 70%,transparent)!important;}',
+      '.toc-pill:hover{background:color-mix(in srgb,var(--accent) 25%,transparent)!important;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)!important;}',
+      '.toc-pill.active{color:var(--bg)!important;background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent)!important;}',
+      '.section-card:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent)!important;box-shadow:0 15px 35px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--accent) 20%,transparent)!important;}',
+      '.copy-link-btn{background:color-mix(in srgb,var(--accent) 10%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 25%,transparent)!important;color:var(--soft,var(--text))!important;}',
+      '.copy-link-btn:hover{background:color-mix(in srgb,var(--accent) 25%,transparent)!important;}',
+      '#progress-container{background:color-mix(in srgb,var(--bg) 60%,transparent)!important;}',
+      '#progress-bar{background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)),var(--accent))!important;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 60%,transparent)!important;}',
+      '.quote-card-content{background:var(--card)!important;border-color:var(--border)!important;}',
+      '#ack-banner{background:color-mix(in srgb,var(--panel) 95%,transparent)!important;border-color:var(--border)!important;}',
+      '.ack-btn{background:var(--accent)!important;color:var(--bg)!important;}',
+      '.ack-btn:hover{background:var(--accent-2,var(--accent))!important;}',
+      '::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 30%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 10%,transparent)!important;}'
+    ],
+    '/Login/': [
+      'body{background:var(--bg)!important;color:var(--text)!important;}',
+      '.auth-wrapper{background:color-mix(in srgb,var(--bg) 85%,transparent)!important;}',
+      '.auth-wrapper::before{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)!important;}',
+      '.login-container{background:color-mix(in srgb,var(--panel) 96%,transparent)!important;border-color:var(--accent)!important;}',
+      '.tab-btn.active{background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)))!important;color:var(--bg)!important;}',
+      'input{border-color:var(--accent)!important;background:color-mix(in srgb,var(--bg) 70%,transparent)!important;color:var(--text)!important;}',
+      'input:focus{border-color:var(--accent-2,var(--accent))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)!important;}',
+      '.submit-btn{background:linear-gradient(90deg,var(--accent),var(--accent-2,var(--accent)))!important;color:var(--bg)!important;}',
+      '.submit-btn:hover{filter:brightness(1.08);}',
+      '#resetPwModal .rpw-box{background:var(--panel)!important;border-color:var(--accent)!important;}',
+      '#resetPwModal .rpw-save{background:var(--accent)!important;color:var(--bg)!important;}',
+      '#resetPwModal .rpw-save:hover{background:var(--accent-2,var(--accent))!important;}'
+    ]
+  };
+
   function read(key, fallback) {
     try {
       var value = localStorage.getItem(key);
@@ -257,6 +299,24 @@
       document.body.style.setProperty('color', text, 'important');
     }
     document.documentElement.setAttribute('data-nx-page-theme', homeKey());
+    applySkin();
+  }
+
+  function applySkin() {
+    var rules = null;
+    Object.keys(PAGE_SKINS).forEach(function (prefix) {
+      if (!rules && location.pathname.indexOf(prefix) === 0) rules = PAGE_SKINS[prefix];
+    });
+    var existing = document.getElementById('nx-page-skin');
+    if (!rules) {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    if (existing) return;
+    var style = document.createElement('style');
+    style.id = 'nx-page-skin';
+    style.textContent = rules.join('');
+    (document.head || document.documentElement).appendChild(style);
   }
 
   function apply() {
