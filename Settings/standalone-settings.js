@@ -139,12 +139,28 @@
     return out;
   }
 
+  /* The settings stylesheet has no switch of its own, so give this one its
+     track and knob here. */
+  function initSwitchStyles() {
+    if (byId('nx-switch-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'nx-switch-styles';
+    style.textContent = [
+      '#nxLinkPages + .slider::before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .18s ease;}',
+      '#nxLinkPages:checked + .slider::before{transform:translateX(22px);}',
+      '#nxLinkPages:focus-visible + .slider{outline:2px solid #ffb25e;outline-offset:2px;}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(style);
+  }
+
   /* Customization panel. Built here so the page picks it up without touching
      its markup: accent colour, text size, font, the theme animations, and the
      switch that shares this background with the chat page. */
   function initCustomization() {
     var page = document.querySelector('.settings-standalone-container');
     if (!page || byId('nx-custom-section')) return;
+
+    initSwitchStyles();
 
     var section = document.createElement('div');
     section.className = 'setting-section';
@@ -179,8 +195,8 @@
         '<h4 style="color:#ffab40;margin:0 0 12px;font-size:1rem;"><i class="fas fa-link" style="margin-right:8px;"></i>Chat page</h4>' +
         '<label for="nxLinkPages" style="display:flex;align-items:center;gap:12px;color:#ccc;font-size:0.92rem;cursor:pointer;">' +
           '<span class="switch" style="position:relative;display:inline-block;width:46px;height:24px;flex:0 0 auto;">' +
-            '<input type="checkbox" id="nxLinkPages" checked style="opacity:0;width:0;height:0;position:absolute;">' +
-            '<span class="slider" style="position:absolute;inset:0;background:#444;border-radius:24px;transition:background .2s;cursor:pointer;"></span>' +
+            '<input type="checkbox" id="nxLinkPages" checked style="position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;">' +
+            '<span class="slider" style="position:absolute;inset:0;background:#444;border-radius:24px;transition:background .2s;pointer-events:none;"></span>' +
           '</span>' +
           '<span>Same background on chat and homepage</span>' +
         '</label>' +
@@ -196,8 +212,6 @@
     if (bgSection && bgSection.parentNode) bgSection.parentNode.insertBefore(section, bgSection.nextSibling);
     else page.insertBefore(section, page.firstChild);
 
-    /* Paint the little switch pill by hand: the page styles a different
-       toggle markup and this one has to look the same on its own. */
     var link = byId('nxLinkPages');
     var linkPill = link && link.nextElementSibling;
     function paintPill() {
