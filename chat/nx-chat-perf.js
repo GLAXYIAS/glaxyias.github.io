@@ -130,6 +130,9 @@
 (function () {
   try {
     if (document.querySelector('script[data-nx-chat-links]')) return;
-    document.write('<script src="/chat/nx-chat-links.js?v=1" data-nx-chat-links="1"><\/script>');
+    var script = document.createElement('script');
+    script.src = '/chat/nx-chat-links.js?v=1';
+    script.setAttribute('data-nx-chat-links', '1');
+    (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
 })();
