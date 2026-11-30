@@ -1,0 +1,27 @@
+/* Basic on-device nudity filter for chat photos. */
+
+img.chat-attached-image.nx-image-blurred {
+    filter: blur(22px) saturate(0.65);
+    cursor: pointer;
+}
+
+.nx-image-reveal {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    padding: 6px 11px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.nx-image-reveal:hover {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}

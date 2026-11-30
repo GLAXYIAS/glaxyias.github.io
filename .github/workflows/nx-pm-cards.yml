@@ -1,0 +1,19 @@
+name: nx pm cards
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch the chat page
+        run: python3 .github/nx-patch.py
+      - name: Commit and remove the helper files
+        run: |
+          git config user.name "nx-bot"
+          git config user.email "nx-bot@users.noreply.github.com"
+          git add chat/chat.js chat/chat.html
+          git rm -q .github/nx-patch.py .github/nx-pm-block.js .github/workflows/nx-pm-cards.yml
+          git commit -m "Group the admin PM log into chat cards and add a basic image blur filter"
+          git push
