@@ -8,7 +8,7 @@
     const DEFAULT_STYLE = 'original';
 
     const CATALOG = {
-        'original': { file: 'customcrosshair.js', label: 'Original Cyan HUD' },
+        'original': { file: 'customcrosshair.js', label: 'Upside-Down Mouse (Default)' },
         'cyan-hud': { file: 'cyan-hud.js', label: 'Cyan HUD (Alt)' },
         'red-reticle': { file: 'red-reticle.js', label: 'Red Reticle' },
         'gold-lock': { file: 'gold-lock.js', label: 'Gold Lock' },
