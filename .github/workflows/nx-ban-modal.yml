@@ -1,0 +1,203 @@
+name: Custom out-of-order modal for banned games
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/nx-ban-modal.yml"
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          python3 - <<'PY'
+          #!/usr/bin/env python3
+          """Replace the native out-of-order alert with a themed in-page modal."""
+          import pathlib
+          import sys
+
+          ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+          MAIN = ROOT / "JS" / "main.js"
+          INDEX = ROOT / "index.html"
+
+          OLD = r'''function nxShowBannedGameNotice() {
+            alert("whatchamacallitexe has been banned. These games are out of order and Jake is working on bringing them back up.");
+          }'''
+
+          NEW = r'''var NX_BAN_MODAL_ID = "nx-banned-modal";
+          function nxInjectBannedModalStyles() {
+            if (typeof document === "undefined") return;
+            if (document.getElementById(NX_BAN_MODAL_ID + "-style")) return;
+            var r = "#" + NX_BAN_MODAL_ID;
+            var style = document.createElement("style");
+            style.id = NX_BAN_MODAL_ID + "-style";
+            style.textContent = [
+              r + "{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,5,3,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:nx-banm-fade .18s ease-out both}",
+              r + " .nx-banm{position:relative;width:min(430px,100%);max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:30px 26px 22px;text-align:center;color:#fff;background:radial-gradient(120% 90% at 50% 0%,rgba(255,138,0,.16),transparent 62%),linear-gradient(165deg,#1d1512,#0c0907 58%);border:1px solid rgba(255,138,0,.45);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,190,120,.18);animation:nx-banm-pop .24s cubic-bezier(.18,.9,.32,1.18) both;outline:none}",
+              r + " .nx-banm::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#ff7a00,#ffc46b,#ff7a00)}",
+              r + " .nx-banm-icon{width:58px;height:58px;margin:2px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,138,0,.32),rgba(255,138,0,.06) 70%);border:1px solid rgba(255,138,0,.55);box-shadow:0 0 0 6px rgba(255,138,0,.06),0 8px 24px rgba(0,0,0,.4)}",
+              r + " .nx-banm-icon svg{width:28px;height:28px;display:block;color:#ff9d2e}",
+              r + " .nx-banm-kicker{font:800 10px/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ffab40;margin:0 0 8px}",
+              r + " h2{margin:0 0 10px;font:900 1.42rem/1.15 system-ui,sans-serif;letter-spacing:.01em;color:#fff}",
+              r + " .nx-banm-msg{margin:0 auto;max-width:34ch;font:500 .95rem/1.55 system-ui,sans-serif;color:rgba(255,255,255,.76)}",
+              r + " .nx-banm-actions{margin-top:20px;display:flex;justify-content:center}",
+              r + " .nx-banm-ok{appearance:none;border:0;cursor:pointer;padding:12px 30px;border-radius:12px;background:linear-gradient(180deg,#ffa438,#ff7a00);color:#170c00;font:900 .95rem/1 system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 10px 24px rgba(255,122,0,.32),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}",
+              r + " .nx-banm-ok:hover{filter:brightness(1.06);box-shadow:0 12px 28px rgba(255,122,0,.42),inset 0 1px 0 rgba(255,255,255,.35)}",
+              r + " .nx-banm-ok:active{transform:translateY(1px) scale(.99)}",
+              r + " .nx-banm-ok:focus-visible{outline:2px solid #ffd9a8;outline-offset:3px}",
+              r + " .nx-banm-x{position:absolute;top:10px;right:12px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:rgba(255,255,255,.45);font:400 20px/1 system-ui,sans-serif;cursor:pointer;transition:color .12s ease,background .12s ease}",
+              r + " .nx-banm-x:hover{color:#fff;background:rgba(255,255,255,.08)}",
+              r + " .nx-banm-x:focus-visible{outline:2px solid #ffd9a8;outline-offset:2px}",
+              r + ".nx-banm-closing{animation:nx-banm-fade-out .15s ease-in both;pointer-events:none}",
+              r + ".nx-banm-closing .nx-banm{animation:nx-banm-out .15s ease-in both}",
+              "@keyframes nx-banm-fade{from{opacity:0}to{opacity:1}}",
+              "@keyframes nx-banm-fade-out{from{opacity:1}to{opacity:0}}",
+              "@keyframes nx-banm-pop{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}",
+              "@keyframes nx-banm-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}",
+              "@media (prefers-reduced-motion:reduce){" + r + "," + r + " .nx-banm{animation:none!important}}",
+              "@media (max-width:420px){" + r + " .nx-banm{padding:26px 18px 18px;border-radius:16px}" + r + " h2{font-size:1.24rem}}"
+            ].join("");
+            (document.head || document.documentElement).appendChild(style);
+          }
+          function nxCloseBannedGameNotice() {
+            var overlay = document.getElementById(NX_BAN_MODAL_ID);
+            if (!overlay || overlay.__nxClosing) return;
+            overlay.__nxClosing = true;
+            if (overlay.__nxKeyHandler) document.removeEventListener("keydown", overlay.__nxKeyHandler, true);
+            var prevFocus = overlay.__nxPrevFocus;
+            var finish = function () {
+              if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+              if (prevFocus && prevFocus.focus && document.contains(prevFocus)) {
+                try { prevFocus.focus({ preventScroll: true }); } catch (e) { try { prevFocus.focus(); } catch (e2) {} }
+              }
+            };
+            var reduced = false;
+            try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+            if (reduced) { finish(); return; }
+            overlay.classList.add("nx-banm-closing");
+            window.setTimeout(finish, 160);
+          }
+          function nxShowBannedGameNotice() {
+            if (typeof document === "undefined" || !document.body) return;
+            nxInjectBannedModalStyles();
+            var existing = document.getElementById(NX_BAN_MODAL_ID);
+            if (existing) {
+              var existingOk = existing.querySelector(".nx-banm-ok");
+              if (existingOk) { try { existingOk.focus({ preventScroll: true }); } catch (e) {} }
+              return;
+            }
+            var prevFocus = document.activeElement;
+            var overlay = document.createElement("div");
+            overlay.id = NX_BAN_MODAL_ID;
+            overlay.setAttribute("role", "presentation");
+            var box = document.createElement("div");
+            box.className = "nx-banm";
+            box.setAttribute("role", "dialog");
+            box.setAttribute("aria-modal", "true");
+            box.setAttribute("aria-labelledby", "nx-banm-title");
+            box.setAttribute("aria-describedby", "nx-banm-desc");
+            box.tabIndex = -1;
+            var closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "nx-banm-x";
+            closeBtn.setAttribute("aria-label", "Close");
+            closeBtn.textContent = "\u00d7";
+            var icon = document.createElement("div");
+            icon.className = "nx-banm-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.7 19.2A1.5 1.5 0 0 0 4 21.5h16a1.5 1.5 0 0 0 1.3-2.3L12 3Z"></path><path d="M12 9v4.5"></path><path d="M12 17h.01"></path></svg>';
+            var kicker = document.createElement("div");
+            kicker.className = "nx-banm-kicker";
+            kicker.textContent = "Game unavailable";
+            var heading = document.createElement("h2");
+            heading.id = "nx-banm-title";
+            heading.textContent = "Out of order";
+            var msg = document.createElement("p");
+            msg.className = "nx-banm-msg";
+            msg.id = "nx-banm-desc";
+            msg.textContent = "whatchamacallitexe has been banned. These games are out of order and Jake is working on bringing them back up.";
+            var actions = document.createElement("div");
+            actions.className = "nx-banm-actions";
+            var okBtn = document.createElement("button");
+            okBtn.type = "button";
+            okBtn.className = "nx-banm-ok";
+            okBtn.textContent = "Got it";
+            actions.appendChild(okBtn);
+            box.appendChild(closeBtn);
+            box.appendChild(icon);
+            box.appendChild(kicker);
+            box.appendChild(heading);
+            box.appendChild(msg);
+            box.appendChild(actions);
+            overlay.appendChild(box);
+            overlay.addEventListener("click", function (ev) { if (ev.target === overlay) nxCloseBannedGameNotice(); });
+            closeBtn.addEventListener("click", function () { nxCloseBannedGameNotice(); });
+            okBtn.addEventListener("click", function () { nxCloseBannedGameNotice(); });
+            var keyHandler = function (ev) {
+              if (ev.key === "Escape" || ev.key === "Esc") { ev.preventDefault(); nxCloseBannedGameNotice(); return; }
+              if (ev.key !== "Tab") return;
+              var focusables = overlay.querySelectorAll("button");
+              if (!focusables.length) return;
+              var first = focusables[0];
+              var last = focusables[focusables.length - 1];
+              if (ev.shiftKey) {
+                if (document.activeElement === first || !overlay.contains(document.activeElement)) { ev.preventDefault(); last.focus(); }
+              } else if (document.activeElement === last || !overlay.contains(document.activeElement)) { ev.preventDefault(); first.focus(); }
+            };
+            overlay.__nxKeyHandler = keyHandler;
+            overlay.__nxPrevFocus = prevFocus;
+            document.addEventListener("keydown", keyHandler, true);
+            document.body.appendChild(overlay);
+            try { okBtn.focus({ preventScroll: true }); } catch (e) { try { okBtn.focus(); } catch (e2) {} }
+          }'''
+
+
+          def replace_once(text, old, new, label):
+              count = text.count(old)
+              if count != 1:
+                  raise SystemExit("PATCH FAILED: %s matched %d times" % (label, count))
+              return text.replace(old, new, 1)
+
+
+          def main():
+              main_js = MAIN.read_text(encoding="utf-8")
+              index_html = INDEX.read_text(encoding="utf-8")
+
+              if "NX_BAN_MODAL_ID" not in main_js:
+                  main_js = replace_once(main_js, OLD, NEW, "banned game notice")
+
+              if "main.js?v=20261130outoforder2" not in index_html:
+                  index_html = replace_once(
+                      index_html,
+                      "JS/main.js?v=20261130outoforder1",
+                      "JS/main.js?v=20261130outoforder2",
+                      "index cache version",
+                  )
+
+              MAIN.write_text(main_js, encoding="utf-8")
+              INDEX.write_text(index_html, encoding="utf-8")
+              print("patched:", MAIN, "and", INDEX)
+
+
+          if __name__ == "__main__":
+              main()
+          PY
+      - name: Check and commit
+        run: |
+          node --check JS/main.js
+          git config user.name "glaxyias-site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add JS/main.js index.html
+          git rm -f ".github/workflows/nx-ban-modal.yml"
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Show a custom in-page modal when a banned game is opened"
+            git push
+          fi
