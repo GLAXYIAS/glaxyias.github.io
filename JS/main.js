@@ -9551,11 +9551,40 @@ function launchStealthWindow(maskType, targetEnv) {
   }
 }
 // ========================================================
+// GAMES FROM THE BANNED WHATCHAMACALLITEXE ACCOUNT
+// ========================================================
+var NX_BANNED_HOST = "whatchamacallitexe.github.io";
+var NX_BANNED_REDIRECTS = ["../Games/fragen/", "../Games/17-and-0/"];
+function nxGameOutOfOrder(game) {
+  if (!game) return false;
+  var url = String(game.url || "").toLowerCase();
+  var jsbin = String(game.jsbin || "").toLowerCase();
+  if (url.indexOf(NX_BANNED_HOST) !== -1 || jsbin.indexOf(NX_BANNED_HOST) !== -1) return true;
+  return NX_BANNED_REDIRECTS.some(function (prefix) {
+    return url.indexOf(prefix.toLowerCase()) === 0;
+  });
+}
+function nxShowBannedGameNotice() {
+  alert("whatchamacallitexe has been banned. These games are out of order and Jake is working on bringing them back up.");
+}
+(function nxInjectOutOfOrderStyles() {
+  if (typeof document === "undefined" || document.getElementById("nx-out-of-order-style")) return;
+  var style = document.createElement("style");
+  style.id = "nx-out-of-order-style";
+  style.textContent = ".nx-game-out-of-order{opacity:.65}" +
+    ".nx-game-out-of-order .game-card-img,.nx-game-out-of-order .game-card-img-placeholder{filter:grayscale(1) brightness(.45)}" +
+    ".nx-game-out-of-order::after{content:'OUT OF ORDER';position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;background:rgba(0,0,0,.85);color:#ffd166;border:1px solid rgba(255,209,102,.55);border-radius:999px;padding:4px 8px;font:800 10px/1 system-ui,sans-serif;letter-spacing:.06em;white-space:nowrap;pointer-events:none}" +
+    ".nx-game-out-of-order .game-desc-overlay{display:none}";
+  (document.head || document.documentElement).appendChild(style);
+})();
+
+// ========================================================
 // CORE GAME LAUNCH ENGINE WITH STABILIZED CONTROLS
 // ========================================================
 function launchGame(gameId) {
   const game = _0xData.find(g => g.id === gameId);
   if (!game) return;
+  if (nxGameOutOfOrder(game)) { nxShowBannedGameNotice(); return; }
 
   const rootUrl = (typeof location !== "undefined" && location.origin)
     ? (location.origin.replace(/\/$/, "") + "/")
@@ -10472,6 +10501,11 @@ function renderLibraryGrid(gamesArray) {
     const card = document.createElement("div");
     card.className = "game-card";
     card.setAttribute("data-game-id", game.id);
+    if (nxGameOutOfOrder(game)) {
+      card.classList.add("nx-game-out-of-order");
+      card.setAttribute("aria-disabled", "true");
+      card.setAttribute("title", "Out of order - whatchamacallitexe has been banned.");
+    }
     card.style.cssText = "position:absolute;box-sizing:border-box;margin:0;overflow:hidden;border-radius:14px;";
 
     const title = String(game.title || "Game");
@@ -10629,6 +10663,11 @@ function renderFavoritesGrid() {
         const card = document.createElement('div');
         card.className = 'game-card';
         card.setAttribute('data-game-id', game.id);
+        if (nxGameOutOfOrder(game)) {
+          card.classList.add('nx-game-out-of-order');
+          card.setAttribute('aria-disabled', 'true');
+          card.setAttribute('title', 'Out of order - whatchamacallitexe has been banned.');
+        }
 
         // Checks for image thumbnail inside favorites list too!
         const imgHTML = game.image 
@@ -10652,8 +10691,9 @@ function initFeaturedModule() {
   const heroDesc = document.getElementById('hero-desc');
   const playFeaturedBtn = document.getElementById('playFeatured');
 
-  if (_0xData.length > 0 && heroTitle) {
-    const randomGameSelection = _0xData[Math.floor(Math.random() * _0xData.length)];
+  const nxHeroPool = _0xData.filter(function (g) { return !nxGameOutOfOrder(g); });
+  if (nxHeroPool.length > 0 && heroTitle) {
+    const randomGameSelection = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
     heroTitle.textContent = randomGameSelection.title;
     if (heroDesc) heroDesc.textContent = randomGameSelection.desc;
     if (playFeaturedBtn) {
@@ -11005,8 +11045,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const randomBtn = document.getElementById('randomBtn');
   if (randomBtn) {
     randomBtn.onclick = () => {
-      const idx = Math.floor(Math.random() * _0xData.length);
-      launchGame(_0xData[idx].id);
+      const nxRandomPool = _0xData.filter(function (g) { return !nxGameOutOfOrder(g); });
+      if (!nxRandomPool.length) return;
+      const idx = Math.floor(Math.random() * nxRandomPool.length);
+      launchGame(nxRandomPool[idx].id);
     };
   }
 
