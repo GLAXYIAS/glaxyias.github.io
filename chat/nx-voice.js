@@ -355,15 +355,15 @@
   window.nxOpenVoice = openFromClick;
   window.nxCloseVoice = close;
 
-  // The game board ships with the game relay, so the chat page only has to
-  // load this one small file. The version in the URL lets a new board reach
-  // people without touching the page again.
+  // The game board lives beside this file on the site, so the chat page only
+  // has to load this one small file. The version in the URL lets a new board
+  // reach people without touching the page again.
   function loadGames() {
     if (byId('nx-games-script')) return;
     var script = document.createElement('script');
     script.id = 'nx-games-script';
     script.async = true;
-    script.src = window.NX_GAMES_URL || 'https://nx-game-room.jlsniperelite4.workers.dev/nx-games.js?v=20261201games1';
+    script.src = window.NX_GAMES_URL || 'nx-games.js?v=20261201games2';
     script.onerror = function () { /* voice still works without games */ };
     (document.head || document.documentElement).appendChild(script);
   }
