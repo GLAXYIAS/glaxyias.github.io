@@ -1,0 +1,26 @@
+name: Sync in-chat game client
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-game-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the shipped client
+        run: curl -fsSL "https://nx-game-room.jlsniperelite4.workers.dev/nx-games.js?v=20261201games1" -o chat/nx-games.js
+      - name: Commit it to the site
+        run: |
+          if git diff --quiet -- chat/nx-games.js; then exit 0; fi
+          git config user.name "null-grades-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add chat/nx-games.js
+          git commit -m "Add the in-chat game client to the site"
+          git push
