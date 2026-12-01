@@ -1,35 +1,50 @@
-/* Admin master PM log: one chat card per conversation. */
+/* Admin master PM log: one grey box per conversation.
+   The front of the box shows the two names; clicking it opens the messages. */
 
 #admin-pm-container {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
     background: none;
     padding: 0;
 }
 
 .pm-log-card {
-    border: 1px solid var(--border-soft);
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.22));
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    border: 1px solid #464851;
+    border-radius: 12px;
+    background: #2b2c32;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     overflow: hidden;
 }
 
 .pm-log-card-head {
     display: flex;
     align-items: center;
-    gap: 10px 14px;
-    flex-wrap: wrap;
-    padding: 12px 16px;
-    background: var(--accent-soft);
-    border-bottom: 1px solid var(--border-soft);
+    gap: 12px;
+    padding: 14px 16px;
+    background: #3b3d45;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pm-log-card-head:hover {
+    background: #464951;
+}
+
+.pm-log-card-head:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.pm-log-card.open .pm-log-card-head {
+    border-bottom: 1px solid #464851;
 }
 
 .pm-log-people {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     flex-wrap: wrap;
     min-width: 0;
 }
@@ -37,65 +52,97 @@
 .pm-log-person {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 9px;
     min-width: 0;
 }
 
 .pm-log-avatar {
-    width: 24px;
-    height: 24px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--accent);
-    color: var(--bg-dark);
-    font-size: 11px;
+    background: #676b76;
+    color: #fff;
+    font-size: 14px;
     font-weight: 800;
 }
 
 .pm-log-username {
     color: #fff;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 17px;
     overflow-wrap: anywhere;
 }
 
 .pm-log-arrow {
-    color: var(--accent);
+    color: #c8cbd3;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 15px;
+}
+
+.pm-log-summary {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
 }
 
 .pm-log-meta {
-    color: var(--text-muted);
+    color: #c3c6cf;
     font-size: 11px;
-    margin-left: auto;
 }
 
-.pm-log-more {
-    border: 1px solid var(--border-soft);
-    background: transparent;
-    color: var(--accent);
-    border-radius: 999px;
-    padding: 4px 10px;
+.pm-log-open-label {
+    color: #eceef2;
     font-size: 11px;
-    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
-.pm-log-more:hover {
-    background: var(--accent-soft);
+.pm-log-chevron {
+    color: #d7d9df;
+    font-size: 13px;
+    line-height: 1;
+    transition: transform 0.15s ease;
+}
+
+.pm-log-card.open .pm-log-chevron {
+    transform: rotate(180deg);
 }
 
 .pm-log-thread {
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: 10px;
     padding: 16px;
     max-height: 460px;
     overflow-y: auto;
-    background: rgba(0, 0, 0, 0.12);
+    background: #24252a;
+}
+
+.pm-log-card.open .pm-log-thread {
+    display: flex;
+}
+
+.pm-log-more {
+    align-self: center;
+    border: 1px solid #4d5058;
+    background: #33353c;
+    color: #e4e6ea;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.pm-log-more:hover {
+    background: #3f424a;
 }
 
 .pm-log-msg {
@@ -111,16 +158,16 @@
 .pm-log-card.show-all .pm-log-msg.pm-log-older { display: flex; }
 
 .pm-log-bubble {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--border-soft);
+    background: #33353c;
+    border: 1px solid #464851;
     border-radius: 12px;
     padding: 8px 11px;
     min-width: 0;
 }
 
 .pm-log-msg.from-right .pm-log-bubble {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
+    background: #3f424b;
+    border-color: #565a64;
 }
 
 .pm-log-bubble-top {
@@ -166,7 +213,7 @@
     height: 22px;
     margin-top: 4px;
     border-radius: 50%;
-    border: 1px solid var(--border-soft);
+    border: 1px solid #4d5058;
     background: rgba(0, 0, 0, 0.35);
     color: var(--text-muted);
     font-size: 10px;
@@ -190,7 +237,9 @@
 }
 
 @media (max-width: 700px) {
+    .pm-log-card-head { flex-wrap: wrap; }
     .pm-log-msg { max-width: 96%; }
-    .pm-log-meta { margin-left: 0; }
+    .pm-log-summary { margin-left: 0; align-items: flex-start; text-align: left; }
     .pm-log-thread { max-height: 380px; padding: 12px; }
+    .pm-log-username { font-size: 15px; }
 }
