@@ -48,7 +48,7 @@
     }
   }
 
-  function directRoomUrl(room) {
+  function directRoomUrl(room, withName) {
     // Every value after # is read as JSON by Jitsi.
     var hash = [
       'config.startAudioOnly=true',
@@ -56,10 +56,13 @@
       'config.startWithAudioMuted=false',
       'config.disableInitialGUM=true',
       'config.prejoinConfig.enabled=true',
-      'config.disableDeepLinking=true',
-      'userInfo.displayName=' + encodeURIComponent(JSON.stringify(currentUser()))
-    ].join('&');
-    return SERVICE + encodeURIComponent(room) + '#' + hash;
+      'config.disableDeepLinking=true'
+    ];
+    // Invite links leave the name out, so a friend is asked for their own.
+    if (withName !== false) {
+      hash.push('userInfo.displayName=' + encodeURIComponent(JSON.stringify(currentUser())));
+    }
+    return SERVICE + encodeURIComponent(room) + '#' + hash.join('&');
   }
 
   function replaceUrl(room) {
@@ -132,7 +135,8 @@
     var url = directRoomUrl(state.room);
     var tab = null;
     try {
-      tab = window.open(url, '_blank');
+      // A stable target name lets the browser reuse the tab after a reload.
+      tab = window.open(url, 'nx-voice-' + state.room);
     } catch (e) {
       tab = null;
     }
@@ -140,7 +144,7 @@
       setStatus('Your browser blocked the new tab. Press “Open voice room” to try again.', true);
       return false;
     }
-    try { tab.opener = null; } catch (e) { /* ignore */ }
+    // Keep the opener link: it is what lets a named tab be reused later.
     state.tab = tab;
     setStatus('Voice room opened in a new tab. Allow the microphone there, then unmute.');
     return true;
@@ -183,7 +187,7 @@
   }
 
   function copyInvite() {
-    var url = directRoomUrl(state.room);
+    var url = directRoomUrl(state.room, false);
     copyText(url, function (ok) {
       if (ok) setStatus('Invite link copied. It opens this voice room in a new tab.');
       else window.prompt('Copy this invite link:', url);
@@ -341,7 +345,13 @@
     });
     document.addEventListener('keydown', function (event) {
       if (!panelIsOpen()) return;
-      if (event.key === 'Escape') { close(); return; }
+      if (event.key === 'Escape') {
+        // Catch it before the page's own Escape shortcut (Tab Cloak) can fire.
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        return;
+      }
       if (event.key !== 'Tab') return;
       var nodes = state.modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
       var visible = [];
@@ -361,7 +371,7 @@
         event.preventDefault();
         first.focus();
       }
-    });
+    }, true);
   }
 
   window.nxOpenVoice = openFromClick;
