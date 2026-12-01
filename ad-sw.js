@@ -35,8 +35,62 @@ function isAd(url) {
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
+
+/* ---- Game close guard -----------------------------------------------------
+ * Pages under /Games/ are game pages, so add the small guard script to their
+ * HTML. It asks the browser to confirm before a game tab is closed. Games that
+ * open in the site's about:blank game tab are handled on the home page itself;
+ * this covers games opened directly. Any failure returns the page untouched.
+ */
+var CLOSE_GUARD_TAG = '<script src="/JS/nx-close-guard.js?v=20261201close1" defer></script>';
+
+function injectCloseGuard(html) {
+  if (html.indexOf('nx-close-guard.js') !== -1) return html;
+  var at = html.search(/<\/head\s*>/i);
+  if (at !== -1) return html.slice(0, at) + CLOSE_GUARD_TAG + html.slice(at);
+  at = html.search(/<body[^>]*>/i);
+  if (at !== -1) {
+    var end = html.indexOf('>', at);
+    if (end !== -1) return html.slice(0, end + 1) + CLOSE_GUARD_TAG + html.slice(end + 1);
+  }
+  return CLOSE_GUARD_TAG + html;
+}
+
+function guardGamePage(request) {
+  return fetch(request).then(function (response) {
+    var copy = response.clone();
+    try {
+      var type = response.headers.get('content-type') || '';
+      if (!response.ok || !/text\/html/i.test(type)) return response;
+      return response.text().then(function (html) {
+        var next = injectCloseGuard(html);
+        var headers = new Headers(response.headers);
+        headers.delete('content-length');
+        headers.delete('content-encoding');
+        return new Response(next, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: headers
+        });
+      }).catch(function () {
+        return copy;
+      });
+    } catch (e) {
+      return copy;
+    }
+  });
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
+  if (request.method === 'GET' && request.mode === 'navigate') {
+    var page = null;
+    try { page = new URL(request.url); } catch (e) { page = null; }
+    if (page && page.origin === self.location.origin && /^\/Games\//i.test(page.pathname)) {
+      event.respondWith(guardGamePage(request));
+      return;
+    }
+  }
   if (request.method !== 'GET' || !isAd(request.url)) return;
   var type = request.destination || '';
   var body = type === 'script' ? '/* blocked ad script */' : '';
