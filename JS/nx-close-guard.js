@@ -5,11 +5,16 @@
  * shows it after the player has clicked or typed, so it never interrupts
  * normal browsing.
  *
- * Games open in two ways:
- *   1. The about:blank game tab built by JS/game-about-blank.js. This file runs
- *      on the home page and attaches the handler to that game tab.
- *   2. A game page opened directly. ad-sw.js adds this file to /Games/ pages,
- *      and it arms itself once the player starts using the page.
+ * Games open two ways:
+ *   1. As a normal page under /Games/. ad-sw.js adds this file to every game
+ *      page, and it arms itself as soon as the player touches the game.
+ *   2. In the about:blank game tab built by JS/game-about-blank.js. This file
+ *      wraps window.open on the home page and attaches the same warning to
+ *      that tab.
+ *
+ * Settings -> Game Exit Warning writes "false" to localStorage under
+ * nx_close_warning to turn the warning off. Any other value (or no value)
+ * keeps it on.
  */
 (function () {
   'use strict';
@@ -21,9 +26,11 @@
      Game frames inside a tab are covered by the tab that holds them. */
   if (window.top !== window.self) return;
 
-  /* A game that isn't a canvas needs a few seconds on the page before we arm,
-     so its own menu links can still open the next screen without a pop-up. */
-  var ARM_AFTER_MS = 8000;
+  var SETTING_KEY = 'nx_close_warning';
+
+  /* Arm quickly after the first click or key press. A player who closes the
+     tab a second later should still get the warning. */
+  var ARM_AFTER_MS = 1200;
 
   /* Short window after clicking a real link, where leaving is the point. */
   var LEAVE_GRACE_MS = 2500;
@@ -33,9 +40,20 @@
   var interacted = false;
   var leaving = false;
   var settleTimer = null;
+  var frameWatch = null;
 
   function nowMs() {
     return Date.now();
+  }
+
+  /* Read the Setting every time the browser is about to leave, so flipping
+     the switch takes effect without reloading the game. */
+  function warningsEnabled() {
+    try {
+      return window.localStorage.getItem(SETTING_KEY) !== 'false';
+    } catch (e) {
+      return true;
+    }
   }
 
   function isGamePath() {
@@ -74,7 +92,7 @@
   }
 
   function onBeforeUnload(event) {
-    if (!armed || leaving) return;
+    if (!armed || leaving || !warningsEnabled()) return;
     event.preventDefault();
     event.returnValue = '';
     return '';
@@ -84,6 +102,12 @@
     if (armed) return;
     armed = true;
     window.addEventListener('beforeunload', onBeforeUnload);
+  }
+
+  function disarm() {
+    if (!armed) return;
+    armed = false;
+    window.removeEventListener('beforeunload', onBeforeUnload);
   }
 
   function leaveSoon() {
@@ -151,6 +175,52 @@
     armWhenSettled();
   }
 
+  /* Some games run inside a same-origin <iframe> of their own page. Clicks in
+     that frame do not reach the outer page, so watch the frames too. */
+  function bindFrame(doc) {
+    if (!doc || doc.__nxCloseGuardBound) return;
+    try {
+      doc.__nxCloseGuardBound = true;
+      doc.addEventListener('pointerdown', function (event) {
+        interacted = true;
+        var target = event ? event.target : null;
+        if (target && target.closest && target.closest('#nx-back-btn, #err-home, .err-btn')) {
+          leaveSoon();
+          return;
+        }
+        try {
+          if (doc.querySelector && doc.querySelector('canvas')) {
+            arm();
+            return;
+          }
+        } catch (e) {}
+        armWhenSettled();
+      }, true);
+      doc.addEventListener('keydown', function () {
+        interacted = true;
+        armWhenSettled();
+      }, true);
+    } catch (e) {}
+  }
+
+  function watchGameFrames() {
+    if (frameWatch || !isGamePath()) return;
+    var tries = 0;
+    frameWatch = window.setInterval(function () {
+      tries += 1;
+      try {
+        var frames = document.getElementsByTagName('iframe');
+        for (var i = 0; i < frames.length; i++) {
+          try { bindFrame(frames[i].contentDocument); } catch (e) {}
+        }
+      } catch (e) {}
+      if (tries >= 100) {
+        window.clearInterval(frameWatch);
+        frameWatch = null;
+      }
+    }, 300);
+  }
+
   /* ---- game tab opened by JS/game-about-blank.js ------------------------- */
 
   function attachPopup(w) {
@@ -159,7 +229,7 @@
       if (w.__nxCloseGuardTab) return true;
       w.__nxCloseGuardTab = true;
       w.addEventListener('beforeunload', function (event) {
-        if (w.__nxCloseGuardLeave) return;
+        if (w.__nxCloseGuardLeave || !warningsEnabled()) return;
         event.preventDefault();
         event.returnValue = '';
         return '';
@@ -211,7 +281,10 @@
       try {
         var target = arguments.length ? String(arguments[0] || '') : '';
         if (popup && popup !== window && (target === '' || target === 'about:blank')) {
-          watchPopup(popup);
+          /* The game tab is an about:blank page, so its URL never says
+             "/Games/". Attach right away and let the handler ignore the
+             case where the browser has no user interaction yet. */
+          if (!attachPopup(popup)) watchPopup(popup);
         }
       } catch (e) {}
       return popup;
@@ -228,6 +301,7 @@
     window.addEventListener('pointerdown', onPointer, true);
     window.addEventListener('touchstart', onPointer, true);
     window.addEventListener('keydown', onKey, true);
+    watchGameFrames();
   }
 
   window.nxCloseGuard = {
@@ -235,7 +309,11 @@
       return armed;
     },
     isGamePath: isGamePath,
+    isEnabled: warningsEnabled,
+    settingKey: SETTING_KEY,
     arm: arm,
+    enable: arm,
+    disable: disarm,
     attachPopup: attachPopup
   };
 })();
