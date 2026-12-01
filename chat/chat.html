@@ -107,6 +107,7 @@
             <div id="chan-pms" class="channel" onclick="switchTab('pms')">
                 # PMs <span id="pm-unread-badge" class="pm-badge hidden">0</span>
             </div>
+            <div id="chan-voice" class="channel" onclick="nxOpenVoice()"># voice</div>
             <div id="chan-rules" class="channel" onclick="switchTab('rules')"># rules</div>
             <div id="chan-support" class="channel" onclick="switchTab('support')"># support</div>
             <div id="chan-settings" class="channel" onclick="switchTab('settings')"># settings</div>
@@ -236,7 +237,7 @@
                 </div>
                 <div class="support-card" style="opacity:0.85;border-style:dashed;">
                     <h3>Coming soon</h3>
-                    <p style="color:var(--text-muted);font-size:13px;line-height:1.5;">Tagged support, voice calls, group gaming, and shared canvas will land in a later chat update. Use <strong>@username</strong> to mention people — notifications for mentions are rolling out.</p>
+                    <p style="color:var(--text-muted);font-size:13px;line-height:1.5;">Voice chat is live in <strong># voice</strong>. Tagged support, group gaming, and shared canvas are still on the way. Use <strong>@username</strong> to mention people — notifications for mentions are rolling out.</p>
                 </div>
             </div>
             <p id="support-status" style="margin-top:16px;color:#22c55e;font-size:13px;"></p>
@@ -531,6 +532,7 @@
 <script src="chat-actions.js?v=2"></script>
 <script src="nx-chat-media.js?v=20261129media1"></script>
 <script src="nx-image-filter.js?v=20261130nudefilter1"></script>
+<script src="nx-voice.js?v=20261201voice1"></script>
 <script>
 /* Overlay patch: keep --panel-bg-alpha in sync with the darkness slider */
 (function () {
