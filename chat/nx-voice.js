@@ -274,6 +274,14 @@
       state.tab = null;
     }
     open(state.room);
+    // A second tab would join the same room and echo, so reuse the open one.
+    if (state.tab && !state.tab.closed) {
+      try {
+        state.tab.focus();
+        setStatus('Voice room tab is already open.');
+        return;
+      } catch (e) { /* the tab is gone; open a fresh one below */ }
+    }
     openRoomTab();
   }
 
