@@ -19,7 +19,9 @@
     joined: false,
     modal: null,
     frame: null,
-    statusTimer: null
+    statusTimer: null,
+    joinTimer: null,
+    lastFocus: null
   };
 
   function byId(id) {
@@ -54,6 +56,7 @@
     var hash = [
       'config.startAudioOnly=true',
       'config.startWithVideoMuted=true',
+      'config.startWithAudioMuted=false',
       'config.prejoinConfig.enabled=true',
       'config.disableDeepLinking=true'
     ].join('&');
@@ -167,6 +170,7 @@
       state.frame = null;
     }
     state.joined = false;
+    if (state.joinTimer) { clearTimeout(state.joinTimer); state.joinTimer = null; }
     if (state.modal) {
       var stage = state.modal.querySelector('[data-nx-voice-stage]');
       var intro = state.modal.querySelector('[data-nx-voice-intro]');
@@ -187,10 +191,11 @@
     var frame = document.createElement('iframe');
     frame.id = 'nx-voice-frame';
     frame.title = 'Null Grades voice room';
-    frame.setAttribute('allow', 'microphone; fullscreen; autoplay; clipboard-write');
+    frame.setAttribute('allow', 'microphone; fullscreen; autoplay');
     frame.setAttribute('allowfullscreen', '');
     frame.referrerPolicy = 'no-referrer-when-downgrade';
     frame.addEventListener('load', function () {
+      if (state.joinTimer) { clearTimeout(state.joinTimer); state.joinTimer = null; }
       if (state.frame === frame) setStatus('Room loaded. Type your name and press Join meeting inside the room.');
     });
     frame.src = roomUrl(state.room);
@@ -200,6 +205,10 @@
     intro.classList.add('hidden');
     stage.classList.remove('hidden');
     setStatus('Opening the voice room…');
+    if (state.joinTimer) clearTimeout(state.joinTimer);
+    state.joinTimer = setTimeout(function () {
+      if (state.frame === frame) setStatus('The room is taking a while. If it does not appear, use the link below.', true);
+    }, 12000);
   }
 
   function copyInvite() {
@@ -248,6 +257,10 @@
       channel.classList.remove('voice-open');
       channel.setAttribute('aria-expanded', 'false');
     }
+    var target = state.lastFocus;
+    if (!target || target === document.body || !document.contains(target)) target = channel;
+    state.lastFocus = null;
+    if (target) setTimeout(function () { target.focus(); }, 0);
   }
 
   function open(room) {
@@ -261,6 +274,9 @@
       } catch (e) { /* ignore malformed URLs */ }
     }
     if (!next) next = state.room || DEFAULT_ROOM;
+    state.lastFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement
+      : byId('chan-voice');
     if (next !== state.room) {
       leave(true);
       state.room = next;
@@ -276,8 +292,10 @@
       channel.classList.add('voice-open');
       channel.setAttribute('aria-expanded', 'true');
     }
-    var closeBtn = state.modal.querySelector('[data-nx-voice-close]');
-    if (closeBtn) setTimeout(function () { closeBtn.focus(); }, 0);
+    var focusTarget = state.joined
+      ? state.modal.querySelector('[data-nx-voice-close]')
+      : state.modal.querySelector('[data-nx-voice-join]');
+    if (focusTarget) setTimeout(function () { focusTarget.focus(); }, 0);
   }
 
   function ensureModal() {
@@ -310,7 +328,7 @@
       '        <button type="button" class="nx-voice-btn" data-nx-voice-new>New private room</button>',
       '        <button type="button" class="nx-voice-btn" data-nx-voice-public>Public lounge</button>',
       '      </div>',
-      '      <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. Voice only — camera and screen sharing are off. Your browser will ask for microphone permission. Anyone with the direct invite link can join.</p>',
+      '      <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. The public lounge is open to anyone with the link; press New private room for a private talk. Voice only — camera and screen sharing are off. Your browser will ask for microphone permission. Guifi is a free community service, so it can be busy; if the room won’t load, use the link below or try again later.</p>',
       '      <p class="nx-voice-status" role="status" aria-live="polite"></p>',
       '      <p class="nx-voice-fallback"><a data-nx-voice-newtab target="_blank" rel="noopener">Trouble joining? Open the voice room in a new tab</a></p>',
       '    </div>',
@@ -323,7 +341,7 @@
       '          <button type="button" data-nx-voice-leave>Leave</button>',
       '        </span>',
       '      </div>',
-      '      <p class="nx-voice-guide" data-nx-voice-guide>Voice only — you only need the microphone. Type your name in the box, then press Join meeting. Anyone with the room link can join; don’t share personal information.</p>',
+      '      <p class="nx-voice-guide" data-nx-voice-guide>Voice only — allow the microphone when your browser asks. Type your name, press Join meeting, then tap the microphone if it is crossed out to unmute. Camera and screen sharing stay off. In the public lounge, anyone with the link can join and the first person can moderate; use a private room for private talks, and don’t share personal information. If the room is slow or won’t load, open it in a new tab below or try again later.</p>',
       '      <div class="nx-voice-frame-wrap" data-nx-voice-frame-wrap></div>',
       '      <p class="nx-voice-fallback nx-voice-fallback-stage"><a data-nx-voice-newtab target="_blank" rel="noopener">Room not loading? Open it in a new tab</a></p>',
       '    </div>',
@@ -345,7 +363,27 @@
       if (event.target === modal) close();
     });
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && state.modal && !state.modal.classList.contains('hidden')) close();
+      if (!state.modal || state.modal.classList.contains('hidden')) return;
+      if (event.key === 'Escape') { close(); return; }
+      if (event.key !== 'Tab') return;
+      var nodes = state.modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      var visible = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var rect = nodes[i].getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) visible.push(nodes[i]);
+      }
+      if (!visible.length) return;
+      var first = visible[0];
+      var last = visible[visible.length - 1];
+      if (event.shiftKey) {
+        if (document.activeElement === first || !state.modal.contains(document.activeElement)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !state.modal.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      }
     });
   }
 
