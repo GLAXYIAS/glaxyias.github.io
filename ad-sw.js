@@ -41,8 +41,12 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  * HTML. It asks the browser to confirm before a game tab is closed. Games that
  * open in the site's about:blank game tab are handled on the home page itself;
  * this covers games opened directly. Any failure returns the page untouched.
+ *
+ * The tag uses the full site address, not a root path. Some game pages carry a
+ * <base href> pointing at a CDN, which would send a root-path script to the
+ * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="/JS/nx-close-guard.js?v=20261201close2" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261201close3" defer></script>';
 
 function injectCloseGuard(html) {
   if (html.indexOf('nx-close-guard.js') !== -1) return html;
