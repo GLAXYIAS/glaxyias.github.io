@@ -127,7 +127,10 @@
     var names = state.modal.querySelectorAll('[data-nx-voice-room]');
     for (var i = 0; i < names.length; i++) names[i].textContent = state.room;
     var link = state.modal.querySelector('[data-nx-voice-open-link]');
-    if (link) link.href = directRoomUrl(state.room);
+    if (link) {
+      link.href = directRoomUrl(state.room);
+      link.target = 'nx-voice-' + state.room;
+    }
   }
 
   // Must run inside the click that asked for it, or the browser blocks the tab.
@@ -146,7 +149,7 @@
     }
     // Keep the opener link: it is what lets a named tab be reused later.
     state.tab = tab;
-    setStatus('Voice room opened in a new tab. Allow the microphone there, then unmute.');
+    setStatus('Voice room is open in its own tab. Allow the microphone there, then unmute.');
     return true;
   }
 
@@ -322,7 +325,7 @@
       '    <div class="nx-voice-steps">',
       '      <strong>How to talk:</strong> allow the microphone when the browser asks, type your name, then press <strong>Join meeting</strong>. Still silent? Tap the microphone at the bottom of the room if it is crossed out.',
       '    </div>',
-      '    <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. Voice only — camera and screen sharing are off. The public lounge is open to anyone with the link and the first person can moderate, so press <strong>New private room</strong> for a private talk and don’t share personal information. If the room is slow, reload its tab or try again later.</p>',
+      '    <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. Voice only — camera and screen sharing are off. The public lounge is open to anyone with the link and the first person can moderate, so press <strong>New private room</strong> for a private talk and don’t share personal information. Keep just one voice tab open — two tabs in the same room echo. If the room is slow, reload its tab or try again later.</p>',
       '    <p class="nx-voice-link-row"><a data-nx-voice-open-link href="#" target="_blank" rel="noopener">Open the room in a new tab</a></p>',
       '  </div>',
       '</div>'
@@ -336,9 +339,10 @@
     modal.querySelector('[data-nx-voice-copy]').addEventListener('click', copyInvite);
     modal.querySelector('[data-nx-voice-new]').addEventListener('click', newRoom);
     modal.querySelector('[data-nx-voice-public]').addEventListener('click', publicRoom);
-    modal.querySelector('[data-nx-voice-open-link]').addEventListener('click', function () {
-      // Let the link do the real navigation; forget the old tab handle.
-      state.tab = null;
+    modal.querySelector('[data-nx-voice-open-link]').addEventListener('click', function (event) {
+      // Same named tab as the button, so it cannot create a second voice tab.
+      event.preventDefault();
+      focusOrOpenRoom();
     });
     modal.addEventListener('click', function (event) {
       if (event.target === modal) close();
