@@ -1,33 +1,54 @@
 /*
- * Null Grades voice chat
+ * NULL Grades voice chat.
  *
- * The voice room opens in its own browser tab, so the chat (or a game) stays
- * usable while you talk. This file only draws the small launcher panel and
- * opens the room tab; the room itself is a free Guifi Meet (Jitsi) room, so the
- * static GitHub Pages site needs no server of its own.
+ * Kept deliberately small: clicking # voice opens the free Guifi Meet room in
+ * a separate tab and shows one invite link to send to a friend. The room stays
+ * open while the visitor keeps chatting (or playing) on this page.
  */
 (function () {
   'use strict';
 
-  var DEFAULT_ROOM = 'NullX-Grades-Voice';
+  var STORE_KEY = 'nxVoiceRoom';
   var ROOM_RE = /^[A-Za-z0-9_-]{3,64}$/;
   var SERVICE = 'https://meet.guifi.net/';
-  var SERVICE_NAME = 'Guifi Meet';
   var state = {
-    room: DEFAULT_ROOM,
+    room: '',
     tab: null,
     modal: null,
-    statusTimer: null,
-    lastFocus: null
+    lastFocus: null,
+    fromInvite: false
   };
 
   function byId(id) {
     return document.getElementById(id);
   }
 
+  function randomRoom() {
+    var bytes = new Uint8Array(6);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    var code = Array.prototype.map.call(bytes, function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+    return 'NullX-' + code;
+  }
+
+  function storedRoom() {
+    try {
+      var saved = localStorage.getItem(STORE_KEY);
+      if (saved && ROOM_RE.test(saved)) return saved;
+    } catch (e) { /* private mode */ }
+    var room = randomRoom();
+    try { localStorage.setItem(STORE_KEY, room); } catch (e) { /* ignore */ }
+    return room;
+  }
+
   function safeRoom(value) {
     var room = String(value == null ? '' : value).trim();
-    return ROOM_RE.test(room) ? room : DEFAULT_ROOM;
+    return ROOM_RE.test(room) ? room : '';
   }
 
   function currentUser() {
@@ -38,7 +59,34 @@
     }
   }
 
-  function pageUrl(room) {
+  function inviteUrl(room) {
+    // Every value after the # is read as JSON by Jitsi. No name is sent, so a
+    // friend is asked for their own name instead of appearing as the inviter.
+    var hash = [
+      'config.startAudioOnly=true',
+      'config.startWithVideoMuted=true',
+      'config.startWithAudioMuted=false',
+      'config.disableInitialGUM=true',
+      'config.prejoinConfig.enabled=true',
+      'config.disableDeepLinking=true'
+    ];
+    return SERVICE + encodeURIComponent(room) + '#' + hash.join('&');
+  }
+
+  function roomTabUrl(room) {
+    var hash = [
+      'config.startAudioOnly=true',
+      'config.startWithVideoMuted=true',
+      'config.startWithAudioMuted=false',
+      'config.disableInitialGUM=true',
+      'config.prejoinConfig.enabled=true',
+      'config.disableDeepLinking=true',
+      'userInfo.displayName=' + encodeURIComponent(JSON.stringify(currentUser()))
+    ];
+    return SERVICE + encodeURIComponent(room) + '#' + hash.join('&');
+  }
+
+  function pageUrlWithRoom(room) {
     try {
       var url = new URL(window.location.href);
       url.searchParams.set('voice', room);
@@ -48,32 +96,16 @@
     }
   }
 
-  function directRoomUrl(room, withName) {
-    // Every value after # is read as JSON by Jitsi.
-    var hash = [
-      'config.startAudioOnly=true',
-      'config.startWithVideoMuted=true',
-      'config.startWithAudioMuted=false',
-      'config.disableInitialGUM=true',
-      'config.prejoinConfig.enabled=true',
-      'config.disableDeepLinking=true'
-    ];
-    // Invite links leave the name out, so a friend is asked for their own.
-    if (withName !== false) {
-      hash.push('userInfo.displayName=' + encodeURIComponent(JSON.stringify(currentUser())));
-    }
-    return SERVICE + encodeURIComponent(room) + '#' + hash.join('&');
-  }
-
   function replaceUrl(room) {
     try {
-      window.history.replaceState(null, '', pageUrl(room));
-    } catch (e) { /* file:// or a browser that blocks history updates */ }
+      window.history.replaceState(null, '', pageUrlWithRoom(room));
+    } catch (e) { /* ignore */ }
   }
 
   function clearUrlRoom() {
     try {
       var url = new URL(window.location.href);
+      if (!url.searchParams.has('voice')) return;
       url.searchParams.delete('voice');
       window.history.replaceState(null, '', url.toString());
     } catch (e) { /* ignore */ }
@@ -85,76 +117,84 @@
     style.id = 'nx-voice-style';
     style.textContent = [
       '#nx-voice-modal { z-index: 260000; }',
-      '#nx-voice-modal .nx-voice-box { width: min(540px, 94vw); max-width: 540px; max-height: 90vh; }',
-      '.nx-voice-body { padding: 18px 20px 20px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }',
-      '#chan-voice.voice-open { color: var(--accent); background: rgba(207, 122, 60, .12); }',
-      '.nx-voice-lead { margin: 0 0 14px; color: var(--text-muted); font-size: 14px; line-height: 1.5; }',
-      '.nx-voice-room-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--bg-dark); border: 1px solid var(--border-soft); border-radius: 8px; }',
-      '.nx-voice-room-row span { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }',
-      '.nx-voice-room-row strong { color: var(--accent); font-size: 15px; word-break: break-all; }',
-      '.nx-voice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }',
-      '.nx-voice-btn { width: auto; background: #2a1f1a; color: #fff; border: 1px solid var(--border-soft); border-radius: 7px; padding: 10px 14px; font-size: 13px; cursor: pointer; }',
+      '#nx-voice-modal .nx-voice-box { width: min(430px, 94vw); max-width: 430px; }',
+      '.nx-voice-body { padding: 16px 20px 18px; }',
+      '.nx-voice-lead { margin: 0 0 12px; color: var(--text); font-size: 14px; line-height: 1.45; }',
+      '.nx-voice-state { display: flex; align-items: center; gap: 8px; min-height: 22px; margin-bottom: 12px; color: var(--text-muted); font-size: 12px; line-height: 1.4; }',
+      '.nx-voice-state .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: 0 0 auto; }',
+      '.nx-voice-state.blocked .dot { background: #ff6b6b; }',
+      '.nx-voice-actions { display: flex; flex-direction: column; gap: 8px; }',
+      '.nx-voice-btn { width: 100%; background: #2a1f1a; color: #fff; border: 1px solid var(--border-soft); border-radius: 8px; padding: 11px 14px; font-size: 14px; cursor: pointer; }',
       '.nx-voice-btn:hover { border-color: var(--accent); }',
-      '.nx-voice-primary { background: var(--accent); color: #1a1110; border-color: var(--accent); font-weight: 700; }',
-      '.nx-voice-note { color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: 10px 0 8px; }',
-      '.nx-voice-status { min-height: 18px; color: #22c55e; font-size: 12px; line-height: 1.4; }',
-      '.nx-voice-status.is-bad { color: #ff6b6b; }',
-      '.nx-voice-steps { margin: 12px 0 0; padding: 12px 14px; background: rgba(255,255,255,.03); border: 1px solid var(--border-soft); border-radius: 8px; color: var(--text-muted); font-size: 12px; line-height: 1.55; }',
-      '.nx-voice-steps strong { color: var(--accent); }',
-      '@media (max-width: 700px) { #nx-voice-modal .nx-voice-box { max-height: 92vh; } .nx-voice-actions .nx-voice-btn { flex: 1 1 auto; } }'
+      '.nx-voice-btn.primary { background: var(--accent); color: #1a1110; border-color: var(--accent); font-weight: 700; }',
+      '.nx-voice-steps { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }',
+      '.nx-voice-fine { margin: 10px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.5; opacity: .85; }',
+      '@media (max-width: 700px) { .nx-voice-body { padding: 14px 16px 16px; } }'
     ].join('\n');
     document.head.appendChild(style);
   }
 
-  function setStatus(text, bad) {
+  function setStateText(text, blocked) {
     if (!state.modal) return;
-    var node = state.modal.querySelector('.nx-voice-status');
-    if (!node) return;
-    node.textContent = text || '';
-    node.classList.toggle('is-bad', !!bad);
-    clearTimeout(state.statusTimer);
-    if (text && !bad) {
-      state.statusTimer = setTimeout(function () {
-        if (node.textContent === text) node.textContent = '';
-      }, 8000);
+    var row = state.modal.querySelector('.nx-voice-state');
+    var label = state.modal.querySelector('.nx-voice-state-text');
+    if (!row || !label) return;
+    label.textContent = text;
+    row.classList.toggle('blocked', !!blocked);
+  }
+
+  function setPrimary(text) {
+    if (!state.modal) return;
+    var button = state.modal.querySelector('[data-nx-voice-primary]');
+    if (button) button.textContent = text;
+  }
+
+  function tabOpen() {
+    return !!(state.tab && !state.tab.closed);
+  }
+
+  function paint() {
+    if (!state.modal) return;
+    var open = tabOpen();
+    var second = state.modal.querySelector('[data-nx-voice-tab]');
+    if (second) second.style.display = open ? '' : 'none';
+    if (open) {
+      setStateText('Voice is open in its own tab.', false);
+      setPrimary('Copy link for a friend');
+    } else {
+      setStateText(state.fromInvite
+        ? 'Press “Join voice room” to start. Your friend is already in the room.'
+        : 'Press “Open voice room” to start.', false);
+      setPrimary(state.fromInvite ? 'Join voice room' : 'Open voice room');
     }
   }
 
-  function syncRoom() {
-    if (!state.modal) return;
-    var names = state.modal.querySelectorAll('[data-nx-voice-room]');
-    for (var i = 0; i < names.length; i++) names[i].textContent = state.room;
-  }
-
-  // Must run inside the click that asked for it, or the browser blocks the tab.
-  function openRoomTab() {
-    var url = directRoomUrl(state.room);
+  // Must be called inside the click, or the browser treats it as a popup.
+  function openTab() {
     var tab = null;
     try {
-      // A stable target name lets the browser reuse the tab after a reload.
-      tab = window.open(url, 'nx-voice-' + state.room);
+      tab = window.open(roomTabUrl(state.room), 'nx-voice-' + state.room);
     } catch (e) {
       tab = null;
     }
     if (!tab || tab.closed) {
-      setStatus('Your browser blocked the new tab. Press “Open voice room” to try again.', true);
+      setStateText('Your browser blocked the new tab. Press the button again.', true);
       return false;
     }
-    // Keep the opener link: it is what lets a named tab be reused later.
     state.tab = tab;
-    setStatus('Voice room is open in its own tab. Allow the microphone there, then unmute.');
+    paint();
     return true;
   }
 
-  function focusOrOpenRoom() {
-    if (state.tab && !state.tab.closed) {
+  function focusOrOpenTab() {
+    if (tabOpen()) {
       try {
         state.tab.focus();
-        setStatus('Voice room tab is already open.');
+        setStateText('Voice is open in its own tab.', false);
         return;
-      } catch (e) { /* fall through and open a new one */ }
+      } catch (e) { /* tab is gone */ }
     }
-    openRoomTab();
+    openTab();
   }
 
   function copyText(text, done) {
@@ -172,54 +212,28 @@
       return ok;
     }
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () {
-        done(true);
-      }, function () {
-        done(fallback());
-      });
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback()); });
     } else {
       done(fallback());
     }
   }
 
   function copyInvite() {
-    var url = directRoomUrl(state.room, false);
+    var url = inviteUrl(state.room);
     copyText(url, function (ok) {
-      if (ok) setStatus('Invite link copied. It opens this voice room in a new tab.');
-      else window.prompt('Copy this invite link:', url);
+      if (ok) {
+        setStateText('Link copied. Send it to your friend — it opens this room.', false);
+        setPrimary('Link copied ✓');
+        setTimeout(function () { paint(); }, 3000);
+      } else {
+        window.prompt('Copy this link and send it to your friend:', url);
+      }
     });
   }
 
-  function closeRoomTab() {
-    if (state.tab && !state.tab.closed) {
-      try { state.tab.close(); } catch (e) { /* the browser refused; ignore */ }
-    }
-    state.tab = null;
-  }
-
-  function newRoom() {
-    var bytes = new Uint8Array(8);
-    if (window.crypto && window.crypto.getRandomValues) {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    var code = Array.prototype.map.call(bytes, function (b) {
-      return ('0' + b.toString(16)).slice(-2);
-    }).join('');
-    state.room = 'NullX-' + code;
-    syncRoom();
-    replaceUrl(state.room);
-    closeRoomTab();
-    openRoomTab();
-  }
-
-  function publicRoom() {
-    state.room = DEFAULT_ROOM;
-    syncRoom();
-    replaceUrl(state.room);
-    closeRoomTab();
-    openRoomTab();
+  function primaryAction() {
+    if (tabOpen()) copyInvite();
+    else focusOrOpenTab();
   }
 
   function close() {
@@ -237,71 +251,47 @@
     if (target) setTimeout(function () { target.focus(); }, 0);
   }
 
-  function panelIsOpen() {
-    return !!(state.modal && !state.modal.classList.contains('hidden'));
-  }
-
-  function open(room) {
-    var next = null;
-    if (typeof room === 'string' && room.trim()) {
-      next = safeRoom(room);
-    } else {
-      try {
-        var fromUrl = new URLSearchParams(window.location.search).get('voice');
-        if (fromUrl) next = safeRoom(fromUrl);
-      } catch (e) { /* ignore malformed URLs */ }
-    }
-    if (!next) next = state.room || DEFAULT_ROOM;
-
-    state.lastFocus = document.activeElement && document.activeElement !== document.body
-      ? document.activeElement
-      : byId('chan-voice');
+  function open(room, fromInvite) {
+    var next = safeRoom(room) || storedRoom();
     if (next !== state.room) {
       state.room = next;
       state.tab = null;
     }
+    state.fromInvite = !!fromInvite;
     ensureStyles();
     ensureModal();
-    syncRoom();
-    replaceUrl(state.room);
+    state.lastFocus = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement
+      : byId('chan-voice');
     state.modal.classList.remove('hidden');
     document.body.classList.add('nx-voice-open');
+    replaceUrl(state.room);
     var channel = byId('chan-voice');
     if (channel) {
       channel.classList.add('voice-open');
       channel.setAttribute('aria-expanded', 'true');
     }
-    var focusTarget = state.modal.querySelector('[data-nx-voice-open]');
-    if (focusTarget) setTimeout(function () { focusTarget.focus(); }, 0);
+    paint();
+    var first = state.modal.querySelector('[data-nx-voice-primary]');
+    if (first) setTimeout(function () { first.focus(); }, 0);
   }
 
   function openFromClick(room) {
-    // The tab has to be requested in the same click, before any waiting.
-    var next = typeof room === 'string' && room.trim() ? safeRoom(room) : state.room || DEFAULT_ROOM;
-    if (next !== state.room) {
-      state.room = next;
-      state.tab = null;
+    var next = safeRoom(room) || state.room || storedRoom();
+    state.room = next;
+    open(next, false);
+    // The panel asked for the tab in this same click; if it is already open,
+    // just bring it forward instead of stacking a second copy (which echoes).
+    if (tabOpen()) {
+      try { state.tab.focus(); } catch (e) { /* ignore */ }
+      paint();
+    } else {
+      openTab();
     }
-    open(state.room);
-    // A second tab would join the same room and echo, so reuse the open one.
-    if (state.tab && !state.tab.closed) {
-      try {
-        state.tab.focus();
-        setStatus('Voice room tab is already open.');
-        return;
-      } catch (e) { /* the tab is gone; open a fresh one below */ }
-    }
-    openRoomTab();
   }
 
   function ensureModal() {
     if (state.modal) return;
-    var existing = byId('nx-voice-modal');
-    if (existing) {
-      state.modal = existing;
-      return;
-    }
-
     var modal = document.createElement('div');
     modal.id = 'nx-voice-modal';
     modal.className = 'modal-overlay hidden';
@@ -315,45 +305,36 @@
       '    <button type="button" class="modal-close" data-nx-voice-close aria-label="Close voice chat">✕</button>',
       '  </div>',
       '  <div class="nx-voice-body">',
-      '    <p class="nx-voice-lead">Voice opens in its own tab, so you can keep chatting — or playing — while you talk.</p>',
-      '    <div class="nx-voice-room-row"><span>Room</span><strong data-nx-voice-room>NullX-Grades-Voice</strong></div>',
+      '    <p class="nx-voice-lead">Talk in a separate tab and keep chatting here.</p>',
+      '    <div class="nx-voice-state"><span class="dot" aria-hidden="true"></span><span class="nx-voice-state-text">Starting…</span></div>',
       '    <div class="nx-voice-actions">',
-      '      <button type="button" class="nx-voice-btn nx-voice-primary" data-nx-voice-open>Open voice room</button>',
-      '      <button type="button" class="nx-voice-btn" data-nx-voice-copy>Copy invite link</button>',
-      '      <button type="button" class="nx-voice-btn" data-nx-voice-new>New private room</button>',
-      '      <button type="button" class="nx-voice-btn" data-nx-voice-public>Public lounge</button>',
+      '      <button type="button" class="nx-voice-btn primary" data-nx-voice-primary>Open voice room</button>',
+      '      <button type="button" class="nx-voice-btn" data-nx-voice-tab>Open voice tab</button>',
       '    </div>',
-      '    <p class="nx-voice-status" role="status" aria-live="polite"></p>',
-      '    <div class="nx-voice-steps">',
-      '      <strong>How to talk:</strong> allow the microphone when the browser asks, type your name, then press <strong>Join meeting</strong>. Still silent? Tap the microphone at the bottom of the room if it is crossed out.',
-      '    </div>',
-      '    <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. Voice only — camera and screen sharing are off. The public lounge is open to anyone with the link and the first person can moderate, so press <strong>New private room</strong> for a private talk and don’t share personal information. Keep just one voice tab open — two tabs in the same room echo. If the room is slow, reload its tab or try again later.</p>',
+      '    <p class="nx-voice-steps">In that tab: allow the microphone, type your name, then press <strong>Join meeting</strong>.</p>',
+      '    <p class="nx-voice-fine">Free voice by Guifi Meet. Voice only. Keep just one voice tab open — two tabs in the same room will echo.</p>',
       '  </div>',
       '</div>'
     ].join('\n');
-
     document.body.appendChild(modal);
     state.modal = modal;
 
     modal.querySelector('[data-nx-voice-close]').addEventListener('click', close);
-    modal.querySelector('[data-nx-voice-open]').addEventListener('click', focusOrOpenRoom);
-    modal.querySelector('[data-nx-voice-copy]').addEventListener('click', copyInvite);
-    modal.querySelector('[data-nx-voice-new]').addEventListener('click', newRoom);
-    modal.querySelector('[data-nx-voice-public]').addEventListener('click', publicRoom);
+    modal.querySelector('[data-nx-voice-primary]').addEventListener('click', primaryAction);
+    modal.querySelector('[data-nx-voice-tab]').addEventListener('click', focusOrOpenTab);
     modal.addEventListener('click', function (event) {
       if (event.target === modal) close();
     });
     document.addEventListener('keydown', function (event) {
-      if (!panelIsOpen()) return;
+      if (!state.modal || state.modal.classList.contains('hidden')) return;
       if (event.key === 'Escape') {
-        // Catch it before the page's own Escape shortcut (Tab Cloak) can fire.
         event.preventDefault();
         event.stopPropagation();
         close();
         return;
       }
       if (event.key !== 'Tab') return;
-      var nodes = state.modal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      var nodes = state.modal.querySelectorAll('button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])');
       var visible = [];
       for (var i = 0; i < nodes.length; i++) {
         var rect = nodes[i].getBoundingClientRect();
@@ -363,11 +344,8 @@
       var first = visible[0];
       var last = visible[visible.length - 1];
       if (event.shiftKey) {
-        if (document.activeElement === first || !state.modal.contains(document.activeElement)) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else if (document.activeElement === last || !state.modal.contains(document.activeElement)) {
+        if (document.activeElement === first) { event.preventDefault(); last.focus(); }
+      } else if (document.activeElement === last) {
         event.preventDefault();
         first.focus();
       }
@@ -377,15 +355,30 @@
   window.nxOpenVoice = openFromClick;
   window.nxCloseVoice = close;
 
-  function boot() {
-    try {
-      var room = new URLSearchParams(window.location.search).get('voice');
-      if (!room) return;
-      open(room);
-      syncRoom();
-      setStatus('Press “Open voice room” to join this room in a new tab.');
-    } catch (e) { /* ignore malformed URLs */ }
+  // The game board ships with the game relay, so the chat page only has to
+  // load this one small file. The version in the URL lets a new board reach
+  // people without touching the page again.
+  function loadGames() {
+    if (byId('nx-games-script')) return;
+    var script = document.createElement('script');
+    script.id = 'nx-games-script';
+    script.async = true;
+    script.src = window.NX_GAMES_URL || 'https://nx-game-room.jlsniperelite4.workers.dev/nx-games.js?v=20261201games1';
+    script.onerror = function () { /* voice still works without games */ };
+    (document.head || document.documentElement).appendChild(script);
   }
+
+  function boot() {
+    loadGames();
+    var invite = '';
+    try {
+      invite = new URLSearchParams(window.location.search).get('voice') || '';
+    } catch (e) { /* ignore */ }
+    if (invite) {
+      open(invite, true);
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
