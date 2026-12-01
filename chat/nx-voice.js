@@ -102,9 +102,11 @@
       '.nx-voice-stage-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-muted); font-size: 12px; }',
       '.nx-voice-stage-actions { display: flex; align-items: center; gap: 6px; }',
       '.nx-voice-stage-actions button { width: auto; background: #2a1f1a; color: #fff; border: 1px solid var(--border-soft); border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer; }',
+      '.nx-voice-guide { margin: 0 0 8px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }',
+      '.nx-voice-fallback-stage { margin: 6px 0 0; }',
       '.nx-voice-frame-wrap iframe { width: 100%; height: min(66vh, 600px); border: 0; border-radius: 10px; background: #000; display: block; }',
       'body.nx-voice-open { overflow: hidden; }',
-      '@media (max-width: 700px) { #nx-voice-modal .nx-voice-box { max-height: 94vh; } .nx-voice-frame-wrap iframe { height: 62vh; } .nx-voice-actions .nx-voice-btn { flex: 1 1 auto; } .nx-voice-stage-bar { flex-wrap: wrap; } .nx-voice-stage-actions { width: 100%; justify-content: flex-end; } }'
+      '@media (max-width: 700px) { #nx-voice-modal .nx-voice-box { max-height: 94vh; } .nx-voice-frame-wrap iframe { height: 58vh; } .nx-voice-actions .nx-voice-btn { flex: 1 1 auto; } .nx-voice-stage-bar { flex-wrap: wrap; } .nx-voice-stage-actions { width: 100%; justify-content: flex-end; } }'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -154,8 +156,8 @@
     for (var i = 0; i < names.length; i++) names[i].textContent = state.room;
     var labels = state.modal.querySelectorAll('[data-nx-voice-stage-label]');
     for (var j = 0; j < labels.length; j++) labels[j].textContent = 'Voice room · ' + state.room;
-    var newTab = state.modal.querySelector('[data-nx-voice-newtab]');
-    if (newTab) newTab.href = directRoomUrl(state.room);
+    var newTabs = state.modal.querySelectorAll('[data-nx-voice-newtab]');
+    for (var k = 0; k < newTabs.length; k++) newTabs[k].href = directRoomUrl(state.room);
   }
 
   function leave(silent) {
@@ -212,7 +214,7 @@
   }
 
   function newRoom() {
-    var bytes = new Uint8Array(4);
+    var bytes = new Uint8Array(8);
     if (window.crypto && window.crypto.getRandomValues) {
       window.crypto.getRandomValues(bytes);
     } else {
@@ -303,7 +305,7 @@
       '      <p class="nx-voice-lead">Talk with everyone in the chat, or make a private room and send the invite link to a friend.</p>',
       '      <div class="nx-voice-room-row"><span>Room</span><strong data-nx-voice-room>NullX-Grades-Voice</strong></div>',
       '      <div class="nx-voice-actions">',
-      '        <button type="button" class="nx-voice-btn nx-voice-primary" data-nx-voice-join>Join voice</button>',
+      '        <button type="button" class="nx-voice-btn nx-voice-primary" data-nx-voice-join>Open voice room</button>',
       '        <button type="button" class="nx-voice-btn" data-nx-voice-copy>Copy invite link</button>',
       '        <button type="button" class="nx-voice-btn" data-nx-voice-new>New private room</button>',
       '        <button type="button" class="nx-voice-btn" data-nx-voice-public>Public lounge</button>',
@@ -321,7 +323,9 @@
       '          <button type="button" data-nx-voice-leave>Leave</button>',
       '        </span>',
       '      </div>',
+      '      <p class="nx-voice-guide" data-nx-voice-guide>Voice only — you only need the microphone. Type your name in the box, then press Join meeting. Anyone with the room link can join; don’t share personal information.</p>',
       '      <div class="nx-voice-frame-wrap" data-nx-voice-frame-wrap></div>',
+      '      <p class="nx-voice-fallback nx-voice-fallback-stage"><a data-nx-voice-newtab target="_blank" rel="noopener">Room not loading? Open it in a new tab</a></p>',
       '    </div>',
       '  </div>',
       '</div>'
