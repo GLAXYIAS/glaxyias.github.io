@@ -101,8 +101,6 @@
       '.nx-voice-status.is-bad { color: #ff6b6b; }',
       '.nx-voice-steps { margin: 12px 0 0; padding: 12px 14px; background: rgba(255,255,255,.03); border: 1px solid var(--border-soft); border-radius: 8px; color: var(--text-muted); font-size: 12px; line-height: 1.55; }',
       '.nx-voice-steps strong { color: var(--accent); }',
-      '.nx-voice-link-row { margin: 10px 0 0; font-size: 12px; line-height: 1.5; }',
-      '.nx-voice-link-row a { display: inline-block; padding: 2px 0; color: var(--accent); }',
       '@media (max-width: 700px) { #nx-voice-modal .nx-voice-box { max-height: 92vh; } .nx-voice-actions .nx-voice-btn { flex: 1 1 auto; } }'
     ].join('\n');
     document.head.appendChild(style);
@@ -126,11 +124,6 @@
     if (!state.modal) return;
     var names = state.modal.querySelectorAll('[data-nx-voice-room]');
     for (var i = 0; i < names.length; i++) names[i].textContent = state.room;
-    var link = state.modal.querySelector('[data-nx-voice-open-link]');
-    if (link) {
-      link.href = directRoomUrl(state.room);
-      link.target = 'nx-voice-' + state.room;
-    }
   }
 
   // Must run inside the click that asked for it, or the browser blocks the tab.
@@ -197,6 +190,13 @@
     });
   }
 
+  function closeRoomTab() {
+    if (state.tab && !state.tab.closed) {
+      try { state.tab.close(); } catch (e) { /* the browser refused; ignore */ }
+    }
+    state.tab = null;
+  }
+
   function newRoom() {
     var bytes = new Uint8Array(8);
     if (window.crypto && window.crypto.getRandomValues) {
@@ -210,6 +210,7 @@
     state.room = 'NullX-' + code;
     syncRoom();
     replaceUrl(state.room);
+    closeRoomTab();
     openRoomTab();
   }
 
@@ -217,6 +218,7 @@
     state.room = DEFAULT_ROOM;
     syncRoom();
     replaceUrl(state.room);
+    closeRoomTab();
     openRoomTab();
   }
 
@@ -326,7 +328,6 @@
       '      <strong>How to talk:</strong> allow the microphone when the browser asks, type your name, then press <strong>Join meeting</strong>. Still silent? Tap the microphone at the bottom of the room if it is crossed out.',
       '    </div>',
       '    <p class="nx-voice-note">Free voice powered by ' + SERVICE_NAME + '. Voice only — camera and screen sharing are off. The public lounge is open to anyone with the link and the first person can moderate, so press <strong>New private room</strong> for a private talk and don’t share personal information. Keep just one voice tab open — two tabs in the same room echo. If the room is slow, reload its tab or try again later.</p>',
-      '    <p class="nx-voice-link-row"><a data-nx-voice-open-link href="#" target="_blank" rel="noopener">Open the room in a new tab</a></p>',
       '  </div>',
       '</div>'
     ].join('\n');
@@ -339,11 +340,6 @@
     modal.querySelector('[data-nx-voice-copy]').addEventListener('click', copyInvite);
     modal.querySelector('[data-nx-voice-new]').addEventListener('click', newRoom);
     modal.querySelector('[data-nx-voice-public]').addEventListener('click', publicRoom);
-    modal.querySelector('[data-nx-voice-open-link]').addEventListener('click', function (event) {
-      // Same named tab as the button, so it cannot create a second voice tab.
-      event.preventDefault();
-      focusOrOpenRoom();
-    });
     modal.addEventListener('click', function (event) {
       if (event.target === modal) close();
     });
