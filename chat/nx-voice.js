@@ -57,6 +57,7 @@
       'config.startAudioOnly=true',
       'config.startWithVideoMuted=true',
       'config.startWithAudioMuted=false',
+      'config.disableInitialGUM=true',
       'config.prejoinConfig.enabled=true',
       'config.disableDeepLinking=true'
     ].join('&');
