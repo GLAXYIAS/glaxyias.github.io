@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const THEME_BG_KEY = "nxos_theme_bg";
     const THEME_ACCENT_KEY = "nxos_theme_accent";
     const ANIM_KEY = "nxos_ui_anim";
+    const CLOSE_WARNING_KEY = "nx_close_warning";
 
     const THEME_CATALOG = {
         crimson:   { label: "Crimson",    bg: "#0d0606", accent: "#ff3b3b" },
@@ -276,6 +277,15 @@ document.addEventListener("DOMContentLoaded", () => {
             const it = getInteractiveToggle();
             if (it) it.checked = false;
         }
+    }
+
+    // Game exit warning: nx-close-guard.js reads this key on game pages.
+    const closeWarningToggle = document.getElementById("closeWarningToggle");
+    if (closeWarningToggle) {
+        closeWarningToggle.checked = localStorage.getItem(CLOSE_WARNING_KEY) !== "false";
+        closeWarningToggle.addEventListener("change", () => {
+            localStorage.setItem(CLOSE_WARNING_KEY, closeWarningToggle.checked ? "true" : "false");
+        });
     }
 
     const clearBtn = document.getElementById("clearDataBtn");

@@ -47,6 +47,17 @@
     });
   }
 
+  /* Settings -> Game Exit Warning. nx-close-guard.js reads this key before
+     it shows the browser's "Leave site?" pop-up on a game tab. */
+  function initCloseWarning() {
+    var checkbox = byId('toggle-close-warning');
+    if (!checkbox) return;
+    checkbox.checked = read('nx_close_warning', 'true') !== 'false';
+    checkbox.addEventListener('change', function () {
+      write('nx_close_warning', checkbox.checked ? 'true' : 'false');
+    });
+  }
+
   function initCloak() {
     var select = byId('cloakSelector');
     if (!select) return;
@@ -337,6 +348,7 @@
   function init() {
     initSplash();
     initIframe();
+    initCloseWarning();
     initCloak();
     initAutoLaunch();
     initPanic();

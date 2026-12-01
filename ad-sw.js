@@ -42,7 +42,7 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  * open in the site's about:blank game tab are handled on the home page itself;
  * this covers games opened directly. Any failure returns the page untouched.
  */
-var CLOSE_GUARD_TAG = '<script src="/JS/nx-close-guard.js?v=20261201close1" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="/JS/nx-close-guard.js?v=20261201close2" defer></script>';
 
 function injectCloseGuard(html) {
   if (html.indexOf('nx-close-guard.js') !== -1) return html;
