@@ -1998,6 +1998,22 @@ window.initializeChatEngine = async function() {
         button.textContent = open ? 'Show less' : `Show ${count} earlier message${count === '1' ? '' : 's'}`;
     };
 
+    // The grey box opens and closes when its front is clicked.
+    window.nxTogglePmThread = function (head) {
+        const card = head.closest('.pm-log-card');
+        if (!card) return;
+        const open = card.classList.toggle('open');
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const label = card.querySelector('.pm-log-open-label');
+        if (label) label.textContent = open ? 'Hide messages' : 'Open chat';
+    };
+
+    window.nxPmHeadKey = function (event, head) {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        event.preventDefault();
+        window.nxTogglePmThread(head);
+    };
+
     function buildPmLogCard(convo) {
         const names = convo.users[0].toLowerCase() === convo.users[1].toLowerCase()
             ? [convo.users[0]]
@@ -2029,12 +2045,16 @@ window.initializeChatEngine = async function() {
 
         return `
             <article class="pm-log-card" data-pm-key="${pmLogEscape(convo.key)}">
-                <header class="pm-log-card-head">
+                <div class="pm-log-card-head" role="button" tabindex="0" aria-expanded="false" onclick="nxTogglePmThread(this)" onkeydown="nxPmHeadKey(event, this)">
                     <div class="pm-log-people">${people}</div>
-                    <div class="pm-log-meta">${meta}</div>
-                    ${older.length ? `<button type="button" class="pm-log-more" data-count="${older.length}" onclick="nxTogglePmOlder(this)">Show ${older.length} earlier message${older.length === 1 ? '' : 's'}</button>` : ''}
-                </header>
+                    <div class="pm-log-summary">
+                        <div class="pm-log-meta">${meta}</div>
+                        <span class="pm-log-open-label">Open chat</span>
+                    </div>
+                    <span class="pm-log-chevron" aria-hidden="true">▾</span>
+                </div>
                 <div class="pm-log-thread">
+                    ${older.length ? `<button type="button" class="pm-log-more" data-count="${older.length}" onclick="event.stopPropagation(); nxTogglePmOlder(this)">Show ${older.length} earlier message${older.length === 1 ? '' : 's'}</button>` : ''}
                     ${older.map(pm => row(pm, true)).join('')}
                     ${recent.map(pm => row(pm, false)).join('')}
                 </div>
