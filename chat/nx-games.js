@@ -669,8 +669,11 @@
     if (state.isHost) {
       s.picks.host = pick;
       hostMaybeResolveRps();
-      pushState();
-      render();
+      if (s.phase === 'play') {
+        // hostMaybeResolveRps already saved and sent the result when both had picked.
+        pushState();
+        render();
+      }
     } else {
       s.picks.guest = pick;
       send({ t: 'action', id: session.id, action: { kind: 'pick', pick: pick } });
