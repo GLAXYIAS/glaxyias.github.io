@@ -17,6 +17,10 @@
 (function () {
   'use strict';
 
+  /* Games run inside the game player, which shows the gate itself. Do not
+     cover the same game with a second gate inside its frame. */
+  if (window.top !== window.self) return;
+
   if (window.__nxTosGateLoaded) return;
   window.__nxTosGateLoaded = true;
 

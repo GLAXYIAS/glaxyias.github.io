@@ -47,17 +47,21 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  * CDN and leave the game without the warning.
  */
 var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261202close4" defer></script>';
+var TOS_GATE_TAG = '<script src="' + self.location.origin + '/JS/tos-gate.js?v=20261202gate1" defer></script>';
 
 function injectCloseGuard(html) {
-  if (html.indexOf('nx-close-guard.js') !== -1) return html;
+  var add = '';
+  if (html.indexOf('nx-close-guard.js') === -1) add += CLOSE_GUARD_TAG;
+  if (html.indexOf('tos-gate.js') === -1) add += TOS_GATE_TAG;
+  if (!add) return html;
   var at = html.search(/<\/head\s*>/i);
-  if (at !== -1) return html.slice(0, at) + CLOSE_GUARD_TAG + html.slice(at);
+  if (at !== -1) return html.slice(0, at) + add + html.slice(at);
   at = html.search(/<body[^>]*>/i);
   if (at !== -1) {
     var end = html.indexOf('>', at);
-    if (end !== -1) return html.slice(0, end + 1) + CLOSE_GUARD_TAG + html.slice(end + 1);
+    if (end !== -1) return html.slice(0, end + 1) + add + html.slice(end + 1);
   }
-  return CLOSE_GUARD_TAG + html;
+  return add + html;
 }
 
 function guardGamePage(request) {
