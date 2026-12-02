@@ -138,7 +138,13 @@ export class GameRoom {
     if (msg.t === 'start') {
       if (!validSession(msg.session)) return;
       const stored = await this.state.storage.get('session');
-      if (stored && stored.session && stored.session.host !== handle) return;
+      if (stored && stored.session && stored.session.host !== handle) {
+        // A game is already running in this room (both friends may have pressed
+        // Play at the same moment). Tell the sender which game won, so both
+        // friends end up on the same board instead of playing alone.
+        send(ws, { t: 'resume', session: stored.session, forced: true });
+        return;
+      }
       await this.state.storage.put('session', { session: msg.session, at: Date.now() });
       broadcast(this.state, msg, ws);
       send(ws, { t: 'started', id: msg.session.id });
