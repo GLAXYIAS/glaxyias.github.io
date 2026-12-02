@@ -25,7 +25,7 @@
      The text signature below also changes when the words change; this version
      makes sure old acceptances can never slip through, even if the fetch of
      TOS/TOS.html fails or a browser has an old cached copy. */
-  var TERMS_VERSION = '2026-12-02-calls';
+  var TERMS_VERSION = '2026-12-02-calls2';
   var VERIFY_AT_KEY = 'nullx_tos_verified_at';
   var BOTTOM_SLACK = 24; /* px of tolerance for zoom / rounding */
   var VERIFY_FALLBACK_WINDOW = 30 * 60 * 1000; /* ms between fallback checks */
