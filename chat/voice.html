@@ -26,6 +26,7 @@
     <div id="nxv-boot">This call needs JavaScript. Turn it on, then refresh this page.</div>
   </noscript>
 
+  <script src="/JS/tos-gate.js"></script>
   <script>
   (function () {
     'use strict';
@@ -47,7 +48,7 @@
       var boot = document.getElementById('nxv-boot');
       if (boot && !window.__nxv) {
         boot.innerHTML = 'The call could not load. Check your connection, then ' +
-          '<a href="">refresh this page</a>.';
+          '<a herf="">refresh this page</a>.';
       }
     }, 10000);
   })();
