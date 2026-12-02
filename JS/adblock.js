@@ -210,7 +210,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261202r2games2", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-sw.js?v=20261202r2games3", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

@@ -47,6 +47,10 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  * game's relative asset links keep working without any edits to the game.
  * /Games/GameSaveData/ is site code used by the dashboard and settings pages,
  * not a game, so it stays on GitHub Pages.
+ *
+ * Game HTML is cached for 5 minutes and everything else for an hour. A longer
+ * time would be faster, but a game fixed under the same file names would then
+ * keep showing the old copy for days.
  */
 var GAMES_BUCKET = 'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev';
 var GAMES_FROM_BUCKET = true;
@@ -71,6 +75,24 @@ function bucketPath(pathname) {
   return pathname;
 }
 
+function looksLikeFile(pathname) {
+  return /\.[a-z0-9]{1,8}$/i.test(pathname);
+}
+
+function withSiteCache(response) {
+  if (!response.ok || response.status === 206 || response.status === 304) return response;
+  var headers = new Headers(response.headers);
+  var type = headers.get('content-type') || '';
+  headers.set('Cache-Control', /text\/html/i.test(type)
+    ? 'public, max-age=300'
+    : 'public, max-age=3600');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: headers
+  });
+}
+
 function bucketFetch(request) {
   var u = new URL(request.url);
   var headers = new Headers();
@@ -80,16 +102,31 @@ function bucketFetch(request) {
   if (ifRange) headers.set('If-Range', ifRange);
   var etag = request.headers.get('if-none-match');
   if (etag) headers.set('If-None-Match', etag);
-  return fetch(GAMES_BUCKET + bucketPath(u.pathname) + u.search, {
-    method: request.method,
-    headers: headers,
-    mode: 'cors',
-    credentials: 'omit',
-    redirect: 'follow'
+
+  function ask(path) {
+    return fetch(GAMES_BUCKET + path + u.search, {
+      method: request.method,
+      headers: headers,
+      mode: 'cors',
+      credentials: 'omit',
+      redirect: 'follow'
+    });
+  }
+
+  var wanted = bucketPath(u.pathname);
+  return ask(wanted).then(function (response) {
+    /* An old folder link without the trailing slash: redirect the way GitHub
+     * Pages does, so the game's relative asset links resolve correctly. */
+    if (response.status === 404 && wanted === u.pathname && !looksLikeFile(u.pathname)) {
+      return Response.redirect(u.origin + u.pathname + '/' + u.search, 301);
+    }
+    return response;
   }).then(function (response) {
+    /* A redirect must reach the browser untouched, not be treated as a miss. */
+    if (response.status >= 300 && response.status < 400) return response;
     /* A missing or broken bucket object falls back to the GitHub Pages copy. */
     if (!response.ok && response.status !== 304) return fetch(request);
-    return response;
+    return withSiteCache(response);
   }).catch(function () {
     return fetch(request);
   });
@@ -164,13 +201,9 @@ function guardGamePage(request) {
 
 self.addEventListener('fetch', function (event) {
   var request = event.request;
-  if (request.method === 'GET' && request.mode === 'navigate') {
-    var page = null;
-    try { page = new URL(request.url); } catch (e) { page = null; }
-    if (page && page.origin === self.location.origin && /^\/Games\//i.test(page.pathname)) {
-      event.respondWith(guardGamePage(request));
-      return;
-    }
+  if (request.method === 'GET' && request.mode === 'navigate' && isGameUrl(request.url)) {
+    event.respondWith(guardGamePage(request));
+    return;
   }
   if ((request.method === 'GET' || request.method === 'HEAD') && isGameUrl(request.url)) {
     event.respondWith(gameResponse(request));
