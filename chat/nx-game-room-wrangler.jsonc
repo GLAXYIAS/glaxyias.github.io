@@ -1,7 +1,7 @@
 {
-  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nx-game-room",
-  "main": "nx-game-room-worker.js",
+  "main": "worker.js",
   "compatibility_date": "2026-11-29",
   "workers_dev": true,
   "durable_objects": {
