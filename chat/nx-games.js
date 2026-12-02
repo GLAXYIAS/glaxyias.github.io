@@ -127,12 +127,14 @@
       '#pms-view .pm-thread-panel { min-width: 0; }',
       '.nxg-body { min-width: 0; }',
       '.nxg-dock.hidden { display: none; }',
-      '.nxg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }',
+      '.nxg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }',
+      '.nxg-head > div:first-child { min-width: 0; }',
       '.nxg-eyebrow { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }',
       '.nxg-title { font-size: 15px; color: var(--accent); font-weight: 800; }',
-      '.nxg-head-actions { display: flex; align-items: center; gap: 8px; }',
+      '.nxg-head-actions { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }',
       '.nxg-chat-btn { display: none; }',
-      '.nxg-live { font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }',
+      '.nxg-live { font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; min-width: 0; }',
+      '#nxg-live-text { display: inline-block; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
       '.nxg-live .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }',
       '.nxg-live.off .dot { background: #ff6b6b; }',
       '.nxg-x { width: auto; border: 0; background: transparent; color: var(--text-muted); font-size: 16px; cursor: pointer; padding: 2px 4px; }',
@@ -179,7 +181,7 @@
       '.nxg-toast { position: fixed; right: 18px; bottom: 18px; z-index: 255000; display: flex; align-items: center; gap: 12px; background: #1b1310; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.55); color: var(--text); font-size: 13px; max-width: min(360px, 92vw); }',
       '.nxg-toast button { width: auto; background: var(--accent); color: var(--bg-dark); border: 0; border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }',
       '.nxg-toast .nxg-toast-x { background: transparent; color: var(--text-muted); font-weight: 400; padding: 4px 6px; }',
-      '@media (max-width: 640px) { .nxg-games { grid-template-columns: 1fr; } .nxg-board { width: 100%; max-width: 250px; } .nxg-pick { font-size: 12px; padding: 10px 4px; } .nxg-dock { position: static; max-height: 42vh; margin: 0 0 10px; border: 1px solid var(--accent-border); border-radius: 12px; } .nxg-chat-btn { display: inline-flex; padding: 6px 10px; font-size: 12px; } }'
+      '@media (max-width: 640px) { .nxg-games { grid-template-columns: 1fr; } .nxg-board { width: 100%; max-width: 250px; } .nxg-pick { font-size: 12px; padding: 10px 4px; } .nxg-dock { position: static; max-height: 42vh; margin: 0 0 10px; border: 1px solid var(--accent-border); border-radius: 12px; overflow-x: hidden; } .nxg-chat-btn { display: inline-flex; padding: 6px 10px; font-size: 12px; } }'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -202,6 +204,7 @@
           state.blocked = false;
           toggleDock(true);
           connect();
+          render();
           return;
         }
         if (!state.session) {
@@ -813,11 +816,11 @@
     };
   }
 
-  function adoptSession(incoming, isResume) {
+  function adoptSession(incoming, isResume, forced) {
     incoming = sanitizeIncoming(incoming);
     if (!incoming) return false;
     if (state.session && state.session.id === incoming.id) return false;
-    if (state.session && state.isHost) {
+    if (!forced && state.session && state.isHost) {
       // Both pressed play at once: the game that started first wins.
       if (incoming.startedAt > state.session.startedAt) return false;
       if (incoming.startedAt === state.session.startedAt && incoming.id > state.session.id) return false;
@@ -843,9 +846,9 @@
     return true;
   }
 
-  function endSession(tellFriend) {
+  function endSession(tellFriend, why) {
     var session = state.session;
-    if (session && tellFriend) send({ t: 'end', id: session.id });
+    if (session && tellFriend) send({ t: 'end', id: session.id, why: why || '' });
     clearTimeout(state.gameTimer);
     state.session = null;
     state.isHost = false;
@@ -879,6 +882,7 @@
     }
     state.ws = ws;
     ws.onopen = function () {
+      if (state.ws !== ws) return;
       state.wsReady = true;
       state.connecting = false;
       state.lastError = '';
@@ -892,11 +896,13 @@
       updateHeaderButton();
     };
     ws.onmessage = function (event) {
+      if (state.ws !== ws) return;
       var msg;
       try { msg = JSON.parse(event.data); } catch (e) { return; }
       onWire(msg);
     };
     ws.onclose = function (event) {
+      if (state.ws !== ws) return;
       var wasReady = state.wsReady;
       state.wsReady = false;
       state.connecting = false;
@@ -904,7 +910,7 @@
       state.peers = 0;
       if (event && event.code === 4001) {
         state.blocked = true;
-        state.lastError = 'This chat is open in another tab';
+        state.lastError = 'That room is full. Close other tabs, then press Play to try again';
         renderLive();
         updateHeaderButton();
         return;
@@ -922,6 +928,7 @@
       }
     };
     ws.onerror = function () {
+      if (state.ws !== ws) return;
       state.lastError = 'Games are unavailable right now';
     };
   }
@@ -963,14 +970,17 @@
       state.wsReady = false;
       state.connecting = false;
       state.peers = 0;
-      state.lastError = 'This chat is open in another tab';
+      state.lastError = 'That room is full. Close other tabs, then press Play to try again';
       try { state.ws.close(); } catch (e) { /* already closing */ }
       state.ws = null;
       renderLive();
+      updateHeaderButton();
       return;
     }
     if (msg.t === 'resume') {
-      if (!state.session) adoptSession(msg.session, true);
+      // "forced" means the relay already had a different game, for example when
+      // both friends pressed Play at the same moment. The relay decides, not us.
+      adoptSession(msg.session, !state.session, !!msg.forced);
       return;
     }
     if (msg.t === 'start') {
@@ -1004,7 +1014,7 @@
         state.isHost = false;
         state.draft = '';
         render();
-        showToast('The game ended.', '');
+        showToast(msg.why === 'left' ? 'Your friend left the chat, so the game ended.' : 'The game ended.', '');
       }
       return;
     }
@@ -1074,7 +1084,7 @@
     ensureUi();
     var ctx = readContext();
     if (!ctx) {
-      if (state.session) endSession(true);
+      if (state.session) endSession(true, 'left');
       byId('nxg-play-btn') && byId('nxg-play-btn').classList.add('hidden');
       if (state.dockOpen) toggleDock(false);
       disconnect();
@@ -1093,7 +1103,7 @@
     var pair = [ctx.myHandle.toLowerCase(), ctx.friendHandle.toLowerCase()].sort().join('|');
     state.roomKey = ROOM_PREFIX + hashText(pair);
     if (changed) {
-      if (state.session) endSession(true);
+      if (state.session) endSession(true, 'left');
       disconnect();
       state.blocked = false;
       state.peers = 0;
