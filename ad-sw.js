@@ -63,15 +63,24 @@ function isGameUrl(url) {
   }
 }
 
-function fetchGame(request) {
-  if (!GAMES_FROM_BUCKET || !isGameUrl(request.url)) return fetch(request);
+/* R2 stores objects by exact key and does not turn a directory into index.html,
+ * so a game opened as /Games/<folder>/ is asked for as <folder>/index.html here.
+ */
+function bucketPath(pathname) {
+  if (pathname.charAt(pathname.length - 1) === '/') return pathname + 'index.html';
+  return pathname;
+}
+
+function bucketFetch(request) {
   var u = new URL(request.url);
   var headers = new Headers();
   var range = request.headers.get('range');
   if (range) headers.set('Range', range);
+  var ifRange = request.headers.get('if-range');
+  if (ifRange) headers.set('If-Range', ifRange);
   var etag = request.headers.get('if-none-match');
   if (etag) headers.set('If-None-Match', etag);
-  return fetch(GAMES_BUCKET + u.pathname + u.search, {
+  return fetch(GAMES_BUCKET + bucketPath(u.pathname) + u.search, {
     method: request.method,
     headers: headers,
     mode: 'cors',
@@ -84,6 +93,14 @@ function fetchGame(request) {
   }).catch(function () {
     return fetch(request);
   });
+}
+
+/* One place that decides whether a request is answered by the bucket, so the
+ * fetch listener and the HTML injection below can never disagree.
+ */
+function gameResponse(request) {
+  if (!GAMES_FROM_BUCKET || !isGameUrl(request.url)) return fetch(request);
+  return bucketFetch(request);
 }
 
 
@@ -116,16 +133,21 @@ function injectCloseGuard(html) {
 }
 
 function guardGamePage(request) {
-  return fetchGame(request).then(function (response) {
+  return gameResponse(request).then(function (response) {
     var copy = response.clone();
     try {
       var type = response.headers.get('content-type') || '';
       if (!response.ok || !/text\/html/i.test(type)) return response;
       return response.text().then(function (html) {
         var next = injectCloseGuard(html);
+        // The body changed, so the bucket's validators must not travel with it.
+        // content-length/content-encoding already describe the old body too.
         var headers = new Headers(response.headers);
         headers.delete('content-length');
         headers.delete('content-encoding');
+        headers.delete('etag');
+        headers.delete('last-modified');
+        headers.delete('content-md5');
         return new Response(next, {
           status: response.status,
           statusText: response.statusText,
@@ -151,7 +173,7 @@ self.addEventListener('fetch', function (event) {
     }
   }
   if ((request.method === 'GET' || request.method === 'HEAD') && isGameUrl(request.url)) {
-    event.respondWith(fetchGame(request));
+    event.respondWith(gameResponse(request));
     return;
   }
   if (request.method !== 'GET' || !isAd(request.url)) return;
