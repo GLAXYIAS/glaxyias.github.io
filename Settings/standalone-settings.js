@@ -52,7 +52,7 @@
   function initCloseWarning() {
     var checkbox = byId('toggle-close-warning');
     if (!checkbox) return;
-    checkbox.checked = read('nx_close_warning', 'true') !== 'false';
+    checkbox.checked = read('nx_close_warning', 'false') === 'true';
     checkbox.addEventListener('change', function () {
       write('nx_close_warning', checkbox.checked ? 'true' : 'false');
     });

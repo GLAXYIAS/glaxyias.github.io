@@ -1090,8 +1090,8 @@
         backToTopBtn.classList.remove('visible');
       }
 
-      // Show Acknowledge banner when user reaches 75% down page unless already dismissed
-      if (progress > 75 && !localStorage.getItem('nullx_tos_ack')) {
+      // Show the agree banner only at the very end, like the gate requires.
+      if (progress >= 99 && !localStorage.getItem('nullx_tos_ack')) {
         ackBanner.classList.add('show');
       }
     });

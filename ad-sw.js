@@ -46,7 +46,7 @@ self.addEventListener('activate', function (event) { event.waitUntil(self.client
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261201close3" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261202close4" defer></script>';
 
 function injectCloseGuard(html) {
   if (html.indexOf('nx-close-guard.js') !== -1) return html;

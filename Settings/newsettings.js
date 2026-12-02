@@ -282,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Game exit warning: nx-close-guard.js reads this key on game pages.
     const closeWarningToggle = document.getElementById("closeWarningToggle");
     if (closeWarningToggle) {
-        closeWarningToggle.checked = localStorage.getItem(CLOSE_WARNING_KEY) !== "false";
+        closeWarningToggle.checked = localStorage.getItem(CLOSE_WARNING_KEY) === "true";
         closeWarningToggle.addEventListener("change", () => {
             localStorage.setItem(CLOSE_WARNING_KEY, closeWarningToggle.checked ? "true" : "false");
         });
