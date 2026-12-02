@@ -984,7 +984,9 @@
       return;
     }
     if (msg.t === 'start') {
-      if (!state.session) adoptSession(msg.session, false);
+      // The relay only broadcasts a start it accepted, so it is always the
+      // game to be on. Adopt it even if an older board is still on screen.
+      adoptSession(msg.session, false, true);
       return;
     }
     if (msg.t === 'join') {
