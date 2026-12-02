@@ -166,6 +166,10 @@ function injectCloseGuard(html) {
     var end = html.indexOf('>', at);
     if (end !== -1) return html.slice(0, end + 1) + add + html.slice(end + 1);
   }
+  /* A page with neither tag: add after the doctype, never before it, or the
+   * browser drops into quirks mode and lays the game out differently. */
+  var doctype = html.match(/^\s*<!doctype[^>]*>/i);
+  if (doctype) return html.slice(0, doctype[0].length) + add + html.slice(doctype[0].length);
   return add + html;
 }
 
