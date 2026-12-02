@@ -306,7 +306,7 @@
     var local = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
     var base = local ? 'http://127.0.0.1:8791' : 'https://nx-voice-room.jlsniperelite4.workers.dev';
     var script = document.createElement('script');
-    script.src = base + '/JS/nx-call.js?v=20261202vc2';
+    script.src = base + '/JS/nx-call.js?v=20261202vc3';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);
