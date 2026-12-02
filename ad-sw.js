@@ -1,9 +1,15 @@
-/* Ad-network blocker for the whole site.
+/* Ad-network blocker and game hosting for the whole site.
  *
  * Served from the site root so it controls every page (a worker under /JS/ could only control
  * /JS/). Some games rebuild their page in a fresh document and re-create ad <script> tags there,
  * which an in-page blocker cannot always reach; those requests still pass through this worker.
  * Everything that is not an ad is fetched normally and never cached.
+ *
+ * Game files live in the nullx-games R2 bucket. A request for /Games/ is answered from the
+ * bucket and handed back as if it came from this site, so a game keeps its address, its saves
+ * (localStorage belongs to this site) and the close guard / terms gate below. If the bucket
+ * cannot answer, the copy on GitHub Pages is used instead, so a bucket problem never takes a
+ * game offline.
  */
 var AD_HOSTS = [
   'googlesyndication.com', 'googleadservices.com', 'doubleclick.net', 'googletagmanager.com',
@@ -36,6 +42,51 @@ self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 
 
+/* ---- Games hosted in the R2 bucket ---------------------------------------
+ * The bucket keeps the same paths the site uses (Games/<folder>/...), so a
+ * game's relative asset links keep working without any edits to the game.
+ * /Games/GameSaveData/ is site code used by the dashboard and settings pages,
+ * not a game, so it stays on GitHub Pages.
+ */
+var GAMES_BUCKET = 'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev';
+var GAMES_FROM_BUCKET = true;
+
+function isGameUrl(url) {
+  try {
+    var u = new URL(url);
+    if (u.origin !== self.location.origin) return false;
+    if (u.pathname.indexOf('/Games/') !== 0) return false;
+    if (u.pathname.indexOf('/Games/GameSaveData/') === 0) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function fetchGame(request) {
+  if (!GAMES_FROM_BUCKET || !isGameUrl(request.url)) return fetch(request);
+  var u = new URL(request.url);
+  var headers = new Headers();
+  var range = request.headers.get('range');
+  if (range) headers.set('Range', range);
+  var etag = request.headers.get('if-none-match');
+  if (etag) headers.set('If-None-Match', etag);
+  return fetch(GAMES_BUCKET + u.pathname + u.search, {
+    method: request.method,
+    headers: headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow'
+  }).then(function (response) {
+    /* A missing or broken bucket object falls back to the GitHub Pages copy. */
+    if (!response.ok && response.status !== 304) return fetch(request);
+    return response;
+  }).catch(function () {
+    return fetch(request);
+  });
+}
+
+
 /* ---- Game close guard -----------------------------------------------------
  * Pages under /Games/ are game pages, so add the small guard script to their
  * HTML. It asks the browser to confirm before a game tab is closed. Games that
@@ -65,7 +116,7 @@ function injectCloseGuard(html) {
 }
 
 function guardGamePage(request) {
-  return fetch(request).then(function (response) {
+  return fetchGame(request).then(function (response) {
     var copy = response.clone();
     try {
       var type = response.headers.get('content-type') || '';
@@ -98,6 +149,10 @@ self.addEventListener('fetch', function (event) {
       event.respondWith(guardGamePage(request));
       return;
     }
+  }
+  if ((request.method === 'GET' || request.method === 'HEAD') && isGameUrl(request.url)) {
+    event.respondWith(fetchGame(request));
+    return;
   }
   if (request.method !== 'GET' || !isAd(request.url)) return;
   var type = request.destination || '';
