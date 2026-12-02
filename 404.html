@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><script src="/JS/adblock.js"></script>
+<script>
+/* A game page opened from a link, before this browser has ever run the site's
+   service worker, is answered by GitHub Pages as a 404 because the game lives in
+   the games bucket. The worker installs while this page loads; once it is ready,
+   reload the same address so the worker can answer it. The flag stops a loop if
+   the game really is missing. */
+(function () {
+  if (!/^\/Games\//.test(location.pathname)) return;
+  if (!('serviceWorker' in navigator)) return;
+  if (navigator.serviceWorker.controller) return;
+  if (sessionStorage.getItem('nx404reload') === location.pathname) return;
+  sessionStorage.setItem('nx404reload', location.pathname);
+  navigator.serviceWorker.ready.then(function () { location.reload(); }).catch(function () {});
+})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>System Error | 404</title>

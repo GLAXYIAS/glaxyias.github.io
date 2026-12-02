@@ -103,14 +103,25 @@ function bucketFetch(request) {
   var etag = request.headers.get('if-none-match');
   if (etag) headers.set('If-None-Match', etag);
 
+  /* r2.dev answers a burst of requests with 403 instead of the file. A game
+   * opens dozens of assets at once, so a single try loses some of them; try
+   * again a couple of times before telling the page the file is gone. */
   function ask(path) {
-    return fetch(GAMES_BUCKET + path + u.search, {
-      method: request.method,
-      headers: headers,
-      mode: 'cors',
-      credentials: 'omit',
-      redirect: 'follow'
-    });
+    var tries = 0;
+    function once() {
+      return fetch(GAMES_BUCKET + path + u.search, {
+        method: request.method,
+        headers: headers,
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow'
+      }).then(function (response) {
+        if (response.ok || response.status === 304 || response.status === 404 || tries >= 2) return response;
+        tries += 1;
+        return new Promise(function (resolve) { setTimeout(resolve, 150 * tries); }).then(once);
+      });
+    }
+    return once();
   }
 
   var wanted = bucketPath(u.pathname);
