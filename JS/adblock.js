@@ -297,7 +297,7 @@
 
 /* Site-wide voice and video call button. Every page loads this file, so this is
    the one place that puts the call button on the whole site. The call itself
-   lives in /chat/voice.html and opens in its own window. */
+   lives in /chat/voice.html and opens in an overlay on the current page. */
 (function () {
   try {
     if (window.__nxCallLoader) return;
@@ -306,9 +306,32 @@
     var local = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
     var base = local ? 'http://127.0.0.1:8791' : 'https://nx-voice-room.jlsniperelite4.workers.dev';
     var script = document.createElement('script');
-    script.src = base + '/JS/nx-call.js?v=20261202vc3';
+    script.src = base + '/JS/nx-call.js?v=20261202vc4';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
+})();
+
+/* The games that are down stay listed in JS/main.js (nothing was deleted) so
+   their files can be moved to Cloudflare R2 later. Until then, keep them out
+   of the visible game library. */
+(function () {
+  'use strict';
+  function hideDownGames() {
+    try {
+      if (window.NX_HIDDEN_GAMES) return;
+      if (typeof _0xData === 'undefined' || typeof nxGameOutOfOrder !== 'function') return;
+      var hidden = _0xData.filter(nxGameOutOfOrder);
+      if (!hidden.length) return;
+      window.NX_HIDDEN_GAMES = hidden;
+      _0xData = _0xData.filter(function (game) { return !nxGameOutOfOrder(game); });
+      var cards = document.querySelectorAll('#gameGrid .nx-game-out-of-order, #favoritesGrid .nx-game-out-of-order');
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].parentNode) cards[i].parentNode.removeChild(cards[i]);
+      }
+    } catch (e) { /* the game library still works without this filter */ }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideDownGames, { once: true });
+  else setTimeout(hideDownGames, 0);
 })();
