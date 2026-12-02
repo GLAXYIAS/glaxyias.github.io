@@ -711,7 +711,7 @@
             <li><strong>Featured / random tools</strong> — shortcuts into the local catalog.</li>
             <li><strong>Unblockers / proxy shortcuts</strong> — optional links that open local or external tools in another tab.</li>
             <li><strong>Profile & settings</strong> — optional username, bio, avatar, and preferences (mostly in your browser).</li>
-            <li><strong>Chat / communications</strong> — optional messaging when enabled, including voice and video calls that use your camera or microphone only with your permission.</li>
+            <li><strong>Chat / communications</strong> — optional messaging when enabled, including voice and video calls that use your camera, microphone, or screen only with your permission.</li>
             <li><strong>Calculator</strong> — a simple utility iframe.</li>
             <li><strong>Themes, news, tour, cloak UI</strong> — interface helpers only.</li>
           </ul>
@@ -721,7 +721,7 @@
 
       <!-- Section 2 -->
       <div class="section-wrapper">
-        <section class="section-card" id="s2" data-search="privacy data no data selling local storage security logs ip abuse backend camera microphone mic webcam video call calls recording recorded peer-to-peer permission">
+        <section class="section-card" id="s2" data-search="privacy data no data selling local storage security logs ip abuse backend camera microphone mic webcam video call calls screen sharing share screen display recording recorded peer-to-peer permission">
           <h2>
             <span class="title-group">
               <i class="fa-solid fa-user-shield section-icon"></i>
@@ -739,6 +739,7 @@
           <h3 id="calls" style="margin:20px 0 8px;font-size:1rem;font-weight:800;color:var(--green);">Camera, microphone &amp; calls</h3>
           <p><strong>Only with your permission.</strong> The camera and microphone are used only when you start or join a voice or video call, and only after your browser asks and you allow it. You can deny permission, allow only the microphone, or stop sharing at any time.</p>
           <p><strong>Calls are not recorded.</strong> Null X does not record, store, or save call audio or video. A call connects the people in it directly (peer-to-peer). The small call server only passes connection setup messages so the browsers can find each other; the sound and video do not go through it, and no call content is kept there.</p>
+          <p><strong>Screen sharing is not recorded.</strong> If you choose to share your screen, it is sent live only to the other person in the call. It is not recorded or stored, and you can stop sharing at any time.</p>
           <p><strong>You are in control.</strong> Hanging up ends the call and releases the camera and microphone. Your browser's camera and microphone controls can also stop access at any time. Nothing keeps using your camera or microphone after the call ends.</p>
           <p><strong>Other people are responsible for their own devices.</strong> Someone else on a call could record it with their own software. We cannot control or detect that, so only call people you trust and do not show anything on camera you would not want shared.</p>
           <p><strong>Text chat is different.</strong> Chat messages may be stored so they can be delivered to the people in the conversation. Calls are live and are not stored.</p>
@@ -959,11 +960,11 @@
         <i class="fa-solid fa-shield-cat text-lg"></i>
       </div>
       <div class="text-xs sm:text-sm">
-        <p class="font-bold text-amber-100">Reviewed Null X Terms?</p>
-        <p class="text-amber-300 text-xs">By continuing to use Null X, you acknowledge these conditions.</p>
+        <p class="font-bold text-amber-100">Reviewed the Null X Terms?</p>
+        <p class="text-amber-300 text-xs">Press the button to agree. The terms window on Null X will remember it.</p>
       </div>
     </div>
-    <button class="ack-btn" onclick="acknowledgeTerms()">I Acknowledge & Agree</button>
+    <button class="ack-btn" onclick="acknowledgeTerms()">I Agree to These Terms</button>
   </div>
 
   <!-- Back To Top Button -->
@@ -1225,10 +1226,20 @@
     }
 
     // Acknowledge Terms
+    // Keep this version in sync with TERMS_VERSION in JS/tos-gate.js.
+    var NX_TERMS_VERSION = '2026-12-02-calls';
     function acknowledgeTerms() {
-      localStorage.setItem('nullx_tos_ack', 'true');
+      try {
+        // The gate reads this key. An empty sig means the visitor agreed from
+        // this full terms page, so the gate has nothing extra to check.
+        localStorage.setItem('nullx_tos_accept', JSON.stringify({
+          sig: '', etag: '', version: NX_TERMS_VERSION, at: Date.now()
+        }));
+        localStorage.setItem('nullx_tos_ack', 'true');
+      } catch (e) {}
       ackBanner.classList.remove('show');
-      showToast('Terms acknowledged. Enjoy Null X!');
+      showToast('Terms agreed. You can close this tab.');
+      try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (e) {}
     }
 
     // Auto reveal top sections on initial load
