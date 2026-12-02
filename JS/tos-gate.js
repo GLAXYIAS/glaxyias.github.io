@@ -21,6 +21,11 @@
   window.__nxTosGateLoaded = true;
 
   var ACCEPT_KEY = 'nullx_tos_accept';
+  /* Bump this whenever the terms change in a way everyone must agree to again.
+     The text signature below also changes when the words change; this version
+     makes sure old acceptances can never slip through, even if the fetch of
+     TOS/TOS.html fails or a browser has an old cached copy. */
+  var TERMS_VERSION = '2026-12-02-calls';
   var VERIFY_AT_KEY = 'nullx_tos_verified_at';
   var BOTTOM_SLACK = 24; /* px of tolerance for zoom / rounding */
   var VERIFY_FALLBACK_WINDOW = 30 * 60 * 1000; /* ms between fallback checks */
@@ -85,6 +90,7 @@
       store.setItem(ACCEPT_KEY, JSON.stringify({
         sig: sig || '',
         etag: etag || '',
+        version: TERMS_VERSION,
         at: Date.now()
       }));
     } catch (e) {}
@@ -95,7 +101,8 @@
   }
 
   function hasAccepted() {
-    return !!readAcceptance();
+    var rec = readAcceptance();
+    return !!rec && rec.version === TERMS_VERSION;
   }
 
   /* ----------------------------------------------------------- terms version */
@@ -153,7 +160,13 @@
   /* If the stored acceptance no longer matches TOS/TOS.html, ask again. */
   function verifyAcceptance() {
     var rec = readAcceptance();
-    if (!rec || !rec.sig) return; /* nothing verifiable: leave accepted */
+    if (!rec) return;
+    if (rec.version !== TERMS_VERSION) {
+      clearAcceptance();
+      whenCloakDone(open);
+      return;
+    }
+    if (!rec.sig) return; /* accepted while the terms could not load */
     var url = tosUrl();
 
     function compare(html, etag) {

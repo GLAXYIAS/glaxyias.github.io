@@ -14,11 +14,11 @@
  * and nothing overwrites the cloud row on page unload.
  */
 
-// Scope constants to avoid re-declaration errors if script loads twice
-if (typeof TURSO_API_BASE === 'undefined') {
-  var TURSO_API_BASE = 'https://apithingy.jlsniperelite4.workers.dev';
-  var TURSO_HEADERS = { 'Content-Type': 'application/json' };
-}
+// Keep these names local to this file. index.html declares a const with the
+// old global name later in the page, and a global var here made that script
+// throw "Identifier 'TURSO_API_BASE' has already been declared".
+var NX_API_BASE = 'https://apithingy.jlsniperelite4.workers.dev';
+var NX_HEADERS = { 'Content-Type': 'application/json' };
 
 // Keys that describe who you are, not your progress.
 var NX_PROTECTED_SAVE_KEYS = { chatUser: true };
@@ -81,9 +81,9 @@ window.cloudSave = async function (msgElementId, showMessage = false) {
     };
 
     // Send to Turso via Cloudflare Worker Proxy
-    const response = await fetch(`${TURSO_API_BASE}/save`, {
+    const response = await fetch(`${NX_API_BASE}/save`, {
       method: 'POST',
-      headers: TURSO_HEADERS,
+      headers: NX_HEADERS,
       body: JSON.stringify(saveData)
     });
 
@@ -141,10 +141,10 @@ window.cloudLoad = async function (msgElementId, showMessage = false) {
 
     // Fetch saves from Turso via Cloudflare Worker Proxy
     const response = await fetch(
-      `${TURSO_API_BASE}/load?username=${encodeURIComponent(username)}`,
+      `${NX_API_BASE}/load?username=${encodeURIComponent(username)}`,
       {
         method: 'GET',
-        headers: TURSO_HEADERS
+        headers: NX_HEADERS
       }
     );
 
@@ -276,7 +276,10 @@ function nxAutoSaveNow(reason) {
   if (typeof window.cloudSave !== 'function') return Promise.resolve({ skipped: 'no-cloud-save' });
 
   nxAutoSaveState.inFlight = true;
-  return Promise.resolve(window.cloudSave(null, false))
+  /* Automatic saves must never hand the player a file download. If the cloud
+     is unavailable, keep the data in this browser and try again later; only a
+     button the player pressed may download a backup. */
+  return Promise.resolve(window.cloudSave(null, false, { allowDownload: false }))
     .then(function (result) {
       var ok = result && (result.success === true || result.ok === true);
       if (ok) {

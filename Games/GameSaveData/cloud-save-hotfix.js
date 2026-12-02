@@ -305,7 +305,8 @@
    * Export: cloud first. Only writes a backup file if the cloud export fails.
    * Never throws, and never leaves you without your data.
    */
-  window.cloudSave = function (msgElementId, showMessage) {
+  window.cloudSave = function (msgElementId, showMessage, options) {
+    var allowDownload = !options || options.allowDownload !== false;
     var el = byId(msgElementId);
     var saves = collectSaves();
     var count = Object.keys(saves).length;
@@ -339,15 +340,18 @@
         return { ok: true, count: count, stored: stored, fileName: null, cloud: cloud };
       }
 
-      // The cloud export failed, so hand over a file instead of losing the data.
-      var fileName = downloadBackup(payload);
+      // The cloud export failed. Only a save the player started may download a
+      // backup file; automatic saves keep the data here and try again later.
+      var fileName = allowDownload ? downloadBackup(payload) : null;
       if (el) {
         el.textContent =
           '✗ Cloud export failed: ' + friendlyCloudError(cloud.error) + ' ';
         el.style.color = '#ffb020';
-        addActionLink(el, fileName ? 'Download again' : 'Download backup file', function () {
-          downloadBackup(payload);
-        });
+        if (allowDownload) {
+          addActionLink(el, fileName ? 'Download again' : 'Download backup file', function () {
+            downloadBackup(payload);
+          });
+        }
       }
       return { ok: !!fileName, count: count, fileName: fileName, cloud: cloud };
     });

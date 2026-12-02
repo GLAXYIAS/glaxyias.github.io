@@ -663,20 +663,21 @@
       </p>
       <div class="mt-4 pt-3 border-t border-orange-500/20 flex items-center gap-2 text-xs text-amber-400 font-medium">
         <i class="fa-regular fa-clock"></i>
-        <span>Last updated: September 7, 2026 · Personal / community project — not a commercial legal product</span>
+        <span>Last updated: December 2, 2026 · Personal / community project — not a commercial legal product</span>
       </div>
     </section>
 
     <!-- Live Search & Filter Bar -->
     <div class="search-box">
       <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-amber-400"></i>
-      <input type="text" id="section-search" class="search-input" placeholder="Search Terms of Service (e.g. privacy, proxies, DMCA)..." autocomplete="off">
+      <input type="text" id="section-search" class="search-input" placeholder="Search Terms of Service (e.g. privacy, calls, proxies, DMCA)..." autocomplete="off">
     </div>
 
     <!-- Table of Contents Navigation Pills -->
     <nav class="toc" id="toc-nav" aria-label="Table of Contents">
       <a href="#s1" class="toc-pill" style="--stagger: 1;"><i class="fa-solid fa-circle-info text-xs"></i> Purpose</a>
       <a href="#s2" class="toc-pill" style="--stagger: 2;"><i class="fa-solid fa-user-shield text-xs"></i> Privacy</a>
+      <a href="#calls" class="toc-pill" style="--stagger: 2.5;"><i class="fa-solid fa-video text-xs"></i> Camera &amp; Calls</a>
       <a href="#s3" class="toc-pill" style="--stagger: 3;"><i class="fa-solid fa-gamepad text-xs"></i> Games</a>
       <a href="#s4" class="toc-pill" style="--stagger: 4;"><i class="fa-solid fa-shield-halved text-xs"></i> Proxies</a>
       <a href="#s5" class="toc-pill" style="--stagger: 5;"><i class="fa-solid fa-eye-slash text-xs"></i> Cloak</a>
@@ -710,7 +711,7 @@
             <li><strong>Featured / random tools</strong> — shortcuts into the local catalog.</li>
             <li><strong>Unblockers / proxy shortcuts</strong> — optional links that open local or external tools in another tab.</li>
             <li><strong>Profile & settings</strong> — optional username, bio, avatar, and preferences (mostly in your browser).</li>
-            <li><strong>Chat / communications</strong> — optional messaging when enabled.</li>
+            <li><strong>Chat / communications</strong> — optional messaging when enabled, including voice and video calls that use your camera or microphone only with your permission.</li>
             <li><strong>Calculator</strong> — a simple utility iframe.</li>
             <li><strong>Themes, news, tour, cloak UI</strong> — interface helpers only.</li>
           </ul>
@@ -720,7 +721,7 @@
 
       <!-- Section 2 -->
       <div class="section-wrapper">
-        <section class="section-card" id="s2" data-search="privacy data no data selling local storage security logs ip abuse backend">
+        <section class="section-card" id="s2" data-search="privacy data no data selling local storage security logs ip abuse backend camera microphone mic webcam video call calls recording recorded peer-to-peer permission">
           <h2>
             <span class="title-group">
               <i class="fa-solid fa-user-shield section-icon"></i>
@@ -734,6 +735,14 @@
           <p><strong>Local storage.</strong> Themes, favorites, cloak options, panic key, and similar items often live in your browser. Clearing site data deletes them. We are not responsible for lost local data.</p>
           <p><strong>Security logs.</strong> IP or similar identifiers may be stored only for abuse prevention and ban enforcement — not for marketing.</p>
           <p><strong>Optional backends.</strong> If profile or cloud features call an external API, that service may process the data you choose to submit. Use those features only if you accept that risk.</p>
+
+          <h3 id="calls" style="margin:20px 0 8px;font-size:1rem;font-weight:800;color:var(--green);">Camera, microphone &amp; calls</h3>
+          <p><strong>Only with your permission.</strong> The camera and microphone are used only when you start or join a voice or video call, and only after your browser asks and you allow it. You can deny permission, allow only the microphone, or stop sharing at any time.</p>
+          <p><strong>Calls are not recorded.</strong> Null X does not record, store, or save call audio or video. A call connects the people in it directly (peer-to-peer). The small call server only passes connection setup messages so the browsers can find each other; the sound and video do not go through it, and no call content is kept there.</p>
+          <p><strong>You are in control.</strong> Hanging up ends the call and releases the camera and microphone. Your browser's camera and microphone controls can also stop access at any time. Nothing keeps using your camera or microphone after the call ends.</p>
+          <p><strong>Other people are responsible for their own devices.</strong> Someone else on a call could record it with their own software. We cannot control or detect that, so only call people you trust and do not show anything on camera you would not want shared.</p>
+          <p><strong>Text chat is different.</strong> Chat messages may be stored so they can be delivered to the people in the conversation. Calls are live and are not stored.</p>
+          <p><strong>Games and third-party pages.</strong> A game or other external page may ask for camera or microphone access. That request comes from that page, not from Null X, and your browser asks you first. If a recording feature is ever added here, it will ask for your permission and say clearly that it records.</p>
         </section>
       </div>
 
