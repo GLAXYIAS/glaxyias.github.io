@@ -11,6 +11,7 @@ window.NX_DOWN_GAME_TITLES = [
   "2048",
   "3d Bowling",
   "9007199254740992",
+  "A Game About Balls With Weapons",
   "Abandoned",
   "Abandoned 3",
   "Abandoned3",
