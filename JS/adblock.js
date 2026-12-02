@@ -294,3 +294,21 @@
   });
   setInterval(resumeAll, 1000);
 })();
+
+/* Site-wide voice and video call button. Every page loads this file, so this is
+   the one place that puts the call button on the whole site. The call itself
+   lives in /chat/voice.html and opens in its own window. */
+(function () {
+  try {
+    if (window.__nxCallLoader) return;
+    window.__nxCallLoader = true;
+    if (location.pathname.endsWith('/chat/voice.html')) return;
+    var local = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    var base = local ? 'http://127.0.0.1:8791' : 'https://nx-voice-room.jlsniperelite4.workers.dev';
+    var script = document.createElement('script');
+    script.src = base + '/JS/nx-call.js?v=20261202vc2';
+    script.async = true;
+    script.setAttribute('data-nx-call', '1');
+    (document.head || document.documentElement).appendChild(script);
+  } catch (e) {}
+})();
