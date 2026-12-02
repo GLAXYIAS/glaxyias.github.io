@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let selectedGameCard = null;
   let favoriteGames = JSON.parse(localStorage.getItem('nullx_favorites')) || [];
+  const downTitles = new Set((window.NX_DOWN_GAME_TITLES || []).map((title) => String(title).trim().toLowerCase()));
 
   // Function to build game cards on the favorites screen
   function renderFavorites() {
@@ -17,13 +18,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const cards = favoritesGrid.querySelectorAll('.game-card');
     cards.forEach(c => c.remove());
 
-    if (favoriteGames.length === 0) {
+    const visibleGames = favoriteGames.filter((title) => !downTitles.has(String(title).trim().toLowerCase()));
+
+    if (visibleGames.length === 0) {
       emptyMsg.style.display = 'block';
     } else {
       emptyMsg.style.display = 'none';
       
-      // Generate cards for saved items
-      favoriteGames.forEach(gameTitle => {
+      // Generate cards for saved items (down games stay in the saved list)
+      visibleGames.forEach(gameTitle => {
         const card = document.createElement('div');
         card.className = 'game-card';
         card.style.position = 'relative';
