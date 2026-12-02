@@ -3,7 +3,7 @@
  *
  * The real call UI lives in /chat/voice.html and runs in its own window so it
  * keeps working while the chat page is used. The shared launcher
- * (/JS/nx-call.js) works out the private-message room and opens it.
+ * (/JS/nx-call.js) opens the saved call room; the call page shows the invite.
  */
 (function () {
   'use strict';
@@ -37,8 +37,8 @@
 
   rememberInviteRoom();
 
-  // The chat page may have been rendered before the shared launcher arrived.
-  // Add the green "call is open" dot now; the launcher keeps it up to date.
+  // The chat page may render # voice after login or after the shared launcher
+  // arrives. Keep watching so the green "call is open" dot is never missed.
   function dot() {
     var channel = document.getElementById('chan-voice');
     if (!channel || channel.querySelector('.nx-call-live-dot')) return;
@@ -49,9 +49,16 @@
     channel.appendChild(span);
   }
 
+  function watch() {
+    dot();
+    try {
+      new MutationObserver(dot).observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) { /* older browser, the launcher retries too */ }
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', dot);
+    document.addEventListener('DOMContentLoaded', watch);
   } else {
-    setTimeout(dot, 0);
+    setTimeout(watch, 0);
   }
 })();
