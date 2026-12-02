@@ -173,10 +173,13 @@
       '.nxg-pick.on { background: var(--accent); color: var(--bg-dark); border-color: var(--accent); font-weight: 800; }',
       '.nxg-pick:disabled { opacity: .55; cursor: default; }',
       '.nxg-result { font-weight: 800; color: var(--accent); }',
+      '.nxg-wait-help { display: block; margin-top: 4px; color: var(--text-muted); font-size: 11px; font-weight: 400; line-height: 1.4; }',
+      '@keyframes nxg-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }',
+      '.nxg-shake { animation: nxg-shake .4s ease; border-color: #ff6b6b !important; }',
       '.nxg-toast { position: fixed; right: 18px; bottom: 18px; z-index: 255000; display: flex; align-items: center; gap: 12px; background: #1b1310; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.55); color: var(--text); font-size: 13px; max-width: min(360px, 92vw); }',
       '.nxg-toast button { width: auto; background: var(--accent); color: var(--bg-dark); border: 0; border-radius: 7px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; }',
       '.nxg-toast .nxg-toast-x { background: transparent; color: var(--text-muted); font-weight: 400; padding: 4px 6px; }',
-      '@media (max-width: 640px) { .nxg-games { grid-template-columns: 1fr; } .nxg-board { width: 100%; max-width: 250px; } .nxg-pick { font-size: 12px; padding: 10px 4px; } .nxg-dock { position: fixed; left: 10px; right: 10px; bottom: 10px; max-height: 78vh; z-index: 245000; border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 18px 60px rgba(0,0,0,.7); } .nxg-chat-btn { display: inline-flex; padding: 6px 10px; font-size: 12px; } }'
+      '@media (max-width: 640px) { .nxg-games { grid-template-columns: 1fr; } .nxg-board { width: 100%; max-width: 250px; } .nxg-pick { font-size: 12px; padding: 10px 4px; } .nxg-dock { position: static; max-height: 42vh; margin: 0 0 10px; border: 1px solid var(--accent-border); border-radius: 12px; } .nxg-chat-btn { display: inline-flex; padding: 6px 10px; font-size: 12px; } }'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -331,7 +334,7 @@
   function waitingText() {
     var friend = esc(state.friendName || 'your friend');
     if (!state.wsReady) return 'Connecting…';
-    if (state.peers < 2) return 'Waiting for <b>' + friend + '</b> to open this chat…';
+    if (state.peers < 2) return 'Waiting for <b>' + friend + '</b> to open this chat…<span class="nxg-wait-help">Ask them to open this chat. If they already left, press Leave game.</span>';
     return '';
   }
 
@@ -477,7 +480,7 @@
   }
 
   function newScramble() {
-    return { phase: 'play', round: 1, word: '', winner: '', seed: (Math.random() * 2147483647) >>> 0 };
+    return { phase: 'play', round: 1, winner: '', seed: (Math.random() * 2147483647) >>> 0 };
   }
 
   function renderScramble(session) {
@@ -566,7 +569,6 @@
     if (s.phase !== 'play') return;
     s.phase = 'result';
     s.winner = who;
-    s.word = wordFor(s.seed, s.round);
     if (who === 'host') session.scores.host++; else session.scores.guest++;
     pushState();
     render();
@@ -591,7 +593,6 @@
       s.round += 1;
       s.phase = 'play';
       s.winner = '';
-      s.word = '';
       pushState();
       render();
     }, 2600);
@@ -1182,6 +1183,7 @@
     ensureStyles();
     syncContext();
     state.uiTimer = setInterval(syncContext, 700);
+    window.addEventListener('pagehide', function () { clearInterval(state.uiTimer); });
   }
 
   if (document.readyState === 'loading') {
