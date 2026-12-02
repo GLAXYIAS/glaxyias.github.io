@@ -2,15 +2,17 @@
  * NULL Grades game rooms.
  *
  * One Durable Object per pair of friends. It only passes small JSON messages
- * between the two players in that room and remembers the latest game state, so
- * a friend who refreshes or opens the chat a little later can still join. No
- * chat text and no account data is stored here.
+ * between the two players in that room and remembers the latest game start, so
+ * a friend who opens the chat a little later can still join. No chat text and
+ * no account data is stored here.
  */
 
 const MAX_PLAYERS = 2;
 const MAX_MESSAGE_BYTES = 8192;
 const SESSION_TTL_MS = 15 * 60 * 1000;
-const EMPTY_ROOM_GRACE_MS = 15000;
+const EMPTY_ROOM_GRACE_MS = 30000;
+const SITE_ORIGIN = 'https://glaxyias.github.io';
+const CLIENT_URL = 'https://glaxyias.github.io/chat/nx-games.js?v=20261201games2';
 const ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
 const RELAY_TYPES = new Set(['start', 'state', 'action', 'join', 'end']);
 
@@ -47,6 +49,14 @@ function broadcast(state, message, skip) {
   }
 }
 
+function allowedOrigin(request) {
+  const origin = request.headers.get('Origin') || '';
+  // Browsers always send Origin on a WebSocket. Command-line probes may omit
+  // it, but another website cannot pretend to be this one.
+  if (!origin) return true;
+  return origin === SITE_ORIGIN || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
+}
+
 function validSession(session) {
   if (!session || typeof session !== 'object') return false;
   if (typeof session.id !== 'string' || session.id.length < 4 || session.id.length > 80) return false;
@@ -58,12 +68,28 @@ function validSession(session) {
 export class GameRoom {
   constructor(state) {
     this.state = state;
+    this.handles = new Map();
+  }
+
+  remember(ws, handle) {
+    const clean = String(handle || '').slice(0, 40);
+    this.handles.set(ws, clean);
+    try { ws.serializeAttachment({ handle: clean }); } catch (e) { /* old runtime */ }
+  }
+
+  handleOf(ws) {
+    try {
+      const data = ws.deserializeAttachment();
+      if (data && typeof data.handle === 'string') return data.handle;
+    } catch (e) { /* fall back to the map */ }
+    return this.handles.get(ws) || '';
   }
 
   async fetch(request) {
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') {
       return json({ ok: true, players: socketsOf(this.state).length });
     }
+    if (!allowedOrigin(request)) return json({ error: 'bad origin' }, 403);
 
     const pair = new WebSocketPair();
     const client = pair[0];
@@ -100,13 +126,19 @@ export class GameRoom {
     }
     if (!msg || typeof msg.t !== 'string') return;
     if (msg.t === 'hello') {
-      broadcast(this.state, { t: 'hello', from: String(msg.from || '').slice(0, 40) }, ws);
+      const from = String(msg.from || '').slice(0, 40);
+      this.remember(ws, from);
+      broadcast(this.state, { t: 'hello', from }, ws);
       return;
     }
     if (!RELAY_TYPES.has(msg.t)) return;
 
+    const handle = this.handleOf(ws);
+
     if (msg.t === 'start') {
       if (!validSession(msg.session)) return;
+      const stored = await this.state.storage.get('session');
+      if (stored && stored.session && stored.session.host !== handle) return;
       await this.state.storage.put('session', { session: msg.session, at: Date.now() });
       broadcast(this.state, msg, ws);
       send(ws, { t: 'started', id: msg.session.id });
@@ -114,9 +146,10 @@ export class GameRoom {
     }
 
     if (msg.t === 'state') {
-      if (validSession(msg.session)) {
-        await this.state.storage.put('session', { session: msg.session, at: Date.now() });
-      }
+      if (!validSession(msg.session)) return;
+      const stored = await this.state.storage.get('session');
+      if (!stored || !stored.session || stored.session.host !== handle) return;
+      await this.state.storage.put('session', { session: msg.session, at: Date.now() });
       broadcast(this.state, msg, ws);
       return;
     }
@@ -144,12 +177,14 @@ export class GameRoom {
   }
 
   webSocketClose(ws) {
+    this.handles.delete(ws);
     const remaining = socketsOf(this.state).filter((s) => s !== ws);
     broadcast(this.state, { t: 'players', n: remaining.length });
     if (remaining.length === 0) this.scheduleEmptyCleanup();
   }
 
   webSocketError(ws) {
+    this.handles.delete(ws);
     const remaining = socketsOf(this.state).filter((s) => s !== ws);
     broadcast(this.state, { t: 'players', n: remaining.length });
     if (remaining.length === 0) this.scheduleEmptyCleanup();
@@ -159,6 +194,11 @@ export class GameRoom {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/nx-games.js') {
+      // Older cached copies of the voice launcher still ask the relay for the
+      // game client. Send them to the copy that now lives on the site.
+      return Response.redirect(CLIENT_URL, 302);
+    }
     if (url.pathname === '/health' || url.pathname === '/') {
       return json({ ok: true, service: 'nx-game-room' });
     }
