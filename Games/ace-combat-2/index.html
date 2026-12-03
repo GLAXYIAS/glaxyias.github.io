@@ -477,7 +477,14 @@
 
     async function downloadPart(base, number, onProgress) {
       var url = partUrl(base, number);
-      var first = await readSlice(url, 0, SLICE_BYTES - 1);
+      var first;
+      try {
+        first = await readSlice(url, 0, SLICE_BYTES - 1);
+      } catch (e) {
+        /* Report a cut in bytes of this part, not of one slice of it. */
+        if (e && e.name === 'ShortError') throw shortError(e.received, 0);
+        throw e;
+      }
       var total = first.total || 0;
       if (!total) {
         /* The server did not say how big the part is. A first reply shorter
@@ -498,7 +505,13 @@
       if (onProgress) onProgress(kept, total);
       while (kept < total) {
         var end = Math.min(total - 1, kept + SLICE_BYTES - 1);
-        var next = await readSlice(url, kept, end);
+        var next;
+        try {
+          next = await readSlice(url, kept, end);
+        } catch (e) {
+          if (e && e.name === 'ShortError') throw shortError(e.received, total);
+          throw e;
+        }
         if (next.total && next.total !== total) throw namedError('MismatchError');
         pieces.push(next.blob);
         kept += next.blob.size;
