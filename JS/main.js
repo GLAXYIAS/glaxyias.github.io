@@ -412,7 +412,7 @@ let _0xData = [
   {
     id: "sandboxcity",
     title: "Sandboxcity",
-    url: "https://whatchamacallitexe.github.io/pack-k/sandboxcity/index.html",
+    url: "../Games/sandboxcity/index.html",
     desc: "Play Sandboxcity online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sandboxcity.jpg" , tags: ["Idle", "Simulation", "Sandbox"] },
@@ -5956,7 +5956,7 @@ let _0xData = [
   {
     id: "hei$t",
     title: "Hei$T",
-    url: "https://whatchamacallitexe.github.io/pack-s/hei$t/index.html",
+    url: "../Games/hei$t/index.html",
     desc: "Play Hei$T online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/hei_t.jpg" , tags: ["Casual"] },
