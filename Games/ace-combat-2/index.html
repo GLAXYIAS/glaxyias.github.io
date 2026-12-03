@@ -174,7 +174,7 @@
     <div class="sub">PSX · 1997</div>
     <div class="bar-wrap"><div class="bar" id="bar"></div></div>
     <div class="status" id="status">Initializing mission systems…</div>
-    <div class="meta" id="meta">0 MB · part 0/17</div>
+    <div class="meta" id="meta">0 MB · part 0/17 · about 321 MB</div>
     <div class="fact-box">
       <div class="fact-label">Mission Intel</div>
       <div class="fact-text" id="fact">Spinning up radar…</div>
@@ -316,14 +316,14 @@
             }
             return blob;
           } catch (e) {
-            lastProblem = (e && e.message) ? e.message : 'Network error.';
+            lastProblem = 'The browser could not reach the download server.';
           }
         }
       }
       throw new Error(
         'Part ' + (number - GAME.min + 1) + ' of ' + TOTAL_PARTS +
-        ' could not be downloaded. ' + lastProblem +
-        ' Check your internet connection, then tap Try again — it continues from this part.'
+        ' could not be downloaded. ' + lastProblem + ' ' +
+        'Check your internet connection, then tap Try again — it continues from this part.'
       );
     }
 
@@ -332,7 +332,7 @@
       nextPart = 0;
       loadedBytes = 0;
       setProgress(0);
-      setMeta('0 MB · part 0/' + TOTAL_PARTS);
+      setMeta('0 MB · part 0/' + TOTAL_PARTS + ' · about ' + megabytes(GAME.totalBytes) + ' MB');
     }
 
     async function mergeAll() {
@@ -472,8 +472,11 @@
       var timer = setInterval(function () {
         tries += 1;
         if (loaderEl.classList.contains('hide')) { clearInterval(timer); return; }
+        var emulator = window.EJS_emulator;
         var canvas = document.querySelector('#game canvas');
-        if (canvas) {
+        /* The emulator sets started when the core is really running. The
+           canvas fallback only covers a future version that renames it. */
+        if ((emulator && emulator.started) || (canvas && tries > 10)) {
           clearInterval(timer);
           setStatus('Core online — booting…');
           setProgress(100);
