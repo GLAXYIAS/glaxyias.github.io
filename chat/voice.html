@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#140d1c">
   <title>Voice and video call — NULL Grades</title>
+  <link rel="stylesheet" href="/chat/voice.css?v=20261203vc5">
   <style>
     #nxv-boot {
       min-height: 100vh;
@@ -27,28 +28,17 @@
   </noscript>
 
   <script src="/JS/tos-gate.js"></script>
+  <!-- The call screen is part of this site, so it loads from this site. Only the
+       connection messages go to the small call server. -->
+  <script src="/chat/voice.js?v=20261203vc5"></script>
   <script>
   (function () {
     'use strict';
-
-    // The big stylesheet and the call logic live on the site's own call room,
-    // not on another company's voice service. Everything below still runs on
-    // this page, so the call button and the "in call" dot use this site's
-    // storage exactly as before.
-    var version = '20261202vc3';
-    var local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-    var base = local
-      ? 'http://127.0.0.1:8791'
-      : 'https://nx-voice-room.jlsniperelite4.workers.dev';
-
-    document.write('<link rel="stylesheet" href="' + base + '/chat/voice.css?v=' + version + '">');
-    document.write('<scr' + 'ipt src="' + base + '/chat/voice.js?v=' + version + '"><\/scr' + 'ipt>');
-
     setTimeout(function () {
       var boot = document.getElementById('nxv-boot');
       if (boot && !window.__nxv) {
         boot.innerHTML = 'The call could not load. Check your connection, then ' +
-          '<a href="">refresh this page</a>';
+          '<a href="">refresh this page</a>.';
       }
     }, 10000);
   })();

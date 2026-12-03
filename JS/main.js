@@ -10678,19 +10678,17 @@ function renderLibraryGrid(gamesArray) {
 
   const scrollRoot = getScrollParent(gameGrid);
 
-  function scrollTop() {
-    return scrollRoot === window
-      ? (window.scrollY || document.documentElement.scrollTop || 0)
-      : scrollRoot.scrollTop;
-  }
-  function viewHeight() {
-    return scrollRoot === window ? window.innerHeight : scrollRoot.clientHeight;
-  }
-  function gridOffsetTop() {
+  /* The list can sit inside a wrapper that is as tall as every card, so the
+   * wrapper's own height says nothing about what is on screen. Measuring the
+   * spacer against the viewport is right whichever ancestor scrolls, and it
+   * keeps the page to the rows a reader can actually see. */
+  function viewRange() {
     const rect = spacer.getBoundingClientRect();
-    if (scrollRoot === window) return rect.top + scrollTop();
-    const rootRect = scrollRoot.getBoundingClientRect();
-    return rect.top - rootRect.top + scrollRoot.scrollTop;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 600;
+    const top = Math.max(0, -rect.top);
+    const height = rect.height || spacer.offsetHeight || 0;
+    const bottom = Math.min(height, Math.max(0, vh - rect.top));
+    return { top: top, bottom: Math.max(top, bottom) };
   }
 
   function paint() {
@@ -10699,11 +10697,9 @@ function renderLibraryGrid(gamesArray) {
     const width = Math.max(gameGrid.clientWidth || 600, 200);
     const size = window.__nxCardSize || 140;
     const xOff = window.__nxXOff || 0;
-    const top = scrollTop();
-    const offset = gridOffsetTop();
-    const relTop = Math.max(0, top - offset);
-    const startRow = Math.max(0, Math.floor(relTop / rowH) - OVERSCAN);
-    const endRow = Math.min(totalRows, Math.ceil((relTop + viewHeight()) / rowH) + OVERSCAN);
+    const view = viewRange();
+    const startRow = Math.max(0, Math.floor(view.top / rowH) - OVERSCAN);
+    const endRow = Math.max(startRow + 1, Math.min(totalRows, Math.ceil(view.bottom / rowH) + OVERSCAN));
     if (startRow === lastStart && endRow === lastEnd && windowEl.childElementCount) return;
     lastStart = startRow;
     lastEnd = endRow;
@@ -10746,9 +10742,11 @@ function renderLibraryGrid(gamesArray) {
     onScroll();
   }
 
-  if (scrollRoot === window) {
-    window.addEventListener("scroll", onScroll, { passive: true });
-  } else {
+  /* The wrapper around the list may not be the element that really scrolls (the
+   * page itself often does), so listen to both. onScroll only asks for one frame,
+   * so a second event costs nothing. */
+  window.addEventListener("scroll", onScroll, { passive: true });
+  if (scrollRoot !== window && scrollRoot !== document && scrollRoot !== document.body) {
     scrollRoot.addEventListener("scroll", onScroll, { passive: true });
   }
   window.addEventListener("resize", onResize, { passive: true });
@@ -10757,8 +10755,10 @@ function renderLibraryGrid(gamesArray) {
 
   window.__nxVirtual = {
     destroy: function () {
-      if (scrollRoot === window) window.removeEventListener("scroll", onScroll);
-      else scrollRoot.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
+      if (scrollRoot !== window && scrollRoot !== document && scrollRoot !== document.body) {
+        scrollRoot.removeEventListener("scroll", onScroll);
+      }
       window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       cardPool.clear();
