@@ -30,6 +30,14 @@
   <script src="/JS/tos-gate.js"></script>
   <!-- The call screen is part of this site, so it loads from this site. Only the
        connection messages go to the small call server. -->
+  <style>
+  /* This page adds a Back control to the header. On small phones that is one
+     button too many, so the name beside the logo steps aside rather than letting
+     the page scroll sideways. */
+  @media (max-width: 430px) {
+    .nxv-brand-text { display: none; }
+  }
+  </style>
   <script src="/chat/voice.js?v=20261203vc5"></script>
   <script>
   (function () {
