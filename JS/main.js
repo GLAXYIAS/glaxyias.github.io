@@ -7775,7 +7775,7 @@ let _0xData = [
   {
     id: "lozlinkawakening",
     title: "Lozlinkawakening",
-    url: "../Games/lozlinkawakening/index.html",
+    url: "https://whatchamacallitexe.github.io/pack-z/lozlinkawakening/index.html",
     desc: "Play Lozlinkawakening online in your browser.",
     popular: false
   , image: "../Games/_covers/lozlinkawakening.svg" , tags: ["Casual"] },

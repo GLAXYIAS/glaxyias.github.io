@@ -238,6 +238,7 @@ window.NX_DOWN_GAME_TITLES = [
   "Ice Age Baby",
   "Idle Minorzamnshes12",
   "Last Stand 2",
+  "Lozlinkawakening",
   "Ultimate Mortal Kombat 3",
   "Rabbit Hole",
   "Race Master 3D",
