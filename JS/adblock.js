@@ -305,7 +305,7 @@
     window.__nxCallLoader = true;
     if (location.pathname.endsWith('/chat/voice.html')) return;
     var script = document.createElement('script');
-    script.src = '/JS/nx-call.js?v=20261203vc7';
+    script.src = '/JS/nx-call.js?v=20261203vc8';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);

@@ -11,16 +11,18 @@
   var VOICE_PAGE = '/chat/voice.html';
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
 
-  function rememberInviteRoom() {
+  /* A chat link can carry ?voice=<room>. Keep it for this page, so # voice
+     opens that room; a normal page opens a fresh private meeting. */
+  function invitedRoom() {
     try {
       var room = new URLSearchParams(window.location.search).get('voice');
-      if (!room) return;
-      var clean = String(room).trim().toLowerCase();
-      if (ROOM_RE.test(clean)) {
-        localStorage.setItem('nxVoiceRoom', clean);
-      }
-    } catch (e) { /* ignore */ }
+      var clean = String(room || '').trim().toLowerCase();
+      return ROOM_RE.test(clean) ? clean : '';
+    } catch (e) {
+      return '';
+    }
   }
+  var inviteRoom = invitedRoom();
 
   function openCallPage(room) {
     if (/\/chat\/voice\.html$/.test(location.pathname)) return;
@@ -33,16 +35,15 @@
   }
 
   window.nxOpenVoice = function (room) {
+    var wanted = typeof room === 'string' && room ? room : inviteRoom;
     try {
       if (window.NXCall && typeof window.NXCall.openChat === 'function') {
-        window.NXCall.openChat(typeof room === 'string' ? room : '');
+        window.NXCall.openChat(wanted);
         return;
       }
     } catch (e) { /* fall through to opening the page directly */ }
-    openCallPage(room);
+    openCallPage(wanted);
   };
-
-  rememberInviteRoom();
 
   // The chat page may render # voice after login or after the shared launcher
   // arrives. Keep watching so the green "call is open" dot is never missed.

@@ -138,7 +138,7 @@
     ].join('');
     button.addEventListener('click', function () {
       if (gateOpen()) return;
-      openCall();
+      openChatCall();
     });
     document.body.appendChild(button);
     refreshPill();
