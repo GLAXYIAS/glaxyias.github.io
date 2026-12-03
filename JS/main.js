@@ -107,7 +107,7 @@ let _0xData = [
   { id: "bloxorz", title: "Bloxorz", url: "../Games/bloxorz/index.html", desc: "Play Bloxorz online in your browser.", popular: true , image: "../Games/_covers/bloxorz.svg" , tags: ["Puzzle"] },
   { id: "cell-machine", title: "Cell Machine", url: "../Games/cell-machine/index.html", desc: "Play Cell Machine online in your browser.", popular: true , image: "../Games/_covers/cell-machine.svg" , tags: ["Casual"] },
   { id: "circloo-2", title: "Circloo 2", url: "../Games/circloo-2/index.html", desc: "Play Circloo 2 online in your browser.", popular: true , image: "../Games/_covers/circloo-2.svg" , tags: ["Casual"] },
-  { id: "circloo", title: "Circloo", url: "https://whatchamacallitexe.github.io/pack-d/circloo/", desc: "Play Circloo online in your browser.", popular: true , image: "../Games/_covers/actual/circloo.jpg" , tags: ["Casual"] },
+  { id: "circloo", title: "Circloo", url: "../Games/circloo-2/index.html", desc: "Play Circloo online in your browser.", popular: true , image: "../Games/_covers/actual/circloo.jpg" , tags: ["Casual"] },
   { id: "color-match", title: "Color Match", url: "https://whatchamacallitexe.github.io/pack-a/color-match/", desc: "Play Color Match online in your browser.", popular: true , image: "../Games/_covers/actual/color-match.jpg" , tags: ["Puzzle"] },
   { id: "crossy-road", title: "Crossy Road", url: "../Games/crossy-road/index.html", desc: "Play Crossy Road online in your browser.", popular: true , image: "../Games/_covers/crossy-road.svg" , tags: ["Casual"] },
   { id: "cubes-2048-io", title: "Cubes 2048 Io", url: "https://whatchamacallitexe.github.io/pack-a/cubes-2048-io/", desc: "Play Cubes 2048 Io online in your browser.", popular: true , image: "../Games/_covers/actual/cubes-2048-io.jpg" , tags: ["Puzzle", "Party", "Multiplayer"] },
@@ -123,7 +123,7 @@ let _0xData = [
   { id: "flash-tetris", title: "Flash Tetris", url: "https://whatchamacallitexe.github.io/pack-c/flash-tetris/", desc: "Play Flash Tetris online in your browser.", popular: true , image: "../Games/_covers/actual/flash-tetris.jpg" , tags: ["Puzzle", "Retro"] },
   { id: "game-inside-a-game", title: "Game Inside A Game", url: "https://whatchamacallitexe.github.io/pack-e/game-inside-a-game/", desc: "Play Game Inside A Game online in your browser.", popular: true , image: "../Games/_covers/game-inside-a-game.svg" , tags: ["Adventure"] },
   { id: "george-and-the-printer", title: "George And The Printer", url: "../Games/george-and-the-printer/index.html", desc: "Play George And The Printer online in your browser.", popular: true , image: "../Games/_covers/george-and-the-printer.svg" , tags: ["Casual"] },
-  { id: "getting-over-it", title: "Getting Over It", url: "https://whatchamacallitexe.github.io/pack-s/gettingoverit/index.html", desc: "Play Getting Over It online in your browser.", popular: true , image: "../Games/_covers/getting-over-it.svg" , tags: ["Platformer", "Casual"] },
+  { id: "getting-over-it", title: "Getting Over It", url: "../Games/getting-over-it/index.html", desc: "Play Getting Over It online in your browser.", popular: true , image: "../Games/_covers/getting-over-it.svg" , tags: ["Platformer", "Casual"] },
   { id: "go-ball", title: "Go Ball", url: "https://whatchamacallitexe.github.io/pack-a/go-ball/index.html", desc: "Play Go Ball online in your browser.", popular: true , image: "../Games/_covers/go-ball.svg" , tags: ["Strategy"] },
   { id: "go-tet", title: "Go Tet", url: "https://whatchamacallitexe.github.io/pack-f/go-tet/", desc: "Play Go Tet online in your browser.", popular: true , image: "../Games/_covers/actual/go-tet.jpg" , tags: ["Strategy"] },
   { id: "google-feud", title: "Google Feud", url: "https://whatchamacallitexe.github.io/pack-d/google-feud/", desc: "Play Google Feud online in your browser.", popular: true , image: "../Games/_covers/actual/google-feud.jpg" , tags: ["Casual"] },
@@ -136,7 +136,7 @@ let _0xData = [
   { id: "push-your-luck", title: "Push Your Luck", url: "../Games/push-your-luck/index.html", desc: "Play Push Your Luck online in your browser.", popular: true , image: "../Games/_covers/push-your-luck.svg" , tags: ["Casual"] },
   { id: "riddle-school-2", title: "Riddle School 2", url: "../Games/riddle-school-2/index.html", desc: "Play Riddle School 2 online in your browser.", popular: true , image: "../Games/_covers/riddle-school-2.svg" , tags: ["Puzzle", "Simulation"] },
   { id: "riddle-school-3", title: "Riddle School 3", url: "../Games/riddle-school-3/index.html", desc: "Play Riddle School 3 online in your browser.", popular: true , image: "../Games/_covers/riddle-school-3.svg" , tags: ["Puzzle", "Simulation"] },
-  { id: "riddle-school-4", title: "Riddle School 4", url: "https://whatchamacallitexe.github.io/pack-h/riddle-school-4/", desc: "Play Riddle School 4 online in your browser.", popular: true , image: "../Games/_covers/actual/riddle-school-4.jpg" , tags: ["Puzzle", "Simulation"] },
+  { id: "riddle-school-4", title: "Riddle School 4", url: "../Games/riddle-school/index.html", desc: "Play Riddle School 4 online in your browser.", popular: true , image: "../Games/_covers/actual/riddle-school-4.jpg" , tags: ["Puzzle", "Simulation"] },
   { id: "riddle-school-5", title: "Riddle School 5", url: "../Games/riddle-school-5/index.html", desc: "Play Riddle School 5 online in your browser.", popular: true , image: "../Games/_covers/riddle-school-5.svg" , tags: ["Puzzle", "Simulation"] },
   { id: "riddle-school", title: "Riddle School", url: "../Games/riddle-school/index.html", desc: "Play Riddle School online in your browser.", popular: true , image: "../Games/_covers/riddle-school.svg" , tags: ["Puzzle", "Simulation"] },
   { id: "riddle-transfer-2", title: "Riddle Transfer 2", url: "../Games/riddle-transfer-2/index.html", desc: "Play Riddle Transfer 2 online in your browser.", popular: true , image: "../Games/_covers/riddle-transfer-2.svg" , tags: ["Puzzle"] },
@@ -433,7 +433,7 @@ let _0xData = [
   {
     id: "santa-run",
     title: "Santa Run",
-    url: "https://whatchamacallitexe.github.io/pack-k/santa-run/index.html",
+    url: "../Games/santa-run/index.html",
     desc: "Play Santa Run online in your browser.",
     popular: false
   , image: "../Games/_covers/santa-run.svg" , tags: ["Action", "Platformer"] },
@@ -586,14 +586,14 @@ let _0xData = [
   {
     id: "sega2gg",
     title: "Sega2Gg",
-    url: "https://whatchamacallitexe.github.io/pack-k/sega2gg/index.html",
+    url: "../Games/sega2gg/index.html",
     desc: "Play Sega2Gg online in your browser.",
     popular: false
   , image: "../Games/_covers/sega2gg.svg" , tags: ["Retro"] },
   {
     id: "segasonicthehedgehog",
     title: "Segasonicthehedgehog",
-    url: "https://whatchamacallitexe.github.io/pack-k/segasonicthehedgehog/index.html",
+    url: "../Games/segasonicthehedgehog/index.html",
     desc: "Play Segasonicthehedgehog online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/segasonicthehedgehog.jpg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
@@ -635,28 +635,28 @@ let _0xData = [
   {
     id: "seven-days",
     title: "Seven Days",
-    url: "https://whatchamacallitexe.github.io/pack-k/seven-days/index.html",
+    url: "../Games/seven-days/index.html",
     desc: "Play Seven Days online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/seven-days.jpg" , tags: ["Casual"] },
   {
     id: "sfk-last-stand",
     title: "Sfk Last Stand",
-    url: "https://whatchamacallitexe.github.io/pack-k/sfk-last-stand/index.html",
+    url: "../Games/strikeforce-kitty-last-stand/index.html",
     desc: "Play Sfk Last Stand online in your browser.",
     popular: false
   , image: "../Games/_covers/sfk-last-stand.svg" , tags: ["Survival"] },
   {
     id: "sfk-league",
     title: "Sfk League",
-    url: "https://whatchamacallitexe.github.io/pack-k/sfk-league/index.html",
+    url: "../Games/strikeforce-kitty-league/index.html",
     desc: "Play Sfk League online in your browser.",
     popular: false
   , image: "../Games/_covers/sfk-league.svg" , tags: ["Casual"] },
   {
     id: "sfk",
     title: "Sfk",
-    url: "https://whatchamacallitexe.github.io/pack-k/sfk/index.html",
+    url: "../Games/strikeforce-kitty/index.html",
     desc: "Play Sfk online in your browser.",
     popular: false
   , image: "../Games/_covers/sfk.svg" , tags: ["Casual"] },
@@ -690,7 +690,7 @@ let _0xData = [
   {
     id: "shantae-gb",
     title: "Shantae Gb",
-    url: "https://whatchamacallitexe.github.io/pack-k/shantae-gb/index.html",
+    url: "../Games/shantae/index.html",
     desc: "Play Shantae Gb online in your browser.",
     popular: false
   , image: "../Games/_covers/shantae-gb.svg" , tags: ["Action", "Platformer"] },
@@ -704,21 +704,21 @@ let _0xData = [
   {
     id: "shc1",
     title: "Shc1",
-    url: "https://whatchamacallitexe.github.io/pack-k/shc1/index.html",
+    url: "../Games/shc1/index.html",
     desc: "Play Shc1 online in your browser.",
     popular: false
   , image: "../Games/_covers/shc1.svg" , tags: ["Casual"] },
   {
     id: "shc2",
     title: "Shc2",
-    url: "https://whatchamacallitexe.github.io/pack-k/shc2/index.html",
+    url: "../Games/sift-heads-cartels-act-2/index.html",
     desc: "Play Shc2 online in your browser.",
     popular: false
   , image: "../Games/_covers/shc2.svg" , tags: ["Casual"] },
   {
     id: "shc3",
     title: "Shc3",
-    url: "https://whatchamacallitexe.github.io/pack-k/shc3/index.html",
+    url: "../Games/sift-heads-cartels-act-3/index.html",
     desc: "Play Shc3 online in your browser.",
     popular: false
   , image: "../Games/_covers/shc3.svg" , tags: ["Casual"] },
@@ -774,7 +774,7 @@ let _0xData = [
   {
     id: "shinobi3",
     title: "Shinobi3",
-    url: "https://whatchamacallitexe.github.io/pack-k/shinobi3/index.html",
+    url: "../Games/shinobi/index.html",
     desc: "Play Shinobi3 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/shinobi3.jpg" , tags: ["Casual"] },
@@ -871,14 +871,14 @@ let _0xData = [
   {
     id: "silo-showdown",
     title: "Silo Showdown",
-    url: "https://whatchamacallitexe.github.io/pack-k/silo-showdown/index.html",
+    url: "../Games/silhouette-showdown/index.html",
     desc: "Play Silo Showdown online in your browser.",
     popular: false
   , image: "../Games/_covers/silo-showdown.svg" , tags: ["Casual"] },
   {
     id: "silver",
     title: "Silver",
-    url: "https://whatchamacallitexe.github.io/pack-k/silver/index.html",
+    url: "../Games/silver/index.html",
     desc: "Play Silver online in your browser.",
     popular: false
   , image: "../Games/_covers/silver.svg" , tags: ["Casual"] },
@@ -927,7 +927,7 @@ let _0xData = [
   {
     id: "skong",
     title: "Skong",
-    url: "https://whatchamacallitexe.github.io/pack-k/skong/index.html",
+    url: "../Games/skong/index.html",
     desc: "Play Skong online in your browser.",
     popular: false
   , image: "../Games/_covers/skong.svg" , tags: ["Casual"] },
@@ -1031,7 +1031,7 @@ let _0xData = [
   {
     id: "sm64land",
     title: "Sm64Land",
-    url: "https://whatchamacallitexe.github.io/pack-k/sm64land/index.html",
+    url: "../Games/sm64land/index.html",
     desc: "Play Sm64Land online in your browser.",
     popular: false
   , image: "../Games/_covers/sm64land.svg" , tags: ["Casual"] },
@@ -1080,7 +1080,7 @@ let _0xData = [
   {
     id: "snail-bob-5",
     title: "Snail Bob 5",
-    url: "https://whatchamacallitexe.github.io/pack-k/snail-bob-5/index.html",
+    url: "../Games/snail-bob/index.html",
     desc: "Play Snail Bob 5 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/snail-bob-5.jpg" , tags: ["Casual"] },
@@ -1171,7 +1171,7 @@ let _0xData = [
   {
     id: "snowbrosgenesis",
     title: "Snowbrosgenesis",
-    url: "https://whatchamacallitexe.github.io/pack-k/snowbrosgenesis/index.html",
+    url: "../Games/snowbrosgenesis/index.html",
     desc: "Play Snowbrosgenesis online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/snowbrosgenesis.jpg" , tags: ["Party", "Multiplayer"] },
@@ -1269,7 +1269,7 @@ let _0xData = [
   {
     id: "sonicclassics",
     title: "Sonicclassics",
-    url: "https://whatchamacallitexe.github.io/pack-k/sonicclassics/index.html",
+    url: "../Games/sonicclassics/index.html",
     desc: "Play Sonicclassics online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sonicclassics.jpg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
@@ -1283,14 +1283,14 @@ let _0xData = [
   {
     id: "sonicinsm64",
     title: "Sonicinsm64",
-    url: "https://whatchamacallitexe.github.io/pack-k/sonicinsm64/index.html",
+    url: "../Games/sonicinsm64/index.html",
     desc: "Play Sonicinsm64 online in your browser.",
     popular: false
   , image: "../Games/_covers/sonicinsm64.svg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
   {
     id: "sonicinsmw",
     title: "Sonicinsmw",
-    url: "https://whatchamacallitexe.github.io/pack-k/sonicinsmw/index.html",
+    url: "../Games/sonicinsmw/index.html",
     desc: "Play Sonicinsmw online in your browser.",
     popular: false
   , image: "../Games/_covers/sonicinsmw.svg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
@@ -1310,7 +1310,7 @@ let _0xData = [
   {
     id: "sovereignoftheskys",
     title: "Sovereignoftheskys",
-    url: "https://whatchamacallitexe.github.io/pack-k/sovereignoftheskys/index.html",
+    url: "../Games/sovereignoftheskys/index.html",
     desc: "Play Sovereignoftheskys online in your browser.",
     popular: false
   , image: "../Games/_covers/sovereignoftheskys.svg" , tags: ["Casual"] },
@@ -1359,7 +1359,7 @@ let _0xData = [
   {
     id: "spelunky",
     title: "Spelunky",
-    url: "https://whatchamacallitexe.github.io/pack-k/spelunky/index.html",
+    url: "../Games/spelunky-classic-hd/index.html",
     desc: "Play Spelunky online in your browser.",
     popular: false
   , image: "../Games/_covers/spelunky.svg" , tags: ["Roguelike"] },
@@ -1400,7 +1400,7 @@ let _0xData = [
   {
     id: "sportsheads-icehockey",
     title: "Sportsheads Icehockey",
-    url: "https://whatchamacallitexe.github.io/pack-k/sportsheads-icehockey/index.html",
+    url: "../Games/sportsheads-icehockey/index.html",
     desc: "Play Sportsheads Icehockey online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sportsheads-icehockey.jpg" , tags: ["Sports"] },
@@ -1421,7 +1421,7 @@ let _0xData = [
   {
     id: "stack-ball",
     title: "Stack Ball",
-    url: "https://whatchamacallitexe.github.io/pack-k/stack-ball/index.html",
+    url: "../Games/stackball-io/index.html",
     desc: "Play Stack Ball online in your browser.",
     popular: false
   , image: "../Games/_covers/stack-ball.svg" , tags: ["Puzzle"] },
@@ -1587,28 +1587,28 @@ let _0xData = [
   {
     id: "streetfighter1arcade",
     title: "Streetfighter1Arcade",
-    url: "https://whatchamacallitexe.github.io/pack-k/streetfighter1arcade/index.html",
+    url: "../Games/streetfighter1arcade/index.html",
     desc: "Play Streetfighter1Arcade online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/streetfighter1arcade.jpg" , tags: ["Fighting", "Action", "Arcade"] },
   {
     id: "streetfighter2arcade",
     title: "Streetfighter2Arcade",
-    url: "https://whatchamacallitexe.github.io/pack-k/streetfighter2arcade/index.html",
+    url: "../Games/streetfighter2arcade/index.html",
     desc: "Play Streetfighter2Arcade online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/streetfighter2arcade.jpg" , tags: ["Fighting", "Action", "Arcade"] },
   {
     id: "streetfighter2cearcade",
     title: "Streetfighter2Cearcade",
-    url: "https://whatchamacallitexe.github.io/pack-k/streetfighter2cearcade/index.html",
+    url: "../Games/streetfighter2cearcade/index.html",
     desc: "Play Streetfighter2Cearcade online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/streetfighter2cearcade.jpg" , tags: ["Fighting", "Action", "Arcade"] },
   {
     id: "streetfighter2hfarcade",
     title: "Streetfighter2Hfarcade",
-    url: "https://whatchamacallitexe.github.io/pack-k/streetfighter2hfarcade/index.html",
+    url: "../Games/streetfighter2hfarcade/index.html",
     desc: "Play Streetfighter2Hfarcade online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/streetfighter2hfarcade.jpg" , tags: ["Fighting", "Action", "Arcade"] },
@@ -2209,7 +2209,7 @@ let _0xData = [
   {
     id: "sonny",
     title: "Sonny",
-    url: "https://whatchamacallitexe.github.io/pack-k/sonny/index.html",
+    url: "../Games/sonny-2/index.html",
     desc: "Play Sonny online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sonny.jpg" , tags: ["Casual"] },
@@ -2249,7 +2249,7 @@ let _0xData = [
   {
     id: "sports-heads-ice-hockey",
     title: "Sports Heads Ice Hockey",
-    url: "https://whatchamacallitexe.github.io/pack-k/sports-heads-ice-hockey/index.html",
+    url: "../Games/sports-heads-ice-hockey/index.html",
     desc: "Play Sports Heads Ice Hockey online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sports-heads-ice-hockey.jpg" , tags: ["Sports"] },
@@ -2408,7 +2408,7 @@ let _0xData = [
   {
     id: "street-fighter-2",
     title: "Street Fighter 2",
-    url: "https://whatchamacallitexe.github.io/pack-k/street-fighter-2/index.html",
+    url: "../Games/street-fighter-2/index.html",
     desc: "Play Street Fighter 2 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/street-fighter-2.jpg" , tags: ["Fighting", "Action", "Arcade", "Retro"] },
@@ -2511,7 +2511,7 @@ let _0xData = [
   {
     id: "sugar-sugar-2",
     title: "Sugar Sugar 2",
-    url: "https://whatchamacallitexe.github.io/pack-k/sugar-sugar-2/index.html",
+    url: "../Games/sugar-sugar/index.html",
     desc: "Play Sugar Sugar 2 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/sugar-sugar-2.jpg" , tags: ["Casual"] },
@@ -2532,7 +2532,7 @@ let _0xData = [
   {
     id: "super-drome-bugs",
     title: "Super Drome Bugs",
-    url: "https://whatchamacallitexe.github.io/pack-k/super-drome-bugs/index.html",
+    url: "../Games/super-drome-bugs/index.html",
     desc: "Play Super Drome Bugs online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/super-drome-bugs.jpg" , tags: ["Casual"] },
@@ -2640,7 +2640,7 @@ let _0xData = [
   {
     id: "supreme-duelist-2019",
     title: "Supreme Duelist 2019",
-    url: "https://whatchamacallitexe.github.io/pack-k/supreme-duelist-2019/index.html",
+    url: "../Games/supreme-duelist-2019/index.html",
     desc: "Play Supreme Duelist 2019 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/supreme-duelist-2019.jpg" , tags: ["Fighting", "Action", "Party", "Multiplayer"] },
@@ -2696,7 +2696,7 @@ let _0xData = [
   {
     id: "adofai",
     title: "Adofai",
-    url: "https://whatchamacallitexe.github.io/pack-k/adofai/index.html",
+    url: "../Games/a-dance-of-fire-and-ice/index.html",
     desc: "Play Adofai online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/adofai.jpg" , tags: ["Rhythm", "Puzzle"] },
@@ -2978,7 +2978,7 @@ let _0xData = [
   {
     id: "aceattorernefgsdg",
     title: "Aceattorernefgsdg",
-    url: "https://whatchamacallitexe.github.io/pack-m/aceattorernefgsdg/index.html",
+    url: "../Games/aceattorernefgsdg/index.html",
     desc: "Play Aceattorernefgsdg online in your browser.",
     popular: false
   , image: "../Games/_covers/aceattorernefgsdg.svg" , tags: ["Casual"] },
@@ -3013,14 +3013,14 @@ let _0xData = [
   {
     id: "achievmentunlocked2",
     title: "Achievmentunlocked2",
-    url: "https://whatchamacallitexe.github.io/pack-m/achievmentunlocked2/index.html",
+    url: "../Games/achievement-unlocked-2/index.html",
     desc: "Play Achievmentunlocked2 online in your browser.",
     popular: false
   , image: "../Games/_covers/achievmentunlocked2.svg" , tags: ["Casual"] },
   {
     id: "achievmentunlocked3",
     title: "Achievmentunlocked3",
-    url: "https://whatchamacallitexe.github.io/pack-m/achievmentunlocked3/index.html",
+    url: "../Games/achievement-unlocked-3/index.html",
     desc: "Play Achievmentunlocked3 online in your browser.",
     popular: false
   , image: "../Games/_covers/achievmentunlocked3.svg" , tags: ["Casual"] },
@@ -3055,7 +3055,7 @@ let _0xData = [
   {
     id: "achillies2",
     title: "Achillies2",
-    url: "https://whatchamacallitexe.github.io/pack-m/achillies2/index.html",
+    url: "../Games/achilles-2/index.html",
     desc: "Play Achillies2 online in your browser.",
     popular: false
   , image: "../Games/_covers/achillies2.svg" , tags: ["Casual"] },
@@ -3187,7 +3187,7 @@ let _0xData = [
   {
     id: "alienhominidgba",
     title: "Alienhominidgba",
-    url: "https://whatchamacallitexe.github.io/pack-m/alienhominidgba/index.html",
+    url: "../Games/alienhominidgba/index.html",
     desc: "Play Alienhominidgba online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/alienhominidgba.jpg" , tags: ["Casual"] },
@@ -3425,7 +3425,7 @@ let _0xData = [
   {
     id: "arceuslegend",
     title: "Arceuslegend",
-    url: "https://whatchamacallitexe.github.io/pack-m/arceuslegend/index.html",
+    url: "../Games/arceuslegend/index.html",
     desc: "Play Arceuslegend online in your browser.",
     popular: false
   , image: "../Games/_covers/arceuslegend.svg" , tags: ["Casual"] },
@@ -3507,7 +3507,7 @@ let _0xData = [
   {
     id: "asteroidsalt",
     title: "Asteroidsalt",
-    url: "https://whatchamacallitexe.github.io/pack-m/asteroidsalt/index.html",
+    url: "../Games/asteroids/index.html",
     desc: "Play Asteroidsalt online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/asteroidsalt.jpg" , tags: ["Arcade", "Retro"] },
@@ -3574,7 +3574,7 @@ let _0xData = [
   {
     id: "koopas-revenge",
     title: "Koopas Revenge",
-    url: "https://whatchamacallitexe.github.io/pack-m/koopas-revenge/index.html",
+    url: "../Games/akoopas-revenge/index.html",
     desc: "Play Koopas Revenge online in your browser.",
     popular: false
   , image: "../Games/_covers/koopas-revenge.svg" , tags: ["Casual"] },
@@ -3595,7 +3595,7 @@ let _0xData = [
   {
     id: "babykaizo",
     title: "Babykaizo",
-    url: "https://whatchamacallitexe.github.io/pack-n/babykaizo/index.html",
+    url: "../Games/baby-kaizo-world/index.html",
     desc: "Play Babykaizo online in your browser.",
     popular: false
   , image: "../Games/_covers/babykaizo.svg" , tags: ["Simulation"] },
@@ -3719,7 +3719,7 @@ let _0xData = [
   {
     id: "balls-and-bricks-good",
     title: "Balls And Bricks Good",
-    url: "https://whatchamacallitexe.github.io/pack-n/balls-and-bricks-good/index.html",
+    url: "../Games/balls-and-bricks-good/index.html",
     desc: "Play Balls And Bricks Good online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/balls-and-bricks-good.jpg" , tags: ["Casual"] },
@@ -4171,7 +4171,7 @@ let _0xData = [
   {
     id: "bmx2",
     title: "Bmx2",
-    url: "https://whatchamacallitexe.github.io/pack-n/bmx2/index.html",
+    url: "../Games/bmx2/index.html",
     desc: "Play Bmx2 online in your browser.",
     popular: false
   , image: "../Games/_covers/bmx2.svg" , tags: ["Racing"] },
@@ -4567,7 +4567,7 @@ let _0xData = [
   {
     id: "baby-kaizo",
     title: "Baby Kaizo",
-    url: "https://whatchamacallitexe.github.io/pack-k/baby-kaizo/index.html",
+    url: "../Games/baby-kaizo-world/index.html",
     desc: "Play Baby Kaizo online in your browser.",
     popular: false
   , image: "../Games/_covers/baby-kaizo.svg" , tags: ["Simulation"] },
@@ -4791,7 +4791,7 @@ let _0xData = [
   {
     id: "chickencs",
     title: "Chickencs",
-    url: "https://whatchamacallitexe.github.io/pack-n/chickencs/index.html",
+    url: "../Games/chickencs/index.html",
     desc: "Play Chickencs online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/chickencs.jpg" , tags: ["Casual"] },
@@ -5111,14 +5111,14 @@ let _0xData = [
   {
     id: "crystal-castles",
     title: "Crystal Castles",
-    url: "https://whatchamacallitexe.github.io/pack-n/crystal-castles/index.html",
+    url: "../Games/crystal-castles/index.html",
     desc: "Play Crystal Castles online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/crystal-castles.jpg" , tags: ["Strategy"] },
   {
     id: "cs-1-6",
     title: "Cs 1 6",
-    url: "https://whatchamacallitexe.github.io/pack-n/cs-1-6/index.html",
+    url: "../Games/cs-1-6/index.html",
     desc: "Play Cs 1 6 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/cs-1-6.jpg" , tags: ["Casual"] },
@@ -5159,7 +5159,7 @@ let _0xData = [
   {
     id: "cod4",
     title: "Cod4",
-    url: "https://whatchamacallitexe.github.io/pack-o/cod4/index.html",
+    url: "../Games/cod4/index.html",
     desc: "Play Cod4 online in your browser.",
     popular: false
   , image: "../Games/_covers/cod4.svg" , tags: ["Casual"] },
@@ -5224,7 +5224,7 @@ let _0xData = [
   {
     id: "dbzsuperwarriorssonic",
     title: "Dbzsuperwarriorssonic",
-    url: "https://whatchamacallitexe.github.io/pack-p/dbzsuperwarriorssonic/index.html",
+    url: "../Games/dbzsuperwarriorssonic/index.html",
     desc: "Play Dbzsuperwarriorssonic online in your browser.",
     popular: false
   , image: "../Games/_covers/dbzsuperwarriorssonic.svg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
@@ -5286,7 +5286,7 @@ let _0xData = [
   {
     id: "deepsleep",
     title: "Deepsleep",
-    url: "https://whatchamacallitexe.github.io/pack-p/deepsleep/index.html",
+    url: "../Games/deepersleep/index.html",
     desc: "Play Deepsleep online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/deepsleep.jpg" , tags: ["Casual"] },
@@ -5391,7 +5391,7 @@ let _0xData = [
   {
     id: "dinodudes",
     title: "Dinodudes",
-    url: "https://whatchamacallitexe.github.io/pack-p/dinodudes/index.html",
+    url: "../Games/dinodudes/index.html",
     desc: "Play Dinodudes online in your browser.",
     popular: false
   , image: "../Games/_covers/dinodudes.svg" , tags: ["Casual"] },
@@ -5814,7 +5814,7 @@ let _0xData = [
   {
     id: "gdlite",
     title: "Gdlite",
-    url: "https://whatchamacallitexe.github.io/pack-s/gdlite/index.html",
+    url: "../Games/geometry-dash-lite/index.html",
     desc: "Play Gdlite online in your browser.",
     popular: false
   , image: "../Games/_covers/gdlite.svg" , tags: ["Casual"] },
@@ -5854,7 +5854,7 @@ let _0xData = [
   {
     id: "gettingoverit",
     title: "Gettingoverit",
-    url: "https://whatchamacallitexe.github.io/pack-s/gettingoverit/index.html",
+    url: "../Games/gettingoverit/index.html",
     desc: "Play Gettingoverit online in your browser.",
     popular: false
   , image: "../Games/_covers/gettingoverit.svg" , tags: ["Platformer", "Casual"] },
@@ -6123,14 +6123,14 @@ let _0xData = [
   {
     id: "ghost-trick",
     title: "Ghost Trick",
-    url: "https://whatchamacallitexe.github.io/pack-t/ghost-trick/index.html",
+    url: "../Games/ghost-trick/index.html",
     desc: "Play Ghost Trick online in your browser.",
     popular: false
   , image: "../Games/_covers/ghost-trick.svg" , tags: ["Casual"] },
   {
     id: "gimmie-the-airpod",
     title: "Gimmie The Airpod",
-    url: "https://whatchamacallitexe.github.io/pack-t/gimmie-the-airpod/index.html",
+    url: "../Games/gimme-the-airpod/index.html",
     desc: "Play Gimmie The Airpod online in your browser.",
     popular: false
   , image: "../Games/_covers/gimmie-the-airpod.svg" , tags: ["Casual"] },
@@ -6387,7 +6387,7 @@ let _0xData = [
   {
     id: "hollow-knight",
     title: "Hollow Knight",
-    url: "https://whatchamacallitexe.github.io/pack-u/hollow-knight/index.html",
+    url: "../Games/hollow-knight/index.html",
     desc: "Play Hollow Knight online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/hollow-knight.jpg" , tags: ["Platformer", "Adventure", "Action"] },
@@ -6413,14 +6413,14 @@ let _0xData = [
   {
     id: "battlesim",
     title: "Battlesim",
-    url: "https://whatchamacallitexe.github.io/pack-v/battlesim/index.html",
+    url: "../Games/battle-simulator/index.html",
     desc: "Play Battlesim online in your browser.",
     popular: false
   , image: "../Games/_covers/battlesim.svg" , tags: ["Shooter", "Action", "Strategy"] },
   {
     id: "beachboxingsim",
     title: "Beachboxingsim",
-    url: "https://whatchamacallitexe.github.io/pack-v/beachboxingsim/index.html",
+    url: "../Games/beach-boxing-simulator/index.html",
     desc: "Play Beachboxingsim online in your browser.",
     popular: false
   , image: "../Games/_covers/beachboxingsim.svg" , tags: ["Fighting", "Action", "Sports"] },
@@ -6434,7 +6434,7 @@ let _0xData = [
   {
     id: "bigshotboxing2",
     title: "Bigshotboxing2",
-    url: "https://whatchamacallitexe.github.io/pack-v/bigshotboxing2/index.html",
+    url: "../Games/big-shot-boxing/index.html",
     desc: "Play Bigshotboxing2 online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/bigshotboxing2.jpg" , tags: ["Fighting", "Action", "Sports"] },
@@ -6462,7 +6462,7 @@ let _0xData = [
   {
     id: "btts2",
     title: "Btts2",
-    url: "https://whatchamacallitexe.github.io/pack-v/btts2/index.html",
+    url: "../Games/btts2/index.html",
     desc: "Play Btts2 online in your browser.",
     popular: false
   , image: "../Games/_covers/btts2.svg" , tags: ["Casual"] },
@@ -6476,7 +6476,7 @@ let _0xData = [
   {
     id: "impossible-quiz",
     title: "Impossible Quiz",
-    url: "https://whatchamacallitexe.github.io/pack-v/impossible-quiz/index.html",
+    url: "../Games/the-impossible-quiz/index.html",
     desc: "Play Impossible Quiz online in your browser.",
     popular: false
   , image: "../Games/_covers/impossible-quiz.svg" , tags: ["Puzzle", "Party"] },
@@ -7101,7 +7101,7 @@ let _0xData = [
   {
     id: "balatro-gba",
     title: "Balatro Gba",
-    url: "https://whatchamacallitexe.github.io/pack-ab/balatro-gba/index.html",
+    url: "../Games/balatro/index.html",
     desc: "Play Balatro Gba online in your browser.",
     popular: false
   , image: "../Games/_covers/balatro-gba.svg" , tags: ["Roguelike", "Retro", "Cards"] },
@@ -7282,7 +7282,7 @@ let _0xData = [
   {
     id: "baldisbasicsremaster",
     title: "Baldisbasicsremaster",
-    url: "https://whatchamacallitexe.github.io/pack-af/baldisbasicsremaster/index.html",
+    url: "../Games/baldis-basics-remastered/index.html",
     desc: "Play Baldisbasicsremaster online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/baldisbasicsremaster.jpg" , tags: ["Fan Game"] },
@@ -7296,7 +7296,7 @@ let _0xData = [
   {
     id: "ballsandbricksgood",
     title: "Ballsandbricksgood",
-    url: "https://whatchamacallitexe.github.io/pack-af/ballsandbricksgood/index.html",
+    url: "../Games/ballsandbricksgood/index.html",
     desc: "Play Ballsandbricksgood online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/ballsandbricksgood.jpg" , tags: ["Casual"] },
@@ -7420,14 +7420,14 @@ let _0xData = [
   {
     id: "impossible-quiz-2",
     title: "Impossible Quiz 2",
-    url: "https://whatchamacallitexe.github.io/pack-x/impossible-quiz-2/index.html",
+    url: "../Games/impossible-quiz-2/index.html",
     desc: "Play Impossible Quiz 2 online in your browser.",
     popular: false
   , image: "../Games/_covers/impossible-quiz-2.svg" , tags: ["Puzzle", "Party"] },
   {
     id: "inclement-emerald",
     title: "Inclement Emerald",
-    url: "https://whatchamacallitexe.github.io/pack-x/inclement-emerald/index.html",
+    url: "../Games/inclement-emerald/index.html",
     desc: "Play Inclement Emerald online in your browser.",
     popular: false
   , image: "../Games/_covers/inclement-emerald.svg" , tags: ["Casual"] },
@@ -7682,7 +7682,7 @@ let _0xData = [
   {
     id: "lego-batman",
     title: "Lego Batman",
-    url: "https://whatchamacallitexe.github.io/pack-z/lego-batman/index.html",
+    url: "../Games/lego-batman/index.html",
     desc: "Play Lego Batman online in your browser.",
     popular: false
   , image: "../Games/_covers/lego-batman.svg" , tags: ["Fan Game", "Action"] },
@@ -7741,7 +7741,7 @@ let _0xData = [
   {
     id: "link-to-the-past",
     title: "Link To The Past",
-    url: "https://whatchamacallitexe.github.io/pack-z/link-to-the-past/index.html",
+    url: "../Games/link-to-the-past/index.html",
     desc: "Play Link To The Past online in your browser.",
     popular: false
   , image: "../Games/_covers/link-to-the-past.svg" , tags: ["Casual"] },
@@ -7768,7 +7768,7 @@ let _0xData = [
   {
     id: "loz1",
     title: "Loz1",
-    url: "https://whatchamacallitexe.github.io/pack-z/loz1/index.html",
+    url: "../Games/loz1/index.html",
     desc: "Play Loz1 online in your browser.",
     popular: false
   , image: "../Games/_covers/loz1.svg" , tags: ["Casual"] },
@@ -7782,14 +7782,14 @@ let _0xData = [
   {
     id: "lozminishcap",
     title: "Lozminishcap",
-    url: "https://whatchamacallitexe.github.io/pack-z/lozminishcap/index.html",
+    url: "../Games/lozminishcap/index.html",
     desc: "Play Lozminishcap online in your browser.",
     popular: false
   , image: "../Games/_covers/lozminishcap.svg" , tags: ["Casual"] },
   {
     id: "lozoracleofseasons",
     title: "Lozoracleofseasons",
-    url: "https://whatchamacallitexe.github.io/pack-z/lozoracleofseasons/index.html",
+    url: "../Games/lozoracleofseasons/index.html",
     desc: "Play Lozoracleofseasons online in your browser.",
     popular: false
   , image: "../Games/_covers/lozoracleofseasons.svg" , tags: ["Casual"] },
@@ -7810,14 +7810,14 @@ let _0xData = [
   {
     id: "ben10protector",
     title: "Ben10Protector",
-    url: "https://whatchamacallitexe.github.io/pack-ag/ben10protector/index.html",
+    url: "../Games/ben-10-protector-of-earth/index.html",
     desc: "Play Ben10Protector online in your browser.",
     popular: false
   , image: "../Games/_covers/ben10protector.svg" , tags: ["Casual"] },
   {
     id: "ben10racing",
     title: "Ben10Racing",
-    url: "https://whatchamacallitexe.github.io/pack-ag/ben10racing/index.html",
+    url: "../Games/ben-10-galactic-racing/index.html",
     desc: "Play Ben10Racing online in your browser.",
     popular: false
   , image: "../Games/_covers/ben10racing.svg" , tags: ["Racing"] },
@@ -7852,7 +7852,7 @@ let _0xData = [
   {
     id: "bindingofisaccsheeptime",
     title: "Bindingofisaccsheeptime",
-    url: "https://whatchamacallitexe.github.io/pack-ag/bindingofisaccsheeptime/index.html",
+    url: "../Games/binding-of-isaac-wrath-of-the-lamb/index.html",
     desc: "Play Bindingofisaccsheeptime online in your browser.",
     popular: false
   , image: "../Games/_covers/bindingofisaccsheeptime.svg" , tags: ["Casual"] },
@@ -7914,7 +7914,7 @@ let _0xData = [
   {
     id: "celeste",
     title: "Celeste",
-    url: "https://whatchamacallitexe.github.io/pack-ag/celeste/index.html",
+    url: "../Games/celeste/index.html",
     desc: "Play Celeste online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/celeste.jpg" , tags: ["Platformer", "Adventure"] },
@@ -7990,7 +7990,7 @@ let _0xData = [
   {
     id: "trucksim",
     title: "Trucksim",
-    url: "https://whatchamacallitexe.github.io/pack-ag/trucksim/index.html",
+    url: "../Games/indian-truck-simulator/index.html",
     desc: "Play Trucksim online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/trucksim.jpg" , tags: ["Racing", "Simulation"] },
@@ -8134,7 +8134,7 @@ let _0xData = [
   {
     id: "etrianoddyssey",
     title: "Etrianoddyssey",
-    url: "https://whatchamacallitexe.github.io/pack-ai/etrianoddyssey/index.html",
+    url: "../Games/etrianoddyssey/index.html",
     desc: "Play Etrianoddyssey online in your browser.",
     popular: false
   , image: "../Games/_covers/etrianoddyssey.svg" , tags: ["Casual"] },
@@ -8148,14 +8148,14 @@ let _0xData = [
   {
     id: "learntodie",
     title: "Learntodie",
-    url: "https://whatchamacallitexe.github.io/pack-ai/learntodie/index.html",
+    url: "../Games/earn-to-die/index.html",
     desc: "Play Learntodie online in your browser.",
     popular: false
   , image: "../Games/_covers/learntodie.svg" , tags: ["Casual"] },
   {
     id: "learntodie2",
     title: "Learntodie2",
-    url: "https://whatchamacallitexe.github.io/pack-ai/learntodie2/index.html",
+    url: "../Games/earn-to-die-2/index.html",
     desc: "Play Learntodie2 online in your browser.",
     popular: false
   , image: "../Games/_covers/learntodie2.svg" , tags: ["Casual"] },
@@ -8412,7 +8412,7 @@ let _0xData = [
   {
     id: "sonic-score-rush",
     title: "Sonic Score Rush",
-    url: "https://whatchamacallitexe.github.io/pack-ak/sonic-score-rush/index.html",
+    url: "../Games/sonic2scorerush/index.html",
     desc: "Play Sonic Score Rush online in your browser.",
     popular: false
   , image: "../Games/_covers/sonic-score-rush.svg" , tags: ["Fan Game", "Action", "Platformer", "Retro"] },
@@ -8591,7 +8591,7 @@ let _0xData = [
   {
     id: "waluigitacostand",
     title: "Waluigitacostand",
-    url: "https://whatchamacallitexe.github.io/pack-ap/waluigitacostand/index.html",
+    url: "../Games/waluigitacostand/index.html",
     desc: "Play Waluigitacostand online in your browser.",
     popular: false
   , image: "../Games/_covers/waluigitacostand.svg" , tags: ["Cooking"] },
@@ -8716,7 +8716,7 @@ let _0xData = [
   {
     id: "zombopaclypse2",
     title: "Zombopaclypse2",
-    url: "https://whatchamacallitexe.github.io/pack-aq/zombopaclypse2/index.html",
+    url: "../Games/zombopaclypse2/index.html",
     desc: "Play Zombopaclypse2 online in your browser.",
     popular: false
   , image: "../Games/_covers/zombopaclypse2.svg" , tags: ["Casual"] },
@@ -9217,7 +9217,7 @@ let _0xData = [
   {
     id: "mario",
     title: "Mario",
-    url: "https://whatchamacallitexe.github.io/pack-e/mario/index.html",
+    url: "../Games/super-mario-bros-3/index.html",
     desc: "Play Mario online in your browser.",
     popular: false
   },
