@@ -304,6 +304,58 @@
       });
     }
 
+    /* Reads the body of a response and fails only when it stops making
+       progress, so a slow school connection can take as long as it needs. */
+    function readBody(response, stallMilliseconds) {
+      if (!response.body || typeof response.body.getReader !== 'function') {
+        return Promise.race([
+          response.blob(),
+          new Promise(function (resolve, reject) {
+            setTimeout(function () {
+              var error = new Error('stalled');
+              error.name = 'StallError';
+              reject(error);
+            }, 180000);
+          })
+        ]);
+      }
+      return new Promise(function (resolve, reject) {
+        var reader = response.body.getReader();
+        var chunks = [];
+        var total = 0;
+        var timer = null;
+
+        function arm() {
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            try { reader.cancel(); } catch (e) { /* already gone */ }
+            var error = new Error('stalled');
+            error.name = 'StallError';
+            reject(error);
+          }, stallMilliseconds);
+        }
+
+        function pump() {
+          arm();
+          reader.read().then(function (result) {
+            if (result.done) {
+              clearTimeout(timer);
+              resolve(new Blob(chunks, { type: 'application/octet-stream' }));
+              return;
+            }
+            chunks.push(result.value);
+            total += result.value.length;
+            pump();
+          }, function (error) {
+            clearTimeout(timer);
+            reject(error);
+          });
+        }
+
+        pump();
+      });
+    }
+
     async function fetchPart(number) {
       var lastProblem = '';
       for (var round = 0; round < 2; round++) {
@@ -326,8 +378,8 @@
               lastProblem = 'The download server returned error ' + response.status + '.';
               continue;
             }
-            var blob = await response.blob();
-            timed.clear();
+            timed.clear(); /* headers are in; the body has its own stall guard */
+            var blob = await readBody(response, 60000);
             /* A busy CDN sometimes sends a small text page with a 200.
                A real disc part is many megabytes, never this small. */
             if (blob.size < 1024) {
@@ -343,9 +395,9 @@
             }
             return blob;
           } catch (e) {
-            lastProblem = (e && e.name === 'AbortError')
-              ? 'The download server stopped answering.'
-              : 'The browser could not reach the download server.';
+            if (e && e.name === 'AbortError') lastProblem = 'The download server stopped answering.';
+            else if (e && e.name === 'StallError') lastProblem = 'The download stopped halfway.';
+            else lastProblem = 'The browser could not reach the download server.';
           } finally {
             if (timed) timed.clear();
           }
@@ -425,16 +477,29 @@
     }
 
     /* ---- emulator ----------------------------------------------------- */
+    async function probeBios(url) {
+      var timed = null;
+      try {
+        timed = await fetchWithTimeout(url, { cache: 'no-store' }, 8000);
+        var response = timed.response;
+        if (!response.ok) return false;
+        try { if (response.body && response.body.cancel) response.body.cancel(); } catch (e) { /* done with it */ }
+        return true;
+      } catch (e) {
+        return false;
+      } finally {
+        if (timed) timed.clear();
+      }
+    }
+
     async function pickBios() {
       for (var i = 0; i < BIOS_URLS.length; i++) {
-        var timed = null;
-        try {
-          timed = await fetchWithTimeout(BIOS_URLS[i], { method: 'HEAD', cache: 'no-store' }, 8000);
-          if (timed.response.ok) return BIOS_URLS[i];
-        } catch (e) { /* try the next mirror */ }
-        finally { if (timed) timed.clear(); }
+        if (await probeBios(BIOS_URLS[i])) return BIOS_URLS[i];
       }
-      return null;
+      /* The probe can fail while the emulator's own request still works, so
+         let it try the first mirror. failedToStart below reports a real
+         failure with a Try again button instead of a silent black screen. */
+      return BIOS_URLS[0];
     }
 
     function loadScript(src) {
@@ -478,13 +543,6 @@
       setProgress(97);
 
       var bios = await pickBios();
-      if (!bios) {
-        showError(
-          'The PlayStation BIOS file could not be downloaded. The game cannot start without it. ' +
-          'Check your internet connection, then tap Try again.'
-        );
-        return;
-      }
 
       window.EJS_player = '#game';
       window.EJS_core = 'psx';
@@ -530,6 +588,13 @@
         if (loaderEl.classList.contains('hide')) { clearInterval(timer); return; }
         var emulator = window.EJS_emulator;
         var canvas = document.querySelector('#game canvas');
+        /* The emulator flags a bad BIOS, core or disc instead of drawing.
+           Show the retry panel rather than leaving a black screen. */
+        if (emulator && emulator.failedToStart) {
+          clearInterval(timer);
+          showError('The game could not start. Tap Try again — the disc is already downloaded.');
+          return;
+        }
         /* The emulator sets started when the core is really running. The
            canvas fallback only covers a future version that renames it. */
         if ((emulator && emulator.started) || (canvas && tries > 10)) {
