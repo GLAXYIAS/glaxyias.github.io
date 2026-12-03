@@ -41,6 +41,30 @@
           '<a href="">refresh this page</a>.';
       }
     }, 10000);
+
+    /* A way back without hunting for the browser button. It returns to the page
+       the reader came from, or to the chat when this page was opened directly. */
+    function addBack() {
+      var bar = document.querySelector('.nxv-top-right');
+      if (!bar || bar.querySelector('.nxv-back')) return;
+      var link = document.createElement('a');
+      link.className = 'nxv-top-btn nxv-back';
+      link.href = '/chat/chat.html';
+      link.title = 'Back';
+      link.setAttribute('aria-label', 'Back');
+      link.innerHTML = '<svg class="nxv-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"></path></svg>';
+      link.addEventListener('click', function (event) {
+        var fromSite = false;
+        try { fromSite = !!document.referrer && document.referrer.indexOf(location.origin) === 0; } catch (e) { /* ignore */ }
+        if (fromSite && window.history.length > 1) {
+          event.preventDefault();
+          window.history.back();
+        }
+      });
+      bar.insertBefore(link, bar.firstChild);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBack);
+    else addBack();
   })();
   </script>
   <script src="../customcrosshair/loader.js"></script>
