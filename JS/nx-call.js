@@ -59,7 +59,11 @@
   }
 
   function gateOpen() {
-    return document.documentElement.classList.contains('nx-tos-locked') || !!document.getElementById('nx-tos-gate');
+    if (document.documentElement.classList.contains('nx-tos-locked')) return true;
+    var gate = document.getElementById('nx-tos-gate');
+    if (!gate) return false;
+    /* A hidden leftover of the terms screen must not block this button. */
+    return !!(gate.getClientRects().length && gate.offsetWidth);
   }
 
   function readLive() {
@@ -170,6 +174,13 @@
     if (button) {
       // Never sit on top of the site's terms screen or its I agree button.
       button.style.display = gateOpen() ? 'none' : '';
+      // The small DEBUG button lives in the same corner; sit above it so both
+      // can be clicked, whatever the screen size.
+      var debugButton = document.getElementById('nx-trigger');
+      var lift = debugButton && debugButton.getClientRects().length
+        ? Math.round(debugButton.getBoundingClientRect().height + 14)
+        : 0;
+      button.style.bottom = (18 + lift) + 'px';
       var live = readLive();
       button.classList.toggle('live', !!live);
       var label = button.querySelector('.nx-call-label');
