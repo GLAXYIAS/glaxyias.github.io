@@ -4,7 +4,7 @@
 
 
 
-<html lang="en"><head><base href="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/"><script type="text/javascript" async="" src="https://www.googletagmanager.com/gtag/js?id=G-F32JC4N3VY&amp;cx=c&amp;_slc=1"></script><script src="https://s0.2mdn.net/instream/video/client.js" async="" type="text/javascript"></script><script async="" src="https://www.google-analytics.com/analytics.js"></script><script src="https://onesignal.com/api/v1/sync/9e216ce8-de65-411a-8cbd-50930a7bd60c/web?callback=__jp0"></script><script type="text/javascript" id="analytics" async="" src=""></script><script type="text/javascript" async="" src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script><script id="gamemonetize-sdk" src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js"></script><script async="" type="text/javascript" src="https://api.adinplay.com/libs/aiptag/assets/adsbygoogle.js"></script><script async="" type="text/javascript" src="https://btloader.com/tag?o=5130683165442048&amp;upapi=true"></script><script async="" type="text/javascript" src="https://securepubads.g.doubleclick.net/tag/js/gpt.js?network-code=421469808"></script><script type="text/javascript" async="" src="https://www.googletagmanager.com/gtag/js?id=G-GYMF5NKSDN&amp;l=dataLayer&amp;cx=c&amp;gtm=457e52d0za200"></script><script type="text/javascript" async="" src="https://www.google-analytics.com/analytics.js"></script><script src="//www.google.com/jsapi"></script><script>window.parent.maeExportApis_();</script>
+<html lang="en"><head><script src="/JS/adblock.js"></script><base href="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/"><script src="https://onesignal.com/api/v1/sync/9e216ce8-de65-411a-8cbd-50930a7bd60c/web?callback=__jp0"></script><script type="text/javascript" id="analytics" async="" src=""></script><script id="gamemonetize-sdk" src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js"></script><script src="//www.google.com/jsapi"></script><script>window.parent.maeExportApis_();</script>
 
   
     <meta charset="utf-8">
@@ -71,7 +71,7 @@ var $jscomp=$jscomp||{};$jscomp.scope={},$jscomp.arrayIteratorImpl=function(i){v
         animation: spin1 2s infinite linear;
       }
     </style>
-    <script async="" src="https://www.googletagmanager.com/gtag/js?id=UA-125304026-2"></script>
+    
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
@@ -87,72 +87,9 @@ var $jscomp=$jscomp||{};$jscomp.scope={},$jscomp.arrayIteratorImpl=function(i){v
         console.log("An interstitial ad is available");
       });
     </script>
-    <script src="//api.adinplay.com/libs/aiptag/pub/DGZ/basketbros.io/tag.min.js"></script><script src="https://cadmus.script.ac/d1r100yi8pmbig/script.js" async=""></script><script async="" type="text/javascript" charset="UTF-8" src="https://imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
+    
 
-    <script>
-      var aiptag = aiptag || {};
-      aiptag.cmd = aiptag.cmd || [];
-      aiptag.cmd.display = aiptag.cmd.display || [];
-      aiptag.cmd.player = aiptag.cmd.player || [];
-      
-      aiptag.consented = false; 
-
-      aiptag.cmd.player.push(function () {
-        adplayer = new aipPlayer({
-          AIP_ADBREAK_COMPLETE: function () {
-            console.log("Adbreak Completed");
-            Main.DoneInterstitialAd(false);
-          },
-          AD_WIDTH: 960,
-          AD_HEIGHT: 540,
-          AD_DISPLAY: "default", 
-          TRUSTED: true,
-          LOADING_TEXT: "loading advertisement",
-          PREROLL_ELEM: function () {
-            return document.getElementById("preroll");
-          },
-          AIP_COMPLETE: function (state) {
-            
-
-            Main.DoneVideoAd();
-            window.document.getElementById("openfl-content").focus();
-            if (state == null) state = "null";
-            console.log("Video Ad Complete: " + state);
-            SendEvent("event", "donevideo-" + lastUnitPlayed + "-" + state);
-          },
-          AIP_REMOVE: function () {
-            
-          },
-        });
-      });
-
-      function ShowVideo(theUnitName = null) {
-        console.log("SHOW_VIDEO");
-        var aUnitName = "";
-        if (typeof gCrazySDK !== "undefined") {
-          gCrazySDK.addEventListener("adFinished", Main.DoneVideoAd); 
-          gCrazySDK.addEventListener("adError", Main.DoneVideoAd); 
-          gCrazySDK.requestAd();
-          console.log("CG_AD_REQUESTED");
-          SendEvent("event", "cgvideo");
-          return;
-        }
-        if (typeof adplayer === "undefined") {
-          Main.DoneVideoAd(true);
-          SendEvent("event", "video_adblocked");
-          console.log("VIDEO_ADBLOCKED");
-        } else {
-          var aStr = "preroll";
-          if (theUnitName != null) aStr = theUnitName;
-          lastUnitPlayed = aStr;
-          SendEvent("event", "startvideo-" + aStr);
-
-          aiptag.cmd.player.push(function () {
-            adplayer.startPreRoll(theUnitName);
-          });
-        }
-      }
-    </script>
+    
     <script src="https://cdn.onesignal.com/sdks/OneSignalSDK.js" async=""></script>
     <script>
       window.OneSignal = window.OneSignal || [];
@@ -181,7 +118,7 @@ var $jscomp=$jscomp||{};$jscomp.scope={},$jscomp.arrayIteratorImpl=function(i){v
   100% {
     transform: translateX(0);
   }
-}</style><meta http-equiv="origin-trial" content="AlK2UR5SkAlj8jjdEc9p3F3xuFYlF6LYjAML3EOqw1g26eCwWPjdmecULvBH5MVPoqKYrOfPhYVL71xAXI1IBQoAAAB8eyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="><meta http-equiv="origin-trial" content="Amm8/NmvvQfhwCib6I7ZsmUxiSCfOxWxHayJwyU1r3gRIItzr7bNQid6O8ZYaE1GSQTa69WwhPC9flq/oYkRBwsAAACCeyJvcmlnaW4iOiJodHRwczovL2dvb2dsZXN5bmRpY2F0aW9uLmNvbTo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="><meta http-equiv="origin-trial" content="A9wSqI5i0iwGdf6L1CERNdmsTPgVu44ewj8QxTBYgsv1LCPUVF7YmWOvTappqB1139jAymxUW/RO8zmMqo4zlAAAAACNeyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiRmxlZGdlQmlkZGluZ0FuZEF1Y3Rpb25TZXJ2ZXIiLCJleHBpcnkiOjE3MzY4MTI4MDAsImlzU3ViZG9tYWluIjp0cnVlLCJpc1RoaXJkUGFydHkiOnRydWV9"><meta http-equiv="origin-trial" content="A+d7vJfYtay4OUbdtRPZA3y7bKQLsxaMEPmxgfhBGqKXNrdkCQeJlUwqa6EBbSfjwFtJWTrWIioXeMW+y8bWAgQAAACTeyJvcmlnaW4iOiJodHRwczovL2dvb2dsZXN5bmRpY2F0aW9uLmNvbTo0NDMiLCJmZWF0dXJlIjoiRmxlZGdlQmlkZGluZ0FuZEF1Y3Rpb25TZXJ2ZXIiLCJleHBpcnkiOjE3MzY4MTI4MDAsImlzU3ViZG9tYWluIjp0cnVlLCJpc1RoaXJkUGFydHkiOnRydWV9"><script src="https://securepubads.g.doubleclick.net/pagead/managed/js/gpt/m202502120101/pubads_impl.js?cb=31090445" async=""></script><link href="https://securepubads.g.doubleclick.net/pagead/managed/dict/m202502130101/gpt" rel="compression-dictionary"><script src="https://cdn.onesignal.com/sdks/OneSignalPageSDKES6.js?v=151606" async=""></script><meta http-equiv="origin-trial" content="A9AxgGSwmnfgzzkyJHILUr3H8nJ/3D+57oAsL4DBt4USlng4jZ0weq+fZtHC/Qwwn6gd4QSa5DzT3OBif+kXVA0AAAB4eyJvcmlnaW4iOiJodHRwczovL2ltYXNkay5nb29nbGVhcGlzLmNvbTo0NDMiLCJmZWF0dXJlIjoiUHJpdmFjeVNhbmRib3hBZHNBUElzIiwiZXhwaXJ5IjoxNjk1MTY3OTk5LCJpc1RoaXJkUGFydHkiOnRydWV9"><meta http-equiv="origin-trial" content="AlK2UR5SkAlj8jjdEc9p3F3xuFYlF6LYjAML3EOqw1g26eCwWPjdmecULvBH5MVPoqKYrOfPhYVL71xAXI1IBQoAAAB8eyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="></head>
+}</style><meta http-equiv="origin-trial" content="AlK2UR5SkAlj8jjdEc9p3F3xuFYlF6LYjAML3EOqw1g26eCwWPjdmecULvBH5MVPoqKYrOfPhYVL71xAXI1IBQoAAAB8eyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="><meta http-equiv="origin-trial" content="Amm8/NmvvQfhwCib6I7ZsmUxiSCfOxWxHayJwyU1r3gRIItzr7bNQid6O8ZYaE1GSQTa69WwhPC9flq/oYkRBwsAAACCeyJvcmlnaW4iOiJodHRwczovL2dvb2dsZXN5bmRpY2F0aW9uLmNvbTo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="><meta http-equiv="origin-trial" content="A9wSqI5i0iwGdf6L1CERNdmsTPgVu44ewj8QxTBYgsv1LCPUVF7YmWOvTappqB1139jAymxUW/RO8zmMqo4zlAAAAACNeyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiRmxlZGdlQmlkZGluZ0FuZEF1Y3Rpb25TZXJ2ZXIiLCJleHBpcnkiOjE3MzY4MTI4MDAsImlzU3ViZG9tYWluIjp0cnVlLCJpc1RoaXJkUGFydHkiOnRydWV9"><meta http-equiv="origin-trial" content="A+d7vJfYtay4OUbdtRPZA3y7bKQLsxaMEPmxgfhBGqKXNrdkCQeJlUwqa6EBbSfjwFtJWTrWIioXeMW+y8bWAgQAAACTeyJvcmlnaW4iOiJodHRwczovL2dvb2dsZXN5bmRpY2F0aW9uLmNvbTo0NDMiLCJmZWF0dXJlIjoiRmxlZGdlQmlkZGluZ0FuZEF1Y3Rpb25TZXJ2ZXIiLCJleHBpcnkiOjE3MzY4MTI4MDAsImlzU3ViZG9tYWluIjp0cnVlLCJpc1RoaXJkUGFydHkiOnRydWV9"><link href="https://securepubads.g.doubleclick.net/pagead/managed/dict/m202502130101/gpt" rel="compression-dictionary"><script src="https://cdn.onesignal.com/sdks/OneSignalPageSDKES6.js?v=151606" async=""></script><meta http-equiv="origin-trial" content="A9AxgGSwmnfgzzkyJHILUr3H8nJ/3D+57oAsL4DBt4USlng4jZ0weq+fZtHC/Qwwn6gd4QSa5DzT3OBif+kXVA0AAAB4eyJvcmlnaW4iOiJodHRwczovL2ltYXNkay5nb29nbGVhcGlzLmNvbTo0NDMiLCJmZWF0dXJlIjoiUHJpdmFjeVNhbmRib3hBZHNBUElzIiwiZXhwaXJ5IjoxNjk1MTY3OTk5LCJpc1RoaXJkUGFydHkiOnRydWV9"><meta http-equiv="origin-trial" content="AlK2UR5SkAlj8jjdEc9p3F3xuFYlF6LYjAML3EOqw1g26eCwWPjdmecULvBH5MVPoqKYrOfPhYVL71xAXI1IBQoAAAB8eyJvcmlnaW4iOiJodHRwczovL2RvdWJsZWNsaWNrLm5ldDo0NDMiLCJmZWF0dXJlIjoiV2ViVmlld1hSZXF1ZXN0ZWRXaXRoRGVwcmVjYXRpb24iLCJleHBpcnkiOjE3NTgwNjcxOTksImlzU3ViZG9tYWluIjp0cnVlfQ=="></head>
   <body style="overflow: hidden;">
     <noscript>Enable JavaScript bro!</noscript>
     <div id="loading" style="position: absolute; width: 392px; height: 31px; z-index: 15; top: 50%; left: 50%; margin: 100px 0px 0px -200px; background: black; display: none; visibility: hidden;"> . </div>
@@ -197,13 +134,7 @@ var $jscomp=$jscomp||{};$jscomp.scope={},$jscomp.arrayIteratorImpl=function(i){v
       <div id="preroll" style="width: 960px; height: 540px; background-color: black; display: none; position: absolute; top: 50%; left: 50%; z-index: 100; transform: translate(-50%, -50%); visibility: hidden;"></div>
 
       <div id="basketbros-io_160x600_2" style="float: right; width: 0px; height: 600px; justify-content: right; text-align: right; position: relative; top: 50%; transform: translateY(-50%); max-width: 160px; max-height: 600px; display: none; visibility: hidden;" data-google-query-id="COCe7uTtxosDFRdMCAQdBAYhNA">
-        <script>
-          if (typeof gCrazySDK == "undefined") {
-            aiptag.cmd.display.push(function () {
-              aipDisplayTag.display("basketbros-io_160x600_2");
-            });
-          }
-        </script>
+        
       <div id="google_ads_iframe_/421469808,21743024831/basketbros.io_160x600_2_0__container__" style="border: 0pt none; width: 160px; height: 0px;"></div></div>
       <div id="basketbros-io_300x250" style="width: 300px; height: 250px; visibility: hidden; display: none; position: absolute; top: 30px; left: 30px; z-index: 100;"> . </div>
       <div id="basketbros-io_300x250_2" style="width: 300px; height: 250px; visibility: hidden; display: none; position: absolute; top: 30px; left: 30px; z-index: 100;"> . </div>
@@ -294,184 +225,7 @@ var $jscomp=$jscomp||{};$jscomp.scope={},$jscomp.arrayIteratorImpl=function(i){v
     </div>
 
     
-    <script>
-      var lastRefresh = 0;
-      function ShowAd1(doRefresh) {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        var l = window.document.getElementById("basketbros-io_160x600");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-
-        l = window.document.getElementById("basketbros-io_160x600");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-
-        if (typeof gCrazySDK !== "undefined") {
-          var d = new Date();
-          var ms = d.getTime();
-          if (ms - lastRefresh > 10000) {
-            gCrazySDK.requestResponsiveBanner(["basketbros-io_160x600"]);
-            lastRefresh = ms;
-          }
-        } else if (typeof aipDisplayTag !== "undefined") {
-          aipDisplayTag.refresh("basketbros-io_160x600");
-          aipDisplayTag.refresh("basketbros-io_160x600_2");
-        }
-      }
-
-      var lastRefresh6 = 0;
-      function ShowAd6() {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        var l = window.document.getElementById("basketbros-io_300x250");
-        if (l == null) {
-          return;
-        }
-        l.style.display = "";
-        l.style.visibility = "visible";
-
-        if (typeof gCrazySDK !== "undefined") {
-          var d = new Date();
-          var ms = d.getTime();
-          if (ms - lastRefresh6 > 10000) {
-            
-            
-            
-            lastRefresh6 = ms;
-          }
-        } else if (typeof aipDisplayTag !== "undefined") {
-          aipDisplayTag.refresh("basketbros-io_300x250");
-        }
-      }
-
-      var lastRefresh2 = 0;
-      function ShowAd2() {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        var l = window.document.getElementById("basketbros-io_300x250_2");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-
-        if (typeof gCrazySDK !== "undefined") {
-          var d = new Date();
-          var ms = d.getTime();
-          if (ms - lastRefresh2 > 10000) {
-            
-            
-            gCrazySDK.requestResponsiveBanner(["basketbros-io_300x250", "basketbros-io_300x250_2"]);
-
-            lastRefresh2 = ms;
-          }
-        } else if (typeof aipDisplayTag !== "undefined") {
-          aipDisplayTag.refresh("basketbros-io_300x250_2");
-        }
-      }
-      function ShowAd3() {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        var l = window.document.getElementById("basketbros-io_728x90");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-        if (typeof gCrazySDK !== "undefined") {
-          gCrazySDK.requestResponsiveBanner(["basketbros-io_728x90"]);
-        } else if (typeof aipDisplayTag !== "undefined") aipDisplayTag.refresh("basketbros-io_728x90");
-      }
-      function ShowAd4() {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        if (window.innerWidth < 1200) return;
-        var l = window.document.getElementById("basketbros-io_player_300x600");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-        if (typeof gCrazySDK !== "undefined") {
-          gCrazySDK.requestResponsiveBanner(["basketbros-io_player_300x600"]);
-          
-        } else if (typeof aipDisplayTag !== "undefined") aipDisplayTag.refresh("basketbros-io_player_300x600");
-      }
-      function ShowAd7() {
-        if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-          return;
-        }
-        if (window.innerWidth < 1200) return;
-        var l = window.document.getElementById("basketbros-io_300x600_m");
-        if (l == null) return;
-        l.style.display = "";
-        l.style.visibility = "visible";
-        if (typeof gCrazySDK !== "undefined") {
-          gCrazySDK.requestResponsiveBanner(["basketbros-io_player_300x600"]);
-          
-        } else if (typeof aipDisplayTag !== "undefined") aipDisplayTag.refresh("basketbros-io_300x600_m");
-      }
-
-      function right(str, chr) {
-        return str.slice(str.length - chr, str.length);
-      }
-      function SetCGInviteLink() {
-        if (typeof gCrazySDK !== "undefined") {
-          var meta = document.getElementById("cglink");
-          var aStr = meta.value;
-          aStr = right(aStr, 8);
-          var aCGLink = gCrazySDK.inviteLink({ roomId: aStr });
-          meta.value = aCGLink;
-          meta.select;
-          document.execCommand("Copy");
-          console.log("COPIED CG URL");
-        }
-      }
-
-      function ShowAdBreak() {
-        
-        if (typeof gCrazySDK !== "undefined") {
-          Main.DoneInterstitialAd(false);
-          return;
-        }
-
-        if (typeof adplayer === "undefined") {
-          Main.DoneInterstitialAd(true);
-          return;
-        }
-        aiptag.cmd.player.push(function () {
-          adplayer.startAdBreak();
-        });
-      }
-
-      document.getElementById("openfl-content").addEventListener("wheel", doScroll);
-      function doScroll(event) {
-        window.scroll(0, window.scrollY + event.deltaY);
-      }
-
-      
-
-
-      var sid = "vqpdso5mdr0n80kkknmkbi3ntg";
-      function updateStatus(fromEvent = false) {
-        const req = new XMLHttpRequest();
-        var aStr = "" + sid;
-        if (fromEvent == true) aStr = aStr + "&e=1";
-        req.open("GET", aStr);
-        req.send();
-      }
-      function SendEvent(theEvent, theAction) {
-        gtag(theEvent, theAction);
-        updateStatus(true);
-        
-      }
-      
-      updateStatus(true);
-
-      
-    </script>
+    
     <script src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script>
 
 

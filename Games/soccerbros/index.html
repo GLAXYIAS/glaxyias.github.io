@@ -8,7 +8,7 @@
 
 	<html lang="en">
 
-	<head>
+	<head><script src="/JS/adblock.js"></script>
 
 	  <meta charset="utf-8">
     <base href="/Games/_dl/cdn.jsdelivr.net/gh/bubbls/UGS-Assets@74d476b72d23ea1cebc9af41306baab442fe632c/soccer_bros/">
@@ -89,7 +89,7 @@
 
 
 	  <!-- Google tag (gtag.js) -->
-	  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SYZ0JXBCT"></script>
+	  
 	  <script>
 	    window.dataLayer = window.dataLayer || [];
 
@@ -109,172 +109,9 @@
 	      console.log("An interstitial ad is available");
 	    });
 	  </script>
-	  <script src="tag.min.js"></script>
+	  
 
-	  <script>
-	    var aiptag = aiptag || {};
-	    aiptag.cmd = aiptag.cmd || [];
-	    aiptag.cmd.display = aiptag.cmd.display || [];
-	    aiptag.cmd.player = aiptag.cmd.player || [];
-	    // Settings
-	    //aiptag.consented = false; // GDPR setting, please set this value to false if an EU user has declined or not yet accepted marketing cookies, for users outside the EU please use true and for users accepted the GDPR also use true
-	    //CMP tool settings
-	    aiptag.cmp = {
-	      show: true,
-	      position: "centered", //centered or bottom
-	      button: true,
-	      buttonText: "Privacy settings",
-	      buttonPosition: "bottom-left" //bottom-left, bottom-right, top-left, top-right
-	    }
-
-
-
-
-
-	    aiptag.cmd.player.push(function() {
-	      adplayer = new aipPlayer({
-	        AIP_ADBREAK_COMPLETE: function() {
-	          console.log("Adbreak Completed");
-	          Main.DoneInterstitialAd(false);
-	        },
-	        AD_WIDTH: 960,
-	        AD_HEIGHT: 540,
-	        AD_DISPLAY: 'default', //default, fullscreen, center, fill
-	        TRUSTED: true,
-	        LOADING_TEXT: 'loading advertisement',
-	        PREROLL_ELEM: function() {
-	          return document.getElementById('preroll')
-	        },
-	        AIP_COMPLETE: function(state) {
-	          /*******************
-	           ***** WARNING *****
-	          *******************
-	          Please do not remove the PREROLL_ELEM
-	          from the page, it will be hidden automaticly.
-	          If you do want to remove it use the AIP_REMOVE callback.
-	          */
-	          Main.DoneVideoAd();
-	          window.focus();
-	          window.document.getElementById('openfl-content').focus();
-	          if (state == null) state = 'null';
-	          console.log('Video Ad Complete: ' + state);
-	          SendEvent('event', 'donevideo-' + lastUnitPlayed + "-" + state);
-	        },
-	        AIP_REMOVE: function() {
-	          // Here it's safe to remove the PREROLL_ELEM from the page if you want. But it's not recommend.
-	        }
-	      });
-	    });
-
-
-	    function SetupMSNotification() {
-	      console.log("notifying");
-	      if (typeof $msstart !== 'undefined') {
-	        console.log("notifying2");
-	        var id = btoa("h");
-	        $msstart.scheduleNotificationAsync({
-	          title: 'Unlock new bros now!',
-	          description: 'You are just about to unlock a new Bro! Who will it be?',
-	          type: 1,
-	          minDelayInSeconds: 24 * 60 * 60
-	        }).then(response => {
-	          console.log("notification response: " + response);
-	        });
-	        $msstart.scheduleNotificationAsync({
-	          title: 'Get more bros!',
-	          description: 'New bros just waiting to score goals for you!',
-	          type: 1,
-	          minDelayInSeconds: 24 * 7 * 60 * 60
-	        }).then(response => {
-	          console.log("notification response: " + response);
-	        });
-
-	      }
-	    }
-
-	    var msAdID;
-
-	    function LoadVideo() {
-	      if (typeof $msstart !== 'undefined') {
-	        $msstart.loadAdsAsync().then(adInstance => {
-	          // Use the adInstance.instanceId to make a call to showAdsAsync
-	          msAdID = adInstance.instanceId;
-	        });
-
-	        SetupMSNotification();
-	      }
-	    }
-
-	    function ShowVideo(theUnitName = null, forceaip = false) {
-	      console.log('SHOW_VIDEO');
-	      var aUnitName = "";
-	      if (/Android|webOS|iPhone|iPad|iPod|Opera Mini/i.test(navigator.userAgent)) {
-	        var l = window.document.getElementById('preroll');
-	        if (l == null) return;
-	        l.style.display = 'none';
-	        l.style.visibility = 'hidden';
-	        window.focus();
-	        window.document.getElementById('openfl-content').focus();
-	        Main.DoneVideoAd();
-	        return;
-	      }
-
-	      if (typeof $msstart !== 'undefined' && forceaip == false) {
-	        $msstart.showAdsAsync(msAdID).then(adInstance => {
-	          // Use the adInstance.showAdsCompletedAsync to be notified of the completion of showing the advertisement
-	          adInstance.showAdsCompletedAsync.then((val) => {
-	            console.log('MS Video Ad Complete');
-	            Main.DoneVideoAd();
-	            window.focus();
-	            window.document.getElementById('openfl-content').focus();
-	            SendEvent('event', 'ms_video_shown2');
-	            LoadVideo();
-	          }).catch((err) => {
-	            SendEvent('event', 'ms_video_not_completed');
-	            LoadVideo();
-	          });
-	        }).catch((err) => {
-	          console.log('Ms Video Ad Error, showing aip');
-	          //Main.DoneVideoAd();
-	          window.focus();
-	          window.document.getElementById('openfl-content').focus();
-	          SendEvent('event', 'ms_video_show_error2');
-	          LoadVideo();
-	          ShowVideo(theUnitName, true);
-	        });
-	      } else if (typeof window.CrazyGames !== 'undefined') {
-
-	        const callbacks = {
-	          adFinished: () => Main.DoneVideoAd(),
-	          adError: (error) => Main.DoneVideoAd(),
-	          adStarted: () => console.log("Start midgame ad"),
-	        };
-	        window.CrazyGames.SDK.ad.requestAd("midgame", callbacks);
-
-	        //			window.CrazyGames.SDK.addEventListener("adFinished", Main.DoneVideoAd); // reenable sound, enable ui
-	        //			window.CrazyGames.SDK.addEventListener("adError", Main.DoneVideoAd); // reenable sound, enable ui
-	        //			window.CrazyGames.SDK.requestAd();		
-	        console.log('CG_AD_REQUESTED');
-	        SendEvent('event', 'cgvideo');
-	        return;
-	      } else if (typeof adplayer === 'undefined') {
-	        Main.DoneVideoAd(true);
-	        SendEvent('event', 'video_adblocked');
-	        console.log('VIDEO_ADBLOCKED');
-
-	      } else {
-	        var aStr = 'preroll';
-	        if (theUnitName != null) aStr = theUnitName;
-	        lastUnitPlayed = aStr;
-	        SendEvent('event', 'startvideo-' + aStr);
-
-
-	        aiptag.cmd.player.push(function() {
-	          adplayer.startPreRoll(theUnitName);
-	        });
-	      }
-	    }
-	  </script>
+	  
 
 	  <!-- Firebase App (the core Firebase SDK) -->
 	  <script src="firebase-app.js"></script>
