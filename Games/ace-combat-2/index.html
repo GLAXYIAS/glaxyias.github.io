@@ -358,51 +358,190 @@
       });
     }
 
-    async function fetchPart(number) {
+    /* Each part file is 19 MB. Some connections (and some browser preview
+       windows) stop every reply at a fixed size, which used to lose a whole
+       part at the very end. Every part is now pulled in 8 MB slices and each
+       slice continues from the last byte it kept, so a cut costs a few bytes
+       instead of the part. The files on the server do not change. */
+    var SLICE_BYTES = 8 * 1048576;
+
+    function totalFrom(response) {
+      var header = response.headers.get('content-range') || '';
+      var slash = header.lastIndexOf('/');
+      if (slash < 0) return 0;
+      var total = parseInt(header.slice(slash + 1), 10);
+      return isFinite(total) && total > 0 ? total : 0;
+    }
+
+    function firstByteFrom(response) {
+      var header = (response.headers.get('content-range') || '').trim();
+      var match = /^bytes\s+(\d+)-/i.exec(header);
+      return match ? parseInt(match[1], 10) : -1;
+    }
+
+    function shortError(received, expected) {
+      var error = new Error('short');
+      error.name = 'ShortError';
+      error.received = received;
+      error.expected = expected;
+      return error;
+    }
+
+    function namedError(name, message) {
+      var error = new Error(message || name);
+      error.name = name;
+      return error;
+    }
+
+    /* Downloads bytes start..end (inclusive) of one part. A reply that ends
+       early is asked for again from the last byte that was kept, so even a
+       connection that cuts every reply at the same size gets there. */
+    async function readSlice(url, start, end) {
+      var wanted = end - start + 1;
+      var pieces = [];
+      var kept = 0;
+      var total = 0;
+      var tries = 0;
+
+      while (kept < wanted && (!total || start + kept < total)) {
+        tries += 1;
+        if (tries > 40) throw shortError(start + kept, end + 1);
+        var from = start + kept;
+        var timed = await fetchWithTimeout(url, {
+          cache: 'no-store',
+          headers: { 'Range': 'bytes=' + from + '-' + end }
+        }, 45000);
+        var response = timed.response;
+        timed.clear(); /* headers are in; the body has its own stall guard */
+
+        /* The server ignored Range and sent the whole part instead. */
+        if (response.status === 200) {
+          var announced = parseInt(response.headers.get('content-length') || '0', 10);
+          var whole = await readBody(response, 60000);
+          if (whole.size < 1024) throw namedError('EmptyError');
+          if (announced && whole.size < announced) throw shortError(whole.size, announced);
+          pieces.push(whole.slice(start + kept, start + wanted));
+          return { blob: new Blob(pieces), total: whole.size };
+        }
+        if (response.status === 429) throw namedError('BusyError');
+        if (response.status === 416) {
+          if (total && start + kept >= total) break;
+          throw shortError(start + kept, end + 1);
+        }
+        if (response.status !== 206) {
+          var bad = namedError('StatusError');
+          bad.status = response.status;
+          throw bad;
+        }
+
+        var announcedTotal = totalFrom(response);
+        var firstByte = firstByteFrom(response);
+        var blob = await readBody(response, 60000);
+        /* A real piece of the disc always says which bytes it holds. */
+        if (firstByte < 0 || firstByte !== from) throw namedError('RangeError');
+        if (blob.size < 1024) throw namedError('EmptyError');
+        if (announcedTotal) total = announcedTotal;
+        var take = blob.size > (wanted - kept) ? blob.slice(0, wanted - kept) : blob;
+        pieces.push(take);
+        kept += take.size;
+      }
+      return { blob: new Blob(pieces), total: total || (start + kept) };
+    }
+
+    /* One plain download, used when the server does not report sizes. */
+    async function downloadWholePart(url) {
+      var timed = await fetchWithTimeout(url, { cache: 'no-store' }, 45000);
+      var response = timed.response;
+      if (response.status === 429) {
+        timed.clear();
+        throw namedError('BusyError');
+      }
+      if (!response.ok) {
+        timed.clear();
+        var bad = namedError('StatusError');
+        bad.status = response.status;
+        throw bad;
+      }
+      timed.clear();
+      var blob = await readBody(response, 60000);
+      if (blob.size < 1024) throw namedError('EmptyError');
+      var announced = parseInt(response.headers.get('content-length') || '0', 10);
+      if (announced && blob.size < announced) throw shortError(blob.size, announced);
+      return blob;
+    }
+
+    async function downloadPart(base, number, onProgress) {
+      var url = partUrl(base, number);
+      var first = await readSlice(url, 0, SLICE_BYTES - 1);
+      var total = first.total || 0;
+      if (!total) return downloadWholePart(url);
+      if (first.blob.size >= total) {
+        if (onProgress) onProgress(total, total);
+        return first.blob.slice(0, total);
+      }
+
+      var pieces = [first.blob];
+      var kept = first.blob.size;
+      if (onProgress) onProgress(kept, total);
+      while (kept < total) {
+        var end = Math.min(total - 1, kept + SLICE_BYTES - 1);
+        var next = await readSlice(url, kept, end);
+        if (next.total && next.total !== total) throw namedError('MismatchError');
+        pieces.push(next.blob);
+        kept += next.blob.size;
+        if (onProgress) onProgress(kept, total);
+      }
+      var part = new Blob(pieces);
+      if (part.size !== total) throw shortError(part.size, total);
+      return part;
+    }
+
+    function problemText(error) {
+      if (!error) return 'Something went wrong.';
+      if (error.name === 'ShortError') {
+        if (error.expected > 0) {
+          return 'The network stopped the download at ' + megabytes(error.received) +
+            ' MB of ' + megabytes(error.expected) + ' MB.';
+        }
+        return 'The network kept cutting the download short.';
+      }
+      if (error.name === 'AbortError') return 'The download server stopped answering.';
+      if (error.name === 'StallError') return 'The download stopped halfway.';
+      if (error.name === 'BusyError') return 'The download server is busy.';
+      if (error.name === 'EmptyError') return 'The download server sent an empty file.';
+      if (error.name === 'MismatchError') return 'The download server sent a mismatched file.';
+      if (error.name === 'RangeError') return 'The download server sent the wrong part of the file.';
+      if (error.name === 'StatusError') return 'The download server returned error ' + error.status + '.';
+      return 'The browser could not reach the download server.';
+    }
+
+    async function fetchPart(number, onProgress) {
       var lastProblem = '';
-      for (var round = 0; round < 2; round++) {
+      for (var round = 0; round < 3; round++) {
         for (var mirror = 0; mirror < MIRRORS.length; mirror++) {
-          var url = partUrl(MIRRORS[mirror], number);
-          var timed = null;
           try {
             setStatus(
               (round ? 'Retrying part ' : 'Downloading part ') +
               (number - GAME.min + 1) + ' of ' + TOTAL_PARTS + '…'
             );
-            timed = await fetchWithTimeout(url, { cache: 'no-store' }, 45000);
-            var response = timed.response;
-            if (response.status === 429) {
-              lastProblem = 'The download server is busy.';
-              await sleep(1200 * (round + 1));
-              continue;
-            }
-            if (!response.ok) {
-              lastProblem = 'The download server returned error ' + response.status + '.';
-              continue;
-            }
-            timed.clear(); /* headers are in; the body has its own stall guard */
-            var blob = await readBody(response, 60000);
-            /* A busy CDN sometimes sends a small text page with a 200.
-               A real disc part is many megabytes, never this small. */
-            if (blob.size < 1024) {
-              lastProblem = 'The download server sent an empty file.';
-              continue;
-            }
-            /* Some networks stop a large file at a fixed size and still
-               report success. The announced size catches that. */
-            var announced = parseInt(response.headers.get('content-length') || '0', 10);
-            if (announced && blob.size < announced) {
-              lastProblem = 'The download was cut short by the network at ' + megabytes(blob.size) + ' MB.';
-              continue;
-            }
-            return blob;
+            return await downloadPart(MIRRORS[mirror], number, onProgress);
           } catch (e) {
-            if (e && e.name === 'AbortError') lastProblem = 'The download server stopped answering.';
-            else if (e && e.name === 'StallError') lastProblem = 'The download stopped halfway.';
-            else lastProblem = 'The browser could not reach the download server.';
-          } finally {
-            if (timed) timed.clear();
+            lastProblem = problemText(e);
+            if (e && e.name === 'BusyError') await sleep(1200 * (round + 1));
           }
+        }
+      }
+      /* A few browsers and school filters refuse the resumable requests.
+         A plain download of the part still works there, so try that before
+         giving up on it. */
+      for (var plain = 0; plain < MIRRORS.length; plain++) {
+        try {
+          setStatus('Downloading part ' + (number - GAME.min + 1) + ' of ' + TOTAL_PARTS + '…');
+          var wholePart = await downloadWholePart(partUrl(MIRRORS[plain], number));
+          if (onProgress) onProgress(wholePart.size, wholePart.size);
+          return wholePart;
+        } catch (e) {
+          lastProblem = problemText(e);
         }
       }
       throw new Error(
@@ -430,11 +569,19 @@
       try {
         for (var index = nextPart; index < TOTAL_PARTS; index++) {
           var number = GAME.min + index;
-          var blob = await fetchPart(number);
+          var startBytes = loadedBytes;
+          var blob = await fetchPart(number, function (doneInPart, partTotal) {
+            var done = startBytes + doneInPart;
+            setProgress(Math.min(90, (done / GAME.totalBytes) * 90));
+            setMeta(
+              megabytes(done) + ' MB · part ' + (number - GAME.min + 1) + '/' + TOTAL_PARTS +
+              ' · ' + Math.round((doneInPart / partTotal) * 100) + '%'
+            );
+          });
           parts[index] = blob;
           loadedBytes += blob.size;
           nextPart = index + 1;
-          setProgress((nextPart / TOTAL_PARTS) * 90);
+          setProgress(Math.min(90, (loadedBytes / GAME.totalBytes) * 90));
           setMeta(megabytes(loadedBytes) + ' MB · part ' + nextPart + '/' + TOTAL_PARTS);
         }
 
