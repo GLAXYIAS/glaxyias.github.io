@@ -12,10 +12,39 @@
  * The screen markup lives in /chat/voice.html; this file only runs it. It must
  * be loaded at the end of the page, never in <head>.
  */
-var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
+/* A page cached before the screen moved into voice.html asks for this newer
+   script, which no longer builds the screen. Reload once with a fresh page
+   address (keeping the share code) instead of showing a blank call. */
+var NXV_SCREEN_VERSION = '20261203vc9';
+if (!document.getElementById('nxv-app')) {
+  var screenTried = false;
+  try { screenTried = sessionStorage.getItem('nxvScreenReload') === '1'; } catch (e) {}
+  if (!screenTried) {
+    try { sessionStorage.setItem('nxvScreenReload', '1'); } catch (e) {}
+    try {
+      var freshPage = new URL(location.href);
+      freshPage.searchParams.set('v', NXV_SCREEN_VERSION);
+      location.replace(freshPage.toString());
+    } catch (e) {
+      var sep = location.search ? '&' : '?';
+      location.replace(location.pathname + location.search + sep + 'v=' + NXV_SCREEN_VERSION + (location.hash || ''));
+    }
+  } else {
+    var staleBoot = document.getElementById('nxv-boot');
+    if (staleBoot) {
+      staleBoot.innerHTML = 'The call screen could not load. Check your connection, then ' +
+        '<a href="">refresh this page</a>.';
+    }
+  }
+} else {
+  try { sessionStorage.removeItem('nxvScreenReload'); } catch (e) {}
+}
+var boot = document.getElementById('nxv-boot');
+if (boot && document.getElementById('nxv-app')) boot.remove();
 
 (function () {
   'use strict';
+  if (!document.getElementById('nxv-app')) return;
 
   var PROD_SERVER = 'wss://nx-voice-room.jlsniperelite4.workers.dev';
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
@@ -44,6 +73,10 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
   var CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   var CODE_PREFIX = 'nxvoice-private-v1|';
   var invitedRoom = safeRoom(params.get('room'));
+  /* A room made from a private code stays private: an old ?room= link must
+     not walk into one. Only the share code opens a private call. */
+  var privateRoomLink = !!invitedRoom && invitedRoom.indexOf('nxpriv-') === 0;
+  if (privateRoomLink) invitedRoom = '';
   var invitedCode = normalizeCode(params.get('code'));
   var badInvite = !!params.get('code') && !invitedCode;
   var callMode = invitedRoom ? 'open' : 'private';
@@ -584,6 +617,13 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     state.peerName = '';
     state.peerMedia = { mic: true, cam: true, screen: false };
     state.startedAt = 0;
+    /* The person who started the call has left. A guest must not sit in the
+       old room with a code the host has already replaced. */
+    if (state.joined && !state.intentionalClose && !startedHere) {
+      leave(false);
+      toast('The call ended.');
+      return;
+    }
     setPhase(state.joined ? 'waiting' : 'idle');
     updateUI();
     if (state.joined) toast('Your friend left the call.');
@@ -1662,6 +1702,10 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
   }
   renderJoinCard();
   updateUI();
+  if (privateRoomLink) {
+    setTab('code');
+    showJoinError('That is a private call. Enter the share code to join.');
+  }
   populateDevices();
   setInterval(tick, 1000);
 
