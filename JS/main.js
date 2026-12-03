@@ -1545,7 +1545,7 @@ let _0xData = [
   {
     id: "stickman-fighter",
     title: "Stickman Fighter",
-    url: "https://whatchamacallitexe.github.io/pack-k/stickman-fighter/index.html",
+    url: "../Games/stickman-fighter/index.html",
     desc: "Play Stickman Fighter online in your browser.",
     popular: false
   , image: "../Games/_covers/stickman-fighter.svg" , tags: ["Fighting", "Action"] },
@@ -6774,7 +6774,7 @@ let _0xData = [
   {
     id: "fuchsiax",
     title: "Fuchsiax",
-    url: "https://whatchamacallitexe.github.io/eagler/fuchsiax/index.html",
+    url: "../Games/fuchsiax/index.html",
     desc: "Play Fuchsiax online in your browser.",
     popular: false
   , image: "../Games/_covers/fuchsiax.svg" , tags: ["Casual"] },
@@ -7775,7 +7775,7 @@ let _0xData = [
   {
     id: "lozlinkawakening",
     title: "Lozlinkawakening",
-    url: "https://whatchamacallitexe.github.io/pack-z/lozlinkawakening/index.html",
+    url: "../Games/lozlinkawakening/index.html",
     desc: "Play Lozlinkawakening online in your browser.",
     popular: false
   , image: "../Games/_covers/lozlinkawakening.svg" , tags: ["Casual"] },
