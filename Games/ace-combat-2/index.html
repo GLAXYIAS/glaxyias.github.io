@@ -1,127 +1,476 @@
 <!DOCTYPE html>
-
-
-<!-- Ultimate Game Stash file--> 
-<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
-
-
-  <head><script src="/JS/adblock.js"></script><base href="/Games/_dl/cdn.jsdelivr.net/gh/bubblfan/emu@master/"> 
-    <script>
-      window.gameconfig = {
-        name: "Ace Combat 2 (USA)",
-        url: "https://cdn.jsdelivr.net/gh/bubbls/ugss@f8f6dcef21a8c9dd51e8e94fe6c61c09a23da4b9/ace%20combat%202/Ace%20Combat%202%20(USA).chd",
-        core: "psx",
-        min: 1,
-        max: 17,
-      };
-    </script>
-    <script>
-      function mergeFiles(fileParts, cb) {
-        return new Promise((resolve, reject) => {
-          let buffers = [];
-          function fetchPart(index) {
-            if (index >= fileParts.length) {
-              let mergedBlob = new Blob(buffers);
-              let mergedFileUrl = URL.createObjectURL(mergedBlob);
-              resolve(mergedFileUrl);
-              return;
-            }
-            fetch(fileParts[index])
-              .then((response) => response.arrayBuffer())
-              .then((data) => {
-                buffers.push(data);
-                fetchPart(index + 1);
-              })
-              .catch(reject);
-            cb(index);
-          }
-          fetchPart(0);
-        });
-      }
-      function getParts(file, start, end) {
-        let parts = [];
-        for (let i = start; i <= end; i++) {
-          let padded = String(i).padStart((end+"").length, '0');
-          parts.push(file + ".part" + padded);
-        }
-        return parts;
-      }
-getParts("asd.js", 0, 100)
-    </script>
-    <style>
-      body,
-      html {
-        margin: 0;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        background-color: #121212;
-        color: white;
-        font-family: Arial, sans-serif;
-      }
-      #game-container {
-        text-align: center;
-        width: 100%;
-        height: 100%;
-      }
-      #loading-progress {
-        font-size: 18px;
-        margin-top: 20px;
-        padding: 10px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 8px;
-        display: inline-block;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="game-container">
-      <div id="game"></div>
-      <div id="loading-progress">Loading: 0/0</div>
-      <div id="first-time">First-time loading may take longer...</div>
+<html lang="en">
+<head><script src="/JS/adblock.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ace Combat 2</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap');
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #050810; color: #e8f0ff; overflow: hidden;
+      font-family: 'Share Tech Mono', monospace;
+    }
+    #wrap {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #game {
+      width: min(100vw, calc(100vh * 4 / 3));
+      height: min(100vh, calc(100vw * 3 / 4));
+      max-width: 100%; max-height: 100%;
+      background: #000;
+    }
+    #loader {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background:
+        radial-gradient(ellipse at 50% 20%, rgba(0,100,255,0.25), transparent 55%),
+        linear-gradient(180deg, #050810 0%, #0a1528 100%);
+      padding: 24px;
+    }
+    #loader.hide { opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
+    .radar {
+      width: 120px; height: 120px; border-radius: 50%;
+      border: 2px solid rgba(0,160,255,0.35);
+      position: relative; margin-bottom: 28px;
+      box-shadow: 0 0 40px rgba(0,120,255,0.25), inset 0 0 30px rgba(0,80,200,0.15);
+    }
+    .radar::before {
+      content: ''; position: absolute; inset: 10%; border-radius: 50%;
+      border: 1px solid rgba(0,180,255,0.2);
+    }
+    .radar::after {
+      content: ''; position: absolute; left: 50%; top: 50%; width: 50%; height: 2px;
+      background: linear-gradient(90deg, transparent, #00c8ff);
+      transform-origin: left center;
+      animation: sweep 2.2s linear infinite;
+    }
+    @keyframes sweep { to { transform: rotate(360deg); } }
+    .blip {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 12px #00e5ff;
+      animation: blip 2.2s ease-in-out infinite;
+    }
+    .blip:nth-child(1) { top: 28%; left: 62%; animation-delay: 0s; }
+    .blip:nth-child(2) { top: 55%; left: 30%; animation-delay: 0.7s; }
+    .blip:nth-child(3) { top: 70%; left: 68%; animation-delay: 1.4s; }
+    @keyframes blip {
+      0%, 100% { opacity: 0.2; transform: scale(0.7); }
+      40% { opacity: 1; transform: scale(1.2); }
+    }
+    h1 {
+      font-family: Orbitron, sans-serif; font-size: clamp(1.1rem, 3vw, 1.6rem);
+      letter-spacing: 0.12em; margin: 0 0 6px; text-transform: uppercase;
+      color: #7ec8ff; text-shadow: 0 0 20px rgba(0,150,255,0.5);
+    }
+    .sub { color: #6a8ab0; font-size: 13px; margin-bottom: 22px; letter-spacing: 0.05em; }
+    .bar-wrap {
+      width: min(420px, 90vw); height: 10px; border-radius: 6px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+      border: 1px solid rgba(0,160,255,0.25);
+    }
+    .bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #0064ff, #00e5ff);
+      box-shadow: 0 0 16px rgba(0,200,255,0.5);
+      transition: width 0.25s ease;
+    }
+    .status {
+      margin-top: 14px; font-size: 14px; color: #a8d4ff;
+      min-height: 1.4em; text-align: center;
+    }
+    .meta {
+      margin-top: 6px; font-size: 12px; color: #5a7a9a;
+      text-align: center;
+    }
+    .fact-box {
+      margin-top: 28px; max-width: 440px; min-height: 72px;
+      padding: 14px 18px; border-radius: 12px;
+      background: rgba(0,40,80,0.35);
+      border: 1px solid rgba(0,140,255,0.2);
+      text-align: center;
+    }
+    .fact-label {
+      font-size: 11px; letter-spacing: 0.15em; color: #3a9fff;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .fact-text {
+      font-size: 13px; line-height: 1.5; color: #c5daf0;
+      transition: opacity 0.4s ease;
+    }
+    #start-btn {
+      display: none; margin-top: 22px;
+    }
+    #start-btn button {
+      font-family: Orbitron, sans-serif;
+      background: linear-gradient(135deg, #0064ff, #00a0ff);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 14px 32px; font-size: 15px; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.08em;
+      box-shadow: 0 0 24px rgba(0,120,255,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    #start-btn button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 36px rgba(0,160,255,0.6);
+    }
+    #start-btn p { color: #6a8ab0; font-size: 12px; margin: 10px 0 0; text-align: center; }
+    #err {
+      display: none; position: fixed; inset: 0; background: #0a0f18;
+      padding: 24px; box-sizing: border-box; z-index: 999; overflow: auto;
+      font-family: system-ui, sans-serif;
+    }
+    #err h1 {
+      font-family: Orbitron, sans-serif; font-size: clamp(1.05rem, 3vw, 1.4rem);
+      color: #7ec8ff; letter-spacing: 0.06em; margin: 8vh 0 12px;
+    }
+    #err code {
+      display: block; background: #151d2b; border: 1px solid #24344d;
+      padding: 12px; border-radius: 8px; color: #c5daf0;
+      white-space: pre-wrap; word-break: break-word; margin: 12px 0;
+      max-width: 640px; font-size: 13px; line-height: 1.5;
+    }
+    #err .err-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 16px; }
+    #err button {
+      font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+      color: #06121f; border: 0; border-radius: 9px; padding: 11px 22px;
+      background: linear-gradient(135deg, #00a0ff, #00e5ff);
+      box-shadow: 0 8px 22px rgba(0,150,255,0.25);
+    }
+    #err a { color: #8b5cf6; font-size: 14px; }
+    @media (max-width: 420px) {
+      .radar { width: 96px; height: 96px; margin-bottom: 20px; }
+      .fact-box { margin-top: 20px; min-height: 64px; }
+      .status { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="err">
+    <h1>Ace Combat 2 failed to load</h1>
+    <code id="err-msg"></code>
+    <div class="err-actions">
+      <button type="button" id="err-retry">Try again</button>
+      <a href="/">← Back to games</a>
     </div>
-    <script>
-      var parts = getParts(
-        window.gameconfig.url,
-        window.gameconfig.min,
-        window.gameconfig.max
-      );
-      var totalParts = parts.length;
+    <noscript><code>This game needs JavaScript turned on.</code></noscript>
+  </div>
 
-      function updateLoadingProgress(loaded) {
-        const progressElement = document.getElementById("loading-progress");
-        if (loaded === 0) {
-          progressElement.textContent = "Loading: 0/0";
-        } else {
-          progressElement.textContent = `Loading: ${loaded}/${totalParts}`;
+  <div id="loader">
+    <div class="radar"><span class="blip"></span><span class="blip"></span><span class="blip"></span></div>
+    <h1>Ace Combat 2</h1>
+    <div class="sub">PSX · 1997</div>
+    <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status">Initializing mission systems…</div>
+    <div class="meta" id="meta">0 MB · part 0/17</div>
+    <div class="fact-box">
+      <div class="fact-label">Mission Intel</div>
+      <div class="fact-text" id="fact">Spinning up radar…</div>
+    </div>
+    <div id="start-btn">
+      <button type="button" id="start-click">▶ ENGAGE</button>
+      <p id="start-note">Disc verified — click to launch the emulator</p>
+    </div>
+  </div>
+
+  <div id="wrap"><div id="game"></div></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* The disc image is the big download. It stays on jsDelivr so the R2
+       bucket is not filled with hundreds of megabytes per game. */
+    var GAME = {
+      title: "Ace Combat 2",
+      romPath: "ace%20combat%202/Ace%20Combat%202%20(USA).chd",
+      fileName: "Ace Combat 2 (USA).chd",
+      min: 1,
+      max: 17,
+      facts: [
+                  "Ace Combat 2 was released on the original PlayStation in 1997.",
+                  "Namco developed and published Ace Combat 2.",
+                  "It was the first Ace Combat game released in Europe.",
+                  "PSX emulation needs a real BIOS (scph5501) to boot US titles.",
+                  "CHD is a compressed disc format \u2014 smaller download, same game data.",
+                  "The campaign is mission-based, with new aircraft to unlock.",
+                  "Ace Combat 2 was followed by Ace Combat 3: Electrosphere in 1999.",
+                  "Your save stays in this browser, so progress is tied to this device."
+      ]
+    };
+
+    var MIRRORS = [
+      'https://fastly.jsdelivr.net/gh/bubbls/ugss@f8f6dcef21a8c9dd51e8e94fe6c61c09a23da4b9/',
+      'https://cdn.jsdelivr.net/gh/bubbls/ugss@f8f6dcef21a8c9dd51e8e94fe6c61c09a23da4b9/',
+      'https://gcore.jsdelivr.net/gh/bubbls/ugss@f8f6dcef21a8c9dd51e8e94fe6c61c09a23da4b9/'
+    ];
+
+    var EMULATORS = [
+      { loader: 'https://cdn.emulatorjs.org/stable/data/loader.js', data: 'https://cdn.emulatorjs.org/stable/data/' },
+      { loader: 'https://cdn.emulatorjs.org/latest/data/loader.js', data: 'https://cdn.emulatorjs.org/latest/data/' },
+      { loader: 'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js', data: 'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/' }
+    ];
+
+    var BIOS_URLS = [
+      'https://fastly.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin',
+      'https://cdn.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin',
+      'https://gcore.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin'
+    ];
+
+    var TOTAL_PARTS = GAME.max - GAME.min + 1;
+    var parts = new Array(TOTAL_PARTS);
+    var nextPart = 0;
+    var loadedBytes = 0;
+    var romFile = null;
+    var busy = false;
+    var emulatorLoading = false;
+
+    var loaderEl = document.getElementById('loader');
+    var statusEl = document.getElementById('status');
+    var metaEl = document.getElementById('meta');
+    var barEl = document.getElementById('bar');
+    var factEl = document.getElementById('fact');
+    var startBtn = document.getElementById('start-btn');
+    var startNote = document.getElementById('start-note');
+    var errEl = document.getElementById('err');
+    var errMsg = document.getElementById('err-msg');
+    var retryBtn = document.getElementById('err-retry');
+
+    function setStatus(text) { statusEl.textContent = text; }
+    function setMeta(text) { metaEl.textContent = text; }
+    function setProgress(pct) { barEl.style.width = Math.max(0, Math.min(100, pct)) + '%'; }
+    function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    function megabytes(bytes) { return (bytes / (1024 * 1024)).toFixed(1); }
+
+    function showError(message) {
+      errMsg.textContent = String(message || 'Something went wrong.');
+      errEl.style.display = 'block';
+      loaderEl.classList.add('hide');
+      busy = false;
+      emulatorLoading = false;
+    }
+
+    /* ---- fun facts ---------------------------------------------------- */
+    var factIndex = 0;
+    function rotateFact() {
+      if (!factEl) return;
+      factEl.style.opacity = '0';
+      setTimeout(function () {
+        factEl.textContent = GAME.facts[factIndex % GAME.facts.length];
+        factEl.style.opacity = '1';
+        factIndex += 1;
+      }, 320);
+    }
+    rotateFact();
+    var factTimer = setInterval(rotateFact, 5000);
+
+    /* ---- download ----------------------------------------------------- */
+    function partUrl(base, number) {
+      var padded = String(number).padStart(2, '0');
+      return base + GAME.romPath + '.part' + padded;
+    }
+
+    async function fetchPart(number) {
+      var lastProblem = '';
+      for (var round = 0; round < 3; round++) {
+        for (var mirror = 0; mirror < MIRRORS.length; mirror++) {
+          var url = partUrl(MIRRORS[mirror], number);
+          try {
+            setStatus('Downloading part ' + (number - GAME.min + 1) + ' of ' + TOTAL_PARTS + '…');
+            var response = await fetch(url, { cache: 'no-store' });
+            if (response.status === 429) {
+              lastProblem = 'The download server is busy.';
+              await sleep(1200 * (round + 1));
+              continue;
+            }
+            if (!response.ok) {
+              lastProblem = 'The download server returned error ' + response.status + '.';
+              continue;
+            }
+            var blob = await response.blob();
+            /* A busy CDN sometimes sends a small text page with a 200.
+               A real disc part is many megabytes, never this small. */
+            if (blob.size < 1024) {
+              lastProblem = 'The download server sent an empty file.';
+              continue;
+            }
+            return blob;
+          } catch (e) {
+            lastProblem = (e && e.message) ? e.message : 'Network error.';
+          }
         }
       }
+      throw new Error(
+        'Part ' + (number - GAME.min + 1) + ' of ' + TOTAL_PARTS +
+        ' could not be downloaded. ' + lastProblem +
+        ' Check your internet connection, then tap Try again — it continues from this part.'
+      );
+    }
 
-      Promise.all([mergeFiles(parts, updateLoadingProgress)])
-        .then(([gameUrl]) => {
-          document.getElementById("loading-progress").remove();
-          document.getElementById("first-time").remove();
-          EJS_player = "#game";
-          EJS_core = window.gameconfig.core;
-          EJS_gameName = window.gameconfig.name;
-          EJS_color = "#0064ff";
-          EJS_startOnLoaded = true;
-          EJS_pathtodata = "/Games/_dl/cdn.jsdelivr.net/gh/bubblfan/emu@master/";
-          EJS_gameUrl = gameUrl;
-          EJS_biosUrl = "/Games/_dl/cdn.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony_-_PlayStation/scph5501.bin";
-          const script = document.createElement("script");
-          script.src =
-            "/Games/_dl/cdn.jsdelivr.net/gh/bubblfan/emu@master/loader.js";
-          document.body.appendChild(script);
-        })
-        .catch((error) => {
-          console.error(error);
-          document.getElementById("loading-progress").textContent =
-            "Error loading game.";
-        });
-    </script>
-  </body>
-</html> 
+    async function mergeAll() {
+      if (busy) return;
+      busy = true;
+      errEl.style.display = 'none';
+      loaderEl.classList.remove('hide');
+      startBtn.style.display = 'none';
+
+      try {
+        for (var index = nextPart; index < TOTAL_PARTS; index++) {
+          var number = GAME.min + index;
+          var blob = await fetchPart(number);
+          parts[index] = blob;
+          loadedBytes += blob.size;
+          nextPart = index + 1;
+          setProgress((nextPart / TOTAL_PARTS) * 90);
+          setMeta(megabytes(loadedBytes) + ' MB · part ' + nextPart + '/' + TOTAL_PARTS);
+        }
+
+        setStatus('Assembling the disc image…');
+        setProgress(93);
+        await sleep(60);
+
+        /* Blobs are kept by the browser on disk, so a 400 MB game does not
+           sit in memory three times over while it is stitched together. */
+        var romBlob = new Blob(parts, { type: 'application/octet-stream' });
+        var head = new Uint8Array(await romBlob.slice(0, 8).arrayBuffer());
+        var magic = '';
+        for (var i = 0; i < head.length; i++) magic += String.fromCharCode(head[i]);
+        if (magic.indexOf('MComprHD') !== 0) {
+          throw new Error('The downloaded disc image is damaged. Tap Try again to repair it.');
+        }
+
+        if (typeof File === 'function') {
+          romFile = new File([romBlob], GAME.fileName, { type: 'application/octet-stream' });
+        } else {
+          romFile = romBlob;
+        }
+
+        setStatus('Disc ready — press ENGAGE');
+        setMeta(megabytes(romBlob.size) + ' MB ready');
+        setProgress(100);
+        startNote.textContent = megabytes(romBlob.size) + ' MB ready — click to launch the emulator';
+        startBtn.style.display = 'block';
+        busy = false;
+      } catch (e) {
+        showError(e && e.message ? e.message : e);
+      }
+    }
+
+    /* ---- emulator ----------------------------------------------------- */
+    async function pickBios() {
+      for (var i = 0; i < BIOS_URLS.length; i++) {
+        try {
+          var probe = await fetch(BIOS_URLS[i], { method: 'HEAD', cache: 'no-store' });
+          if (probe.ok) return BIOS_URLS[i];
+        } catch (e) { /* try the next mirror */ }
+      }
+      /* Let the emulator try anyway; it shows its own message if it fails. */
+      return BIOS_URLS[0];
+    }
+
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = src;
+        script.onload = function () { resolve(src); };
+        script.onerror = function () { reject(new Error('Could not reach ' + src)); };
+        document.body.appendChild(script);
+      });
+    }
+
+    function hideLoaderSoon() {
+      clearInterval(factTimer);
+      setTimeout(function () { loaderEl.classList.add('hide'); }, 1200);
+    }
+
+    async function startEmulator() {
+      if (!romFile || emulatorLoading) return;
+      emulatorLoading = true;
+      startBtn.style.display = 'none';
+      loaderEl.classList.remove('hide');
+      setStatus('Arming the emulator…');
+      setProgress(97);
+
+      var bios = await pickBios();
+
+      window.EJS_player = '#game';
+      window.EJS_core = 'psx';
+      /* Must end in .chd: the emulator uses this name to detect the disc
+         format. Without it the game loads to a black screen. */
+      window.EJS_gameName = GAME.fileName;
+      window.EJS_color = '#0064ff';
+      window.EJS_startOnLoaded = true;
+      window.EJS_gameUrl = romFile;
+      window.EJS_biosUrl = bios;
+
+      window.EJS_ready = function () {
+        setStatus('Core online — booting…');
+        setProgress(100);
+        hideLoaderSoon();
+      };
+
+      var lastError = null;
+      for (var i = 0; i < EMULATORS.length; i++) {
+        try {
+          window.EJS_pathtodata = EMULATORS[i].data;
+          setStatus('Loading the emulator (' + (i + 1) + ' of ' + EMULATORS.length + ')…');
+          await loadScript(EMULATORS[i].loader);
+          watchForFirstFrame();
+          return;
+        } catch (e) {
+          lastError = e;
+        }
+      }
+      showError(
+        'The emulator could not be loaded. ' +
+        (lastError && lastError.message ? lastError.message : '') +
+        ' Check your internet connection, then tap Try again.'
+      );
+    }
+
+    /* If the emulator's own ready event is missed, the first canvas it adds
+       is enough to know the game is running, so the loader does not stay up. */
+    function watchForFirstFrame() {
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        if (loaderEl.classList.contains('hide')) { clearInterval(timer); return; }
+        var canvas = document.querySelector('#game canvas');
+        if (canvas) {
+          clearInterval(timer);
+          setStatus('Core online — booting…');
+          setProgress(100);
+          hideLoaderSoon();
+          return;
+        }
+        if (tries > 300) {
+          clearInterval(timer);
+          setStatus('The emulator is taking too long. Reload the page to try again.');
+        }
+      }, 500);
+    }
+
+    document.getElementById('start-click').addEventListener('click', function () {
+      startEmulator();
+    });
+
+    retryBtn.addEventListener('click', function () {
+      errEl.style.display = 'none';
+      if (romFile) {
+        document.getElementById('game').innerHTML = '';
+        window.EJS_emulator = null;
+        emulatorLoading = false;
+        startEmulator();
+      } else {
+        loaderEl.classList.remove('hide');
+        mergeAll();
+      }
+    });
+
+    mergeAll();
+  })();
+  </script>
+</body>
+</html>
