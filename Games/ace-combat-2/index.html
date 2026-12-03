@@ -140,6 +140,13 @@
       box-shadow: 0 8px 22px rgba(0,150,255,0.25);
     }
     #err a { color: #8b5cf6; font-size: 14px; }
+    .noscript {
+      position: fixed; inset: 0; z-index: 1000; display: flex; flex-wrap: wrap;
+      gap: 10px; align-items: center; justify-content: center; padding: 24px;
+      background: #0a0f18; color: #c5daf0; font-family: system-ui, sans-serif;
+      text-align: center;
+    }
+    .noscript a { color: #8b5cf6; }
     @media (max-width: 420px) {
       .radar { width: 96px; height: 96px; margin-bottom: 20px; }
       .fact-box { margin-top: 20px; min-height: 64px; }
@@ -148,6 +155,10 @@
   </style>
 </head>
 <body>
+  <noscript>
+    <div class="noscript">This game needs JavaScript turned on. <a href="/">← Back to games</a></div>
+  </noscript>
+
   <div id="err">
     <h1>Ace Combat 2 failed to load</h1>
     <code id="err-msg"></code>
@@ -155,7 +166,6 @@
       <button type="button" id="err-retry">Try again</button>
       <a href="/">← Back to games</a>
     </div>
-    <noscript><code>This game needs JavaScript turned on.</code></noscript>
   </div>
 
   <div id="loader">
@@ -189,6 +199,7 @@
       fileName: "Ace Combat 2 (USA).chd",
       min: 1,
       max: 17,
+      totalBytes: 336324767,
       facts: [
                   "Ace Combat 2 was released on the original PlayStation in 1997.",
                   "Namco developed and published Ace Combat 2.",
@@ -296,6 +307,13 @@
               lastProblem = 'The download server sent an empty file.';
               continue;
             }
+            /* Some networks stop a large file at a fixed size and still
+               report success. The announced size catches that. */
+            var announced = parseInt(response.headers.get('content-length') || '0', 10);
+            if (announced && blob.size < announced) {
+              lastProblem = 'The download was cut short by the network at ' + megabytes(blob.size) + ' MB.';
+              continue;
+            }
             return blob;
           } catch (e) {
             lastProblem = (e && e.message) ? e.message : 'Network error.';
@@ -307,6 +325,14 @@
         ' could not be downloaded. ' + lastProblem +
         ' Check your internet connection, then tap Try again — it continues from this part.'
       );
+    }
+
+    function resetDownload() {
+      parts = new Array(TOTAL_PARTS);
+      nextPart = 0;
+      loadedBytes = 0;
+      setProgress(0);
+      setMeta('0 MB · part 0/' + TOTAL_PARTS);
     }
 
     async function mergeAll() {
@@ -334,11 +360,20 @@
         /* Blobs are kept by the browser on disk, so a 400 MB game does not
            sit in memory three times over while it is stitched together. */
         var romBlob = new Blob(parts, { type: 'application/octet-stream' });
+        if (romBlob.size !== GAME.totalBytes) {
+          resetDownload();
+          throw new Error(
+            'The disc image is incomplete: got ' + megabytes(romBlob.size) + ' MB of ' +
+            megabytes(GAME.totalBytes) + ' MB. Your network may be cutting large downloads short. ' +
+            'Tap Try again to download it again.'
+          );
+        }
         var head = new Uint8Array(await romBlob.slice(0, 8).arrayBuffer());
         var magic = '';
         for (var i = 0; i < head.length; i++) magic += String.fromCharCode(head[i]);
         if (magic.indexOf('MComprHD') !== 0) {
-          throw new Error('The downloaded disc image is damaged. Tap Try again to repair it.');
+          resetDownload();
+          throw new Error('The downloaded disc image is damaged. Tap Try again to download it again.');
         }
 
         if (typeof File === 'function') {
