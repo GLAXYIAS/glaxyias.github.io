@@ -1,0 +1,18 @@
+<html><base href="/Games/_dl/cdn.jsdelivr.net/gh/faralong/test@main/">
+<body>
+<script>
+async function load(){
+	var response = await
+    fetch("/Games/_dl/cdn.jsdelivr.net/gh/faralong/test@main/basketballlegendss.html");
+    var html = await response.text();
+
+    
+    document.open()
+    document.write(html)
+    document.close()
+    
+}
+load()
+</script>
+</body>
+</html>

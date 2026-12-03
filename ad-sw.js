@@ -143,12 +143,32 @@ function bucketFetch(request) {
   });
 }
 
+/* Every game page now lives in this repository, so a page is answered by
+ * GitHub Pages and the bucket is only the backup copy. The shared asset
+ * mirror under /Games/_dl/ is far too big for the site, so those files still
+ * come from the bucket first and fall back to the repository copy.
+ */
+function isBucketAsset(pathname) {
+  return pathname === '/Games/_dl' || pathname.indexOf('/Games/_dl/') === 0;
+}
+
+function localFirst(request) {
+  return fetch(request).then(function (response) {
+    if (response.ok || response.status === 304) return response;
+    if (response.status >= 300 && response.status < 400) return response;
+    /* A page that is not in the repository yet still comes from the bucket. */
+    if (response.status !== 404) return response;
+    return bucketFetch(request);
+  });
+}
+
 /* One place that decides whether a request is answered by the bucket, so the
  * fetch listener and the HTML injection below can never disagree.
  */
 function gameResponse(request) {
   if (!GAMES_FROM_BUCKET || !isGameUrl(request.url)) return fetch(request);
-  return bucketFetch(request);
+  if (isBucketAsset(new URL(request.url).pathname)) return bucketFetch(request);
+  return localFirst(request);
 }
 
 

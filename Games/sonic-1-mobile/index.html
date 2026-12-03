@@ -1,0 +1,170 @@
+<!-- Ultimate Game Stash file--> 
+<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
+<!-- sound doesnt work at all, thats abt the only issue tho. --> 
+
+<!doctype html>
+<html lang="en-us">
+<head><base href="/Games/_dl/cdn.jsdelivr.net/gh/UGBONTOP/sonic-1-jsdlivr@main/js/">
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>cool ixl work</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #000; font-family: 'Inter', sans-serif; text-align: center; }
+        #canvasWrapper { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; background: black; z-index: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        canvas { display: block; position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; -ms-interpolation-mode: nearest-neighbor; outline: none; }
+        #output { display: none; }
+        #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #333; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; transition: opacity 0.4s ease; }
+        #loading-screen.fade-out { opacity: 0; pointer-events: none; }
+        #loading-screen.hidden { display: none; }
+        .loading-mb { color: #eee; font-size: 15px; font-weight: 700; }
+        .control-panel { position: fixed; top: 15px; right: 15px; z-index: 1001; }
+        .game-btn { background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: white; padding: 8px 12px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(4px); transition: all 0.2s; min-width: 130px; font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="canvasWrapper">
+        <canvas id="canvas" tabindex="0" width="848" height="480" onclick="window.focus();" oncontextmenu="event.preventDefault();"></canvas>
+    </div>
+
+    <div id="loading-screen">
+        <div class="loading-mb" id="mb-text">0.0 MB / 75.0 MB</div>
+    </div>
+
+    <div class="control-panel">
+        <button id="fullscreen-button" class="game-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            Fullscreen
+        </button>
+    </div>
+
+    <script type="text/javascript">
+        const $ = id => document.getElementById(id);
+        var totalSizeMB = 75.0;
+
+        function finishLoading() {
+            $('mb-text').textContent = totalSizeMB.toFixed(1) + ' MB / ' + totalSizeMB.toFixed(1) + ' MB';
+            setTimeout(() => {
+                $('loading-screen').classList.add('fade-out');
+                $('loading-screen').addEventListener('transitionend', () => $('loading-screen').classList.add('hidden'), { once: true });
+            }, 400);
+        }
+
+        $('fullscreen-button').onclick = () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+        };
+
+        (function() {
+            const BASE_W = 848, BASE_H = 480;
+            function applyFit(el) {
+                if (!el) return;
+                const vw = window.innerWidth, vh = window.innerHeight;
+                const isFS = !!document.fullscreenElement;
+                const scale = isFS ? Math.max(vw/BASE_W, vh/BASE_H) : Math.min(vw/BASE_W, vh/BASE_H);
+                const dw = Math.round(BASE_W * scale), dh = Math.round(BASE_H * scale);
+                el.style.width = dw + 'px'; el.style.height = dh + 'px';
+                el.style.left = Math.round((vw - dw)/2) + 'px'; el.style.top = Math.round((vh - dh)/2) + 'px';
+            }
+            window.addEventListener('resize', () => document.querySelectorAll('canvas').forEach(applyFit));
+            document.addEventListener('fullscreenchange', () => document.querySelectorAll('canvas').forEach(applyFit));
+            setInterval(() => document.querySelectorAll('canvas').forEach(applyFit), 1000);
+        })();
+
+        var DB_NAME = 'sonic1-saves', STORE_NAME = 'files';
+        var _saveDB = null;
+        var _savePath = null; 
+        var _saveTimer = null;
+
+        function openSaveDB(cb) {
+            if (_saveDB) { cb(_saveDB); return; }
+            var r = indexedDB.open(DB_NAME, 1);
+            r.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains(STORE_NAME)) e.target.result.createObjectStore(STORE_NAME); };
+            r.onsuccess = e => { _saveDB = e.target.result; cb(_saveDB); };
+            r.onerror = e => console.warn('[Save] DB open error', e);
+        }
+
+        function persistSave() {
+            if (!_savePath) return;
+            try {
+                var data = new Uint8Array(FS.readFile(_savePath));
+                openSaveDB(db => {
+                    var tx = db.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).put(data, 'SData.bin');
+                    tx.oncomplete = () => console.log('[Save] Saved', data.byteLength, 'bytes from', _savePath);
+                    tx.onerror = e => console.warn('[Save] DB write error', e);
+                });
+            } catch(e) { console.warn('[Save] Could not read', _savePath, e); }
+        }
+
+        function scheduleSave() {
+            clearTimeout(_saveTimer);
+            _saveTimer = setTimeout(persistSave, 800);
+        }
+
+        function tryRestoreTo(path, data) {
+            try { FS.writeFile(path, data); console.log('[Save] Restored', data.byteLength, 'bytes to', path); return true; }
+            catch(e) { return false; }
+        }
+
+        function installWriteHooks() {
+            var origClose = FS.close;
+            FS.close = function(stream) {
+                var res = origClose.apply(this, arguments);
+                if (stream && stream.path && stream.path.includes('SData')) scheduleSave();
+                return res;
+            };
+            var origWrite = FS.write;
+            FS.write = function(stream, buffer, offset, length, position) {
+                var res = origWrite.apply(this, arguments);
+                if (stream && stream.path && stream.path.includes('SData')) scheduleSave();
+                return res;
+            };
+            console.log('[Save] Write hooks installed');
+        }
+
+        function preRunRestore() {
+            Module.addRunDependency('idb-restore');
+            openSaveDB(db => {
+                var req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('SData.bin');
+                req.onsuccess = ev => {
+                    if (ev.target.result) {
+                        var data = ev.target.result;
+                        ['/SData.bin', '/home/web_user/SData.bin'].forEach(p => {
+                            try { FS.writeFile(p, data); console.log('[Save] Pre-loaded to', p, '(' + data.byteLength + 'b)'); } catch(e) {}
+                        });
+                        _savePath = '/SData.bin';
+                    } else {
+                        console.log('[Save] No save in DB yet, starting fresh');
+                    }
+                    Module.removeRunDependency('idb-restore');
+                };
+                req.onerror = e => {
+                    console.warn('[Save] DB read error', e);
+                    Module.removeRunDependency('idb-restore');
+                };
+            });
+        }
+
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSave(); });
+        window.addEventListener('beforeunload', persistSave);
+
+        var Module = {
+            preRun: [preRunRestore],
+            postRun: [() => { finishLoading(); setTimeout(() => { _savePath = _savePath || '/SData.bin'; installWriteHooks(); }, 300); }],
+            canvas: $('canvas'),
+            setStatus: text => {
+                var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
+                if (m) {
+                    var percent = Math.round((parseFloat(m[2]) / parseFloat(m[4])) * 100);
+                    $('mb-text').textContent = (percent / 100 * totalSizeMB).toFixed(1) + ' MB / ' + totalSizeMB.toFixed(1) + ' MB';
+                }
+            }
+        };
+    </script>
+    <script async src="/Games/_dl/cdn.jsdelivr.net/gh/UGBONTOP/sonic-1-jsdlivr@main/js/index.js"></script>
+</body>
+</html>
