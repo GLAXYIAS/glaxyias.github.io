@@ -130,7 +130,6 @@
       '#nx-call-launcher.live{border-color:#2f8a5b}',
       '#nx-call-launcher .nx-call-label{white-space:nowrap}',
       'html.nx-tos-locked #nx-call-launcher{display:none !important}',
-      '#nx-tos-gate ~ #nx-call-launcher{display:none !important}',
       '.nx-call-live-dot{display:none;width:7px;height:7px;border-radius:50%;background:#35d07f;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px rgba(53,208,127,.13)}',
       '@media(max-width:600px){#nx-call-launcher{right:12px;bottom:12px;min-height:44px;padding:0 14px 0 12px;font-size:12px}}',
       '@media(max-width:380px){#nx-call-launcher .nx-call-label{display:none}#nx-call-launcher{padding:0 13px}}'

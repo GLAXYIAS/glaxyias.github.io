@@ -376,6 +376,18 @@ nav {
   max-width: none;
 }
 
+/* Shown in the grid when a search or filter leaves nothing to list. */
+#nx-empty-games {
+  grid-column: 1 / -1;
+  margin: 18px 4px;
+  padding: 18px;
+  border: 1px dashed #5d3a78;
+  border-radius: 14px;
+  color: #b0a8c0;
+  font: 600 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  text-align: center;
+}
+
 .game-card {
   position: relative;
   background: var(--bg-sidebar) !important;

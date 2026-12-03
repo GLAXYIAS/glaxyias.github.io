@@ -10572,7 +10572,6 @@ function renderLibraryGrid(gamesArray) {
     const empty = document.createElement("p");
     empty.id = "nx-empty-games";
     empty.textContent = "No games match that. Try another word, or clear the filters.";
-    empty.style.cssText = "grid-column:1/-1;margin:18px 4px;padding:18px;border:1px dashed #5d3a78;border-radius:14px;color:#b0a8c0;font:600 14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;";
     gameGrid.appendChild(empty);
     return;
   }
