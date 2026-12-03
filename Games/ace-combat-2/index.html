@@ -387,8 +387,8 @@
       return error;
     }
 
-    function namedError(name, message) {
-      var error = new Error(message || name);
+    function namedError(name) {
+      var error = new Error(name);
       error.name = name;
       return error;
     }

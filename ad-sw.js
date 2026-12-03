@@ -153,7 +153,12 @@ function isBucketAsset(pathname) {
 }
 
 function localFirst(request) {
-  return fetch(request).then(function (response) {
+  /* Game pages are 32 KB and change with every deploy. A navigation asks the
+   * network for the current page instead of replaying a ten-minute-old copy,
+   * so a fix shows up on the first reload; other files keep their cache. */
+  var options;
+  if (request.mode === 'navigate') options = { cache: 'no-store' };
+  return fetch(request, options).then(function (response) {
     if (response.ok || response.status === 304) return response;
     if (response.status >= 300 && response.status < 400) return response;
     /* A page that is not in the repository yet still comes from the bucket. */
