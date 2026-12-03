@@ -10577,7 +10577,6 @@ function renderLibraryGrid(gamesArray) {
   const TARGET_COLS = 4; // preferred columns on desktop
   const MAX_CARD = 148; // keep cards smaller / square
 
-  const scroller = gameGrid.parentElement || document.documentElement;
   const spacer = document.createElement("div");
   spacer.id = "nx-virtual-spacer";
   spacer.style.cssText = "position:relative;width:100%;";
@@ -10587,14 +10586,10 @@ function renderLibraryGrid(gamesArray) {
   spacer.appendChild(windowEl);
   gameGrid.appendChild(spacer);
 
-  // Override grid layout while virtualizing — cards positioned absolutely in rows
-  gameGrid.style.display = "block";
-  gameGrid.style.minHeight = "0";
-  gameGrid.style.overflow = "hidden";
-  gameGrid.style.boxSizing = "border-box";
-  gameGrid.style.width = "100%";
-
   let cols = 1;
+  let colGap = GAP;
+  let lastCols = 0;
+  let lastCardSize = 0;
   let rowH = MAX_CARD + GAP;
   let totalRows = 1;
   let raf = 0;
@@ -10603,20 +10598,25 @@ function renderLibraryGrid(gamesArray) {
   const cardPool = new Map(); // id -> element
 
   function measure() {
-    // clientWidth already excludes scrollbar; subtract a little so the right column is never clipped
-    const raw = Math.max(gameGrid.clientWidth || gameGrid.offsetWidth || 600, 200);
-    const width = Math.max(raw - 8, 180);
-    if (width < 520) cols = 2;
-    else if (width < 760) cols = 3;
-    else cols = TARGET_COLS;
-    // Slightly smaller than full width so they breathe and don't clip
-    const colW = (width - GAP * (cols - 1)) / cols;
-    window.__nxCardSize = Math.max(96, colW * 0.92);
+    /* Columns and gap come from the stylesheet, so the cards sit exactly on the
+     * same grid the page uses at every screen width instead of guessing. */
+    const cs = getComputedStyle(gameGrid);
+    const tracks = String(cs.gridTemplateColumns || "").split(" ").filter(function (t) {
+      return t && t !== "none";
+    });
+    const trackW = parseFloat(tracks[0]) || 0;
+    colGap = parseFloat(cs.columnGap) || GAP;
+    cols = tracks.length || TARGET_COLS;
+    window.__nxCardSize = Math.max(96, Math.round(trackW || MAX_CARD));
     totalRows = Math.ceil(list.length / cols) || 1;
-    rowH = window.__nxCardSize + GAP;
-    // Center the row of smaller cards in the available width
-    window.__nxXOff = Math.max(0, (raw - (cols * window.__nxCardSize + (cols - 1) * GAP)) / 2);
+    rowH = window.__nxCardSize + colGap;
     spacer.style.height = (totalRows * rowH) + "px";
+    /* A scrollbar or a late layout can change the column width after the first
+     * paint, so say when the sizes moved and let the caller lay the cards out again. */
+    const changed = cols !== lastCols || window.__nxCardSize !== lastCardSize;
+    lastCols = cols;
+    lastCardSize = window.__nxCardSize;
+    return changed;
   }
 
   function makeCard(game) {
@@ -10693,14 +10693,12 @@ function renderLibraryGrid(gamesArray) {
 
   function paint() {
     raf = 0;
-    measure();
-    const width = Math.max(gameGrid.clientWidth || 600, 200);
+    const remeasured = measure();
     const size = window.__nxCardSize || 140;
-    const xOff = window.__nxXOff || 0;
     const view = viewRange();
     const startRow = Math.max(0, Math.floor(view.top / rowH) - OVERSCAN);
     const endRow = Math.max(startRow + 1, Math.min(totalRows, Math.ceil(view.bottom / rowH) + OVERSCAN));
-    if (startRow === lastStart && endRow === lastEnd && windowEl.childElementCount) return;
+    if (!remeasured && startRow === lastStart && endRow === lastEnd && windowEl.childElementCount) return;
     lastStart = startRow;
     lastEnd = endRow;
 
@@ -10720,7 +10718,7 @@ function renderLibraryGrid(gamesArray) {
         }
         card.style.width = size + "px";
         card.style.height = size + "px";
-        card.style.transform = "translate(" + (xOff + c * (size + GAP)) + "px," + (row * rowH) + "px)";
+        card.style.transform = "translate(" + (c * (size + colGap)) + "px," + (row * rowH) + "px)";
         card.style.display = "";
       }
     }
@@ -10752,6 +10750,10 @@ function renderLibraryGrid(gamesArray) {
   window.addEventListener("resize", onResize, { passive: true });
 
   paint();
+  /* Draw once more after the first layout, and again after a slow stylesheet or
+   * scrollbar settles, so the cards always match the real column width. */
+  requestAnimationFrame(function () { lastStart = -1; paint(); });
+  var lateLayout = setTimeout(function () { lastStart = -1; onScroll(); }, 400);
 
   window.__nxVirtual = {
     destroy: function () {
@@ -10761,8 +10763,8 @@ function renderLibraryGrid(gamesArray) {
       }
       window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
+      clearTimeout(lateLayout);
       cardPool.clear();
-      gameGrid.style.display = "";
     }
   };
 }

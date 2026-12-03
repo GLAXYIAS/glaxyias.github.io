@@ -363,6 +363,19 @@ nav {
   box-sizing: border-box;
 }
 
+/* The game list keeps only the rows on screen. Its spacer is one item that spans
+   every column, so the cards inside it line up with the normal grid tracks. */
+#nx-virtual-spacer {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* Cards on the short list are placed on the grid tracks by script, so the
+   narrow-window size cap would leave a gap at the end of every column. */
+#nx-virtual-window .game-card {
+  max-width: none;
+}
+
 .game-card {
   position: relative;
   background: var(--bg-sidebar) !important;

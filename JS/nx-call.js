@@ -18,7 +18,6 @@
   if (window.NXCall) return;
 
   var VOICE_PAGE = '/chat/voice.html';
-  var CHAT_PAGE = '/chat/chat.html';
   var ROOM_KEY = 'nxVoiceRoom';
   var LIVE_KEY = 'nxCallLive';
   var LIVE_FRESH_MS = 8000;
@@ -96,14 +95,9 @@
     openCall(live ? live.room : (room || savedRoom()));
   }
 
-  function closeCall() {
-    if (isVoicePage()) location.assign(CHAT_PAGE);
-  }
-
   window.NXCall = {
     open: openCall,
     openChat: openChatCall,
-    close: closeCall,
     live: readLive,
     room: savedRoom
   };
