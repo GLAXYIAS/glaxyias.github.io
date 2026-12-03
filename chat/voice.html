@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#140d1c">
   <title>Voice and video call — NULL Grades</title>
-  <link rel="stylesheet" href="/chat/voice.css?v=20261203vc8">
+  <link rel="stylesheet" href="/chat/voice.css?v=20261203vc11">
   <style>
     #nxv-boot {
       min-height: 100vh;
@@ -133,6 +133,12 @@
           <div class="nxv-invited hidden" id="nxv-invited">
             <span class="nxv-code-label" id="nxv-invited-label">Private code</span>
             <div class="nxv-code nxv-code-block" id="nxv-join-code">NX-ABCDE-FGHJK</div>
+          </div>
+
+          <div class="nxv-dupe hidden" id="nxv-dupe" role="status" aria-live="polite">
+            <strong>Already in a call</strong>
+            <p>This call is open in another tab. Switch to that tab to keep talking.</p>
+            <button type="button" class="nxv-link" id="nxv-dupe-join">Join here anyway</button>
           </div>
 
           <label class="nxv-field nxv-join-name"><span>Your name</span><input id="nxv-join-name" maxlength="32" autocomplete="nickname" placeholder="Guest"></label>
@@ -290,7 +296,7 @@
     .nxv-brand-text { display: none; }
   }
   </style>
-  <script src="/chat/voice.js?v=20261203vc10"></script>
+  <script src="/chat/voice.js?v=20261203vc11"></script>
   <script>
   (function () {
     'use strict';

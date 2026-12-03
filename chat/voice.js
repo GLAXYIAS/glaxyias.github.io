@@ -15,7 +15,7 @@
 /* A page cached before the screen moved into voice.html asks for this newer
    script, which no longer builds the screen. Reload once with a fresh page
    address (keeping the share code) instead of showing a blank call. */
-var NXV_SCREEN_VERSION = '20261203vc9';
+var NXV_SCREEN_VERSION = '20261203vc11';
 if (!document.getElementById('nxv-app')) {
   var screenTried = false;
   try { screenTried = sessionStorage.getItem('nxvScreenReload') === '1'; } catch (e) {}
@@ -49,6 +49,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   var PROD_SERVER = 'wss://nx-voice-room.jlsniperelite4.workers.dev';
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
   var LIVE_KEY = 'nxCallLive';
+  var RETURN_KEY = 'nxvCallReturn';
+  var dupeDismissed = false;
   var NAME_KEY = 'nxCallName';
   var MIC_KEY = 'nxCallMic';
   var CAM_KEY = 'nxCallCam';
@@ -79,11 +81,28 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   if (privateRoomLink) invitedRoom = '';
   var invitedCode = normalizeCode(params.get('code'));
   var badInvite = !!params.get('code') && !invitedCode;
+  /* A reload should come back to the same private meeting. The tab remembers
+     the call it joined for a short time; the host or guest role is restored
+     too, so leaving afterwards still behaves correctly. */
+  var savedCall = (function () {
+    try {
+      var raw = sessionStorage.getItem(RETURN_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || typeof data.code !== 'string' || !data.code) return null;
+      if (!(typeof data.at === 'number' && Date.now() - data.at < 10 * 60 * 1000)) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  })();
+  var returnCall = !!(invitedCode && savedCall && savedCall.code === invitedCode);
   var callMode = invitedRoom ? 'open' : 'private';
   var privateCode = invitedCode || (invitedRoom ? '' : newCode());
   var room = invitedRoom || '';
   var invited = !!(invitedCode || invitedRoom);
   var startedHere = !invited;
+  if (returnCall) startedHere = !!savedCall.host;
   function dbg() {
     if (!DEBUG || !window.console) return;
     try { console.log.apply(console, ['[nxv]'].concat(Array.prototype.slice.call(arguments))); } catch (e) { /* ignore */ }
@@ -213,7 +232,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     friendAvatar: byId('nxv-friend-avatar'),
     friendName: byId('nxv-friend-name'),
     friendState: byId('nxv-friend-state'),
-    toast: byId('nxv-toast')
+    toast: byId('nxv-toast'),
+    dupe: byId('nxv-dupe'),
+    dupeJoin: byId('nxv-dupe-join')
   };
 
   // ---------------------------------------------------------------- helpers
@@ -573,8 +594,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
 
     if (message.t === 'peer-left') {
-      if (message.id && state.peerId && message.id !== state.peerId) return;
-      peerGone();
+      if (!state.peerId) return;
+      if (message.id && message.id !== state.peerId) return;
+      peerDropped();
       return;
     }
 
@@ -602,7 +624,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
 
     if (message.t === 'bye') {
-      peerGone();
+      if (!state.peerId) return;
+      if (message.id && message.id !== state.peerId) return;
+      peerLeft();
       return;
     }
 
@@ -611,7 +635,18 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
   }
 
-  function peerGone() {
+  function peerDropped() {
+    closePeer();
+    state.peerId = '';
+    state.peerName = '';
+    state.peerMedia = { mic: true, cam: true, screen: false };
+    state.startedAt = 0;
+    setPhase(state.joined ? 'waiting' : 'idle');
+    updateUI();
+    if (state.joined) toast('Your friend lost connection. Waiting for them to come back.');
+  }
+
+  function peerLeft() {
     closePeer();
     state.peerId = '';
     state.peerName = '';
@@ -949,6 +984,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       startedHere = false;
       room = '';
     }
+    if (returnCall) startedHere = !!savedCall.host;
 
     state.connecting = true;
     setPhase('joining');
@@ -995,6 +1031,17 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       state.attempt = 0;
       state.peerRetry = 0;
 
+      if (callMode === 'private' && privateCode) {
+        try {
+          sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+            code: privateCode,
+            host: startedHere,
+            withVideo: !!camTrack,
+            at: Date.now()
+          }));
+        } catch (e) { /* ignore */ }
+      }
+
       attachPreview();
       els.join.classList.add('hidden');
       setPhase('waiting');
@@ -1028,6 +1075,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     stopLocal();
     stopHeartbeat();
     clearLive();
+    try { sessionStorage.removeItem(RETURN_KEY); } catch (e) { /* ignore */ }
+    dupeDismissed = false;
     clearTimeout(state.wsRetryTimer);
     state.wsRetryTimer = null;
     state.peerId = '';
@@ -1062,6 +1111,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     stopLocal();
     stopHeartbeat();
     clearLive();
+    try { sessionStorage.removeItem(RETURN_KEY); } catch (e) { /* ignore */ }
     state.peerId = '';
     state.peerName = '';
     state.myId = '';
@@ -1411,6 +1461,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
 
     refreshInvite();
+    refreshDupe();
     document.title = (phase === 'connected' ? '● In call' : 'Voice & video') + ' · NULL Grades';
   }
 
@@ -1498,6 +1549,26 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     if (document.activeElement !== els.joinName && els.joinName.value !== myName) els.joinName.value = myName;
   }
 
+  /* If the same private call is already running in another tab on this
+     browser, say so before a second join is made. */
+  function refreshDupe() {
+    if (!els.dupe) return;
+    var show = false;
+    if (!dupeDismissed && !returnCall && !state.joined && callMode === 'private' && privateCode) {
+      try {
+        var raw = localStorage.getItem(LIVE_KEY);
+        if (raw) {
+          var data = JSON.parse(raw);
+          if (data && data.joined && data.winId !== myWinId && data.code === privateCode &&
+              typeof data.at === 'number' && Date.now() - data.at < 8000) {
+            show = true;
+          }
+        }
+      } catch (e) { /* ignore */ }
+    }
+    els.dupe.classList.toggle('hidden', !show);
+  }
+
   function joinWithCode(withVideo) {
     var clean = normalizeCode(els.codeInput.value);
     if (!clean) {
@@ -1569,6 +1640,12 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
   els.joinAv.addEventListener('click', function () { join(true); });
   els.joinAudio.addEventListener('click', function () { join(false); });
+  if (els.dupeJoin) {
+    els.dupeJoin.addEventListener('click', function () {
+      dupeDismissed = true;
+      refreshDupe();
+    });
+  }
   els.joinCodeAv.addEventListener('click', function () { joinWithCode(true); });
   els.joinCodeAudio.addEventListener('click', function () { joinWithCode(false); });
   els.joinSettings.addEventListener('click', function () { openSettings(); });
@@ -1702,6 +1779,13 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   }
   renderJoinCard();
   updateUI();
+  if (returnCall) {
+    setTimeout(function () {
+      if (!state.joined && !state.connecting && !document.getElementById('nx-tos-gate')) {
+        join(!!savedCall.withVideo);
+      }
+    }, 600);
+  }
   if (privateRoomLink) {
     setTab('code');
     showJoinError('That is a private call. Enter the share code to join.');
