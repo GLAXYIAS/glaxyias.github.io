@@ -2,11 +2,11 @@
  * NULL Grades site-wide voice and video button.
  *
  * Loaded once from /JS/adblock.js, which every page already includes. It adds a
- * small Voice button to the corner of the page and knows which room to use:
+ * small Voice button to the corner of the page and knows where to go:
  *
- *   - In the chat, # voice opens the same room in this browser; the call page
- *     shows the invite link to send to the friend.
- *   - Everywhere else it uses the same saved room.
+ *   - If a call is already running in another tab, the button goes back to it.
+ *   - Otherwise it opens a new private meeting. The call page makes a short
+ *     share code, and only people with that code can join the room.
  *
  * The call is the real page /chat/voice.html and it opens as a normal page.
  * Nothing is put in a frame: a frame can be blocked, can miss the camera or
@@ -18,43 +18,14 @@
   if (window.NXCall) return;
 
   var VOICE_PAGE = '/chat/voice.html';
-  var ROOM_KEY = 'nxVoiceRoom';
   var LIVE_KEY = 'nxCallLive';
   var LIVE_FRESH_MS = 8000;
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
+  var CODE_RE = /^NX-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{5}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{5}$/;
 
   function safeRoom(value) {
     var room = String(value == null ? '' : value).trim().toLowerCase();
     return ROOM_RE.test(room) ? room : '';
-  }
-
-  function randomRoom() {
-    var bytes = new Uint8Array(5);
-    try {
-      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
-      else throw new Error('no crypto');
-    } catch (e) {
-      for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    var code = '';
-    for (var j = 0; j < bytes.length; j++) code += ('0' + bytes[j].toString(16)).slice(-2);
-    return 'nxvoice-' + code;
-  }
-
-  function savedRoom() {
-    try {
-      var saved = safeRoom(localStorage.getItem(ROOM_KEY));
-      if (saved) return saved;
-    } catch (e) { /* private mode */ }
-    var room = randomRoom();
-    saveRoom(room);
-    return room;
-  }
-
-  function saveRoom(room) {
-    try {
-      if (ROOM_RE.test(room)) localStorage.setItem(ROOM_KEY, room);
-    } catch (e) { /* ignore */ }
   }
 
   function gateOpen() {
@@ -72,6 +43,7 @@
       var data = JSON.parse(raw);
       if (!data || typeof data !== 'object') return null;
       if (!data.joined || !safeRoom(data.room)) return null;
+      if (data.private && !CODE_RE.test(String(data.code || ''))) data.code = '';
       if (typeof data.at !== 'number' || Date.now() - data.at > LIVE_FRESH_MS) return null;
       return data;
     } catch (e) {
@@ -79,27 +51,39 @@
     }
   }
 
-  /* Opening the call means going to the call page. The room travels in the
-   * address so a refresh or a shared link keeps the same call. */
-  function openCall(room, opts) {
-    var wanted = safeRoom(room) || savedRoom();
-    saveRoom(wanted);
-    var url = VOICE_PAGE + '?room=' + encodeURIComponent(wanted);
-    if (opts && opts.server) url += '&server=' + encodeURIComponent(opts.server);
+  function goToCall(query) {
+    var url = VOICE_PAGE + (query || '');
     if (location.pathname + location.search === url) return;
     location.assign(url);
   }
 
+  /* A fresh visit opens a new private meeting; the call page makes the code.
+   * A room name is only used for an old open-call link. */
+  function openCall(room) {
+    var wanted = safeRoom(room);
+    goToCall(wanted ? '?room=' + encodeURIComponent(wanted) : '');
+  }
+
+  function openLive(live) {
+    if (live.private && CODE_RE.test(String(live.code || ''))) {
+      goToCall('?code=' + encodeURIComponent(live.code));
+      return;
+    }
+    goToCall('?room=' + encodeURIComponent(live.room));
+  }
+
   function openChatCall(room) {
     var live = readLive();
-    openCall(live ? live.room : (room || savedRoom()));
+    if (live) { openLive(live); return; }
+    var wanted = safeRoom(room);
+    if (wanted) { goToCall('?room=' + encodeURIComponent(wanted)); return; }
+    goToCall('');
   }
 
   window.NXCall = {
     open: openCall,
     openChat: openChatCall,
-    live: readLive,
-    room: savedRoom
+    live: readLive
   };
 
   function pathOf() {

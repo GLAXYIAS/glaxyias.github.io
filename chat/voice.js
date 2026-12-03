@@ -1,27 +1,27 @@
 /*
  * Voice and video call screen, used by /chat/voice.html.
  *
- * Copied on 2026-12-03 from the call server's own copy of this file
+ * Started on 2026-12-03 from the call server's own copy of this file
  * (https://nx-voice-room.jlsniperelite4.workers.dev/chat/voice.js, v20261202vc3)
  * so the page loads its screen from this site instead of another origin. The
  * call server is still used, but only for the connection messages
- * (wss://nx-voice-room.jlsniperelite4.workers.dev). If that copy changes, copy
- * it here again the same way.
+ * (wss://nx-voice-room.jlsniperelite4.workers.dev). This copy is now maintained
+ * here: it adds private calls, where a share code is turned into the room name
+ * so only people who have the code can find the room, plus the invite dialog.
  *
  * This file mounts itself into document.body as soon as it runs, so it must be
  * loaded at the end of the page, never in <head>.
  */
-document.body.insertAdjacentHTML('afterbegin', "\n<svg class=\"nxv-sprite\" aria-hidden=\"true\" focusable=\"false\">\n  <symbol id=\"i-mic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11\" rx=\"3\"></rect>\n    <path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6\"></path>\n  </symbol>\n  <symbol id=\"i-mic-off\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M9 9v2a3 3 0 0 0 4.6 2.6M15 10.5V5.5a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10 5.5M12 17.5V21M9 21h6M3 3l18 18\"></path>\n  </symbol>\n  <symbol id=\"i-cam\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"2.5\" y=\"6\" width=\"13\" height=\"12\" rx=\"2.5\"></rect>\n    <path d=\"m15.5 10 6-3.2v10.4l-6-3.2\"></path>\n  </symbol>\n  <symbol id=\"i-cam-off\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M10.5 6H13a2.5 2.5 0 0 1 2.5 2.5v2.2M15.5 15.5A2.5 2.5 0 0 1 13 18H5a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 5 6M21.5 6.8v10.4l-6-3.2M3 3l18 18\"></path>\n  </symbol>\n  <symbol id=\"i-screen\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"2.5\" y=\"4\" width=\"19\" height=\"13\" rx=\"2\"></rect>\n    <path d=\"M8 21h8M12 17v4\"></path>\n  </symbol>\n  <symbol id=\"i-speaker\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 9.5v5h3.5L13 19V5L7.5 9.5H4Z\"></path>\n    <path d=\"M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11\"></path>\n  </symbol>\n  <symbol id=\"i-phone\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M6.2 3.5h3.2l1.7 4.1-2.4 1.7a12.5 12.5 0 0 0 5.9 5.9l1.7-2.4 4.1 1.7v3.2a2.3 2.3 0 0 1-2.5 2.3A18.2 18.2 0 0 1 3.9 6a2.3 2.3 0 0 1 2.3-2.5Z\"></path>\n  </symbol>\n  <symbol id=\"i-gear\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <circle cx=\"12\" cy=\"12\" r=\"3.2\"></circle>\n    <path d=\"M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z\"></path>\n  </symbol>\n  <symbol id=\"i-chat\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M21 11.5a8.4 8.4 0 0 1-8.5 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-5.2a8.4 8.4 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z\"></path>\n  </symbol>\n  <symbol id=\"i-link\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1\"></path>\n    <path d=\"M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1\"></path>\n  </symbol>\n</svg>\n\n<div class=\"nxv-app\" id=\"nxv-app\">\n  <header class=\"nxv-top\">\n    <div class=\"nxv-brand\">\n      <span class=\"nxv-logo\" aria-hidden=\"true\">N</span>\n      <div class=\"nxv-brand-text\">\n        <strong>Voice &amp; video</strong>\n        <span>NULL Grades</span>\n      </div>\n    </div>\n    <div class=\"nxv-top-right\">\n      <span class=\"nxv-status\"><span class=\"nxv-dot idle\" id=\"nxv-dot\"></span><span id=\"nxv-status-text\">Not in a call</span></span>\n      <span class=\"nxv-timer hidden\" id=\"nxv-timer\">00:00</span>\n      <a class=\"nxv-top-btn\" href=\"/chat/chat.html\" target=\"_blank\" rel=\"noopener\" title=\"Open the chat in a new tab\" aria-label=\"Open the chat in a new tab\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-chat\"></use></svg>\n      </a>\n      <button type=\"button\" class=\"nxv-top-btn\" id=\"nxv-copy-top\" title=\"Copy invite link\" aria-label=\"Copy invite link\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-link\"></use></svg>\n      </button>\n      <button type=\"button\" class=\"nxv-top-btn\" id=\"nxv-settings-btn\" title=\"Call settings\" aria-label=\"Open call settings\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-gear\"></use></svg>\n      </button>\n    </div>\n  </header>\n\n  <main class=\"nxv-main\">\n    <section class=\"nxv-stage\" aria-label=\"Call\">\n      <video class=\"nxv-remote\" id=\"nxv-remote\" autoplay playsinline></video>\n\n      <div class=\"nxv-empty\" id=\"nxv-empty\">\n        <div class=\"nxv-avatar\" id=\"nxv-peer-avatar\">?</div>\n        <h2 id=\"nxv-peer-title\">Waiting for your friend</h2>\n        <p id=\"nxv-peer-copy\">Send them the invite link to start the call.</p>\n        <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-copy-empty\">Copy invite link</button>\n      </div>\n\n      <div class=\"nxv-remote-top\">\n        <span class=\"nxv-name-chip hidden\" id=\"nxv-remote-name\">Friend</span>\n        <span class=\"nxv-badge hidden\" id=\"nxv-remote-mute\">Mic off</span>\n      </div>\n\n      <div class=\"nxv-self hidden\" id=\"nxv-self\">\n        <video id=\"nxv-self-video\" autoplay playsinline muted></video>\n        <div class=\"nxv-self-off\" id=\"nxv-self-off\">Camera off</div>\n        <span class=\"nxv-self-name\" id=\"nxv-self-name\">You</span>\n        <span class=\"nxv-badge hidden\" id=\"nxv-self-mute\">Mic off</span>\n      </div>\n\n      <div class=\"nxv-join\" id=\"nxv-join\">\n        <div class=\"nxv-join-card\">\n          <p class=\"nxv-eyebrow\">Voice &amp; video</p>\n          <h1>Talk while you chat.</h1>\n          <p class=\"nxv-join-copy\">Start the call here, then go back to the chat or browse any page on the site. This window stays open while you talk.</p>\n          <div class=\"nxv-join-actions\">\n            <button type=\"button\" class=\"nxv-btn primary\" id=\"nxv-join-av\">\n              <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-cam\"></use></svg>\n              Join with mic &amp; camera\n            </button>\n            <button type=\"button\" class=\"nxv-btn\" id=\"nxv-join-audio\">\n              <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-mic\"></use></svg>\n              Join with mic only\n            </button>\n          </div>\n          <p class=\"nxv-error hidden\" id=\"nxv-join-error\"></p>\n          <p class=\"nxv-fine\">Your browser will ask to use your microphone and camera. Nothing is recorded or saved. <button type=\"button\" class=\"nxv-link\" id=\"nxv-join-settings\">Choose mic or camera</button></p>\n        </div>\n      </div>\n    </section>\n\n    <aside class=\"nxv-side\" aria-label=\"Call details\">\n      <section class=\"nxv-card\">\n        <h2>Invite your friend</h2>\n        <p id=\"nxv-invite-lead\">Send this link. It opens this call.</p>\n        <div class=\"nxv-invite-row\">\n          <input id=\"nxv-invite\" readonly aria-label=\"Invite link\">\n          <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-copy\">Copy</button>\n        </div>\n        <p class=\"nxv-room-line\">Room code <strong id=\"nxv-room-code\">\u2014</strong></p>\n      </section>\n\n      <section class=\"nxv-card\">\n        <h2>In this call</h2>\n        <div class=\"nxv-person\">\n          <span class=\"nxv-person-avatar\" id=\"nxv-me-avatar\">Y</span>\n          <div><strong id=\"nxv-me-name\">You</strong><span id=\"nxv-me-state\">Not joined</span></div>\n        </div>\n        <div class=\"nxv-person\">\n          <span class=\"nxv-person-avatar\" id=\"nxv-friend-avatar\">?</span>\n          <div><strong id=\"nxv-friend-name\">Friend</strong><span id=\"nxv-friend-state\">Not here yet</span></div>\n        </div>\n      </section>\n\n      <section class=\"nxv-card\">\n        <h2>Keep chatting</h2>\n        <p>The call stays in this window while you use the rest of the site. <a href=\"/chat/chat.html\" target=\"_blank\" rel=\"noopener\">Open the chat in a new tab</a>.</p>\n      </section>\n    </aside>\n  </main>\n\n  <footer class=\"nxv-controls\" aria-label=\"Call controls\">\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-mic\" aria-pressed=\"false\" aria-label=\"Mute microphone\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-mic\"></use></svg>\n      <span id=\"nxv-mic-label\">Mic</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-cam\" aria-pressed=\"false\" aria-label=\"Turn camera on\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-cam-off\"></use></svg>\n      <span id=\"nxv-cam-label\">Camera</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-screen\" aria-pressed=\"false\" aria-label=\"Share your screen\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-screen\"></use></svg>\n      <span id=\"nxv-screen-label\">Share</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-sound\" aria-pressed=\"false\" aria-label=\"Mute the other person\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-speaker\"></use></svg>\n      <span id=\"nxv-sound-label\">Sound</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl danger\" id=\"nxv-leave\" aria-label=\"Leave the call\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-phone\"></use></svg>\n      <span>Leave</span>\n    </button>\n  </footer>\n</div>\n\n<dialog class=\"nxv-dialog-wrap\" id=\"nxv-settings\">\n  <form method=\"dialog\" class=\"nxv-dialog\">\n    <header class=\"nxv-dialog-head\">\n      <h2>Call settings</h2>\n      <button type=\"submit\" class=\"nxv-x\" aria-label=\"Close settings\">\u2715</button>\n    </header>\n    <label class=\"nxv-field\"><span>Your name</span><input id=\"nxv-name\" maxlength=\"32\" autocomplete=\"off\"></label>\n    <label class=\"nxv-field\"><span>Microphone</span><select id=\"nxv-mic-select\"></select></label>\n    <label class=\"nxv-field\"><span>Camera</span><select id=\"nxv-cam-select\"></select></label>\n    <label class=\"nxv-field\" id=\"nxv-speaker-row\"><span>Speaker</span><select id=\"nxv-speaker-select\"></select></label>\n    <p class=\"nxv-hint\">Changes apply right away. If you have not joined yet, these are used when you join.</p>\n    <div class=\"nxv-dialog-actions\"><button type=\"submit\" class=\"nxv-btn primary\">Done</button></div>\n  </form>\n</dialog>\n\n<div class=\"nxv-toast\" id=\"nxv-toast\" role=\"status\" aria-live=\"polite\"></div>\n\n");
+document.body.insertAdjacentHTML('afterbegin', "<svg class=\"nxv-sprite\" aria-hidden=\"true\" focusable=\"false\">\n  <symbol id=\"i-mic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11\" rx=\"3\"></rect>\n    <path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6\"></path>\n  </symbol>\n  <symbol id=\"i-mic-off\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M9 9v2a3 3 0 0 0 4.6 2.6M15 10.5V5.5a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10 5.5M12 17.5V21M9 21h6M3 3l18 18\"></path>\n  </symbol>\n  <symbol id=\"i-cam\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"2.5\" y=\"6\" width=\"13\" height=\"12\" rx=\"2.5\"></rect>\n    <path d=\"m15.5 10 6-3.2v10.4l-6-3.2\"></path>\n  </symbol>\n  <symbol id=\"i-cam-off\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M10.5 6H13a2.5 2.5 0 0 1 2.5 2.5v2.2M15.5 15.5A2.5 2.5 0 0 1 13 18H5a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 5 6M21.5 6.8v10.4l-6-3.2M3 3l18 18\"></path>\n  </symbol>\n  <symbol id=\"i-screen\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"2.5\" y=\"4\" width=\"19\" height=\"13\" rx=\"2\"></rect>\n    <path d=\"M8 21h8M12 17v4\"></path>\n  </symbol>\n  <symbol id=\"i-speaker\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 9.5v5h3.5L13 19V5L7.5 9.5H4Z\"></path>\n    <path d=\"M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11\"></path>\n  </symbol>\n  <symbol id=\"i-phone\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M6.2 3.5h3.2l1.7 4.1-2.4 1.7a12.5 12.5 0 0 0 5.9 5.9l1.7-2.4 4.1 1.7v3.2a2.3 2.3 0 0 1-2.5 2.3A18.2 18.2 0 0 1 3.9 6a2.3 2.3 0 0 1 2.3-2.5Z\"></path>\n  </symbol>\n  <symbol id=\"i-gear\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <circle cx=\"12\" cy=\"12\" r=\"3.2\"></circle>\n    <path d=\"M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z\"></path>\n  </symbol>\n  <symbol id=\"i-chat\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M21 11.5a8.4 8.4 0 0 1-8.5 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-5.2a8.4 8.4 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z\"></path>\n  </symbol>\n  <symbol id=\"i-link\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1\"></path>\n    <path d=\"M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1\"></path>\n  </symbol>\n  <symbol id=\"i-lock\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <rect x=\"4.5\" y=\"10\" width=\"15\" height=\"10.5\" rx=\"2.5\"></rect>\n    <path d=\"M8.2 10V7.2a3.8 3.8 0 0 1 7.6 0V10\"></path>\n  </symbol>\n</svg>\n\n<div class=\"nxv-app\" id=\"nxv-app\">\n  <header class=\"nxv-top\">\n    <div class=\"nxv-brand\">\n      <span class=\"nxv-logo\" aria-hidden=\"true\">N</span>\n      <div class=\"nxv-brand-text\">\n        <strong>Voice &amp; video</strong>\n        <span>NULL Grades</span>\n      </div>\n    </div>\n    <div class=\"nxv-top-right\">\n      <span class=\"nxv-status\"><span class=\"nxv-dot idle\" id=\"nxv-dot\"></span><span id=\"nxv-status-text\">Not in a call</span></span>\n      <span class=\"nxv-timer hidden\" id=\"nxv-timer\">00:00</span>\n      <a class=\"nxv-top-btn\" href=\"/chat/chat.html\" target=\"_blank\" rel=\"noopener\" title=\"Open the chat in a new tab\" aria-label=\"Open the chat in a new tab\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-chat\"></use></svg>\n      </a>\n      <button type=\"button\" class=\"nxv-top-btn\" id=\"nxv-copy-top\" title=\"Invite someone\" aria-label=\"Invite someone\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-link\"></use></svg>\n      </button>\n      <button type=\"button\" class=\"nxv-top-btn\" id=\"nxv-settings-btn\" title=\"Call settings\" aria-label=\"Open call settings\">\n        <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-gear\"></use></svg>\n      </button>\n    </div>\n  </header>\n\n  <main class=\"nxv-main\">\n    <section class=\"nxv-stage\" aria-label=\"Call\">\n      <video class=\"nxv-remote\" id=\"nxv-remote\" autoplay playsinline></video>\n\n      <div class=\"nxv-empty waiting\" id=\"nxv-empty\">\n        <div class=\"nxv-avatar\" id=\"nxv-peer-avatar\">?</div>\n        <h2 id=\"nxv-peer-title\">Waiting for your friend</h2>\n        <p id=\"nxv-peer-copy\">Share the code with them to start the call.</p>\n        <div class=\"nxv-wait\" id=\"nxv-wait\">\n          <span class=\"nxv-wait-label\"><svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-lock\"></use></svg>Private code</span>\n          <strong class=\"nxv-code\" id=\"nxv-wait-code\">—</strong>\n        </div>\n        <div class=\"nxv-empty-actions\">\n          <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-copy-empty\">Copy code</button>\n          <button type=\"button\" class=\"nxv-btn small ghost\" id=\"nxv-copy-empty-link\">Copy link</button>\n        </div>\n      </div>\n\n      <div class=\"nxv-remote-top\">\n        <span class=\"nxv-name-chip hidden\" id=\"nxv-remote-name\">Friend</span>\n        <span class=\"nxv-badge hidden\" id=\"nxv-remote-mute\">Mic off</span>\n      </div>\n\n      <div class=\"nxv-self hidden\" id=\"nxv-self\">\n        <video id=\"nxv-self-video\" autoplay playsinline muted></video>\n        <div class=\"nxv-self-off\" id=\"nxv-self-off\">Camera off</div>\n        <span class=\"nxv-self-name\" id=\"nxv-self-name\">You</span>\n        <span class=\"nxv-badge hidden\" id=\"nxv-self-mute\">Mic off</span>\n      </div>\n\n      <div class=\"nxv-join\" id=\"nxv-join\">\n        <div class=\"nxv-join-card\">\n          <p class=\"nxv-eyebrow\">Voice &amp; video</p>\n          <h1 id=\"nxv-join-title\">Talk while you chat.</h1>\n          <p class=\"nxv-join-copy\" id=\"nxv-join-copy\">Start a call, then share the code. Nothing is recorded or saved.</p>\n\n          <div class=\"nxv-invited hidden\" id=\"nxv-invited\">\n            <span class=\"nxv-code-label\" id=\"nxv-invited-label\">Private code</span>\n            <div class=\"nxv-code nxv-code-block\" id=\"nxv-join-code\">NX-ABCDE-FGHJK</div>\n          </div>\n\n          <label class=\"nxv-field nxv-join-name\"><span>Your name</span><input id=\"nxv-join-name\" maxlength=\"32\" autocomplete=\"nickname\" placeholder=\"Guest\"></label>\n\n          <div class=\"nxv-join-tabs\" id=\"nxv-join-tabs\" role=\"tablist\" aria-label=\"Start or join a call\">\n            <button type=\"button\" role=\"tab\" id=\"nxv-tab-start\" data-tab=\"start\" aria-selected=\"true\" aria-controls=\"nxv-pane-start\">Start a call</button>\n            <button type=\"button\" role=\"tab\" id=\"nxv-tab-code\" data-tab=\"code\" aria-selected=\"false\" aria-controls=\"nxv-pane-code\">Join with a code</button>\n          </div>\n\n          <div id=\"nxv-pane-start\">\n            <div class=\"nxv-seg\" id=\"nxv-privacy-seg\" role=\"group\" aria-label=\"Who can join this call\">\n              <button type=\"button\" data-mode=\"private\" aria-pressed=\"true\"><svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-lock\"></use></svg>Private</button>\n              <button type=\"button\" data-mode=\"open\" aria-pressed=\"false\"><svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-link\"></use></svg>Open link</button>\n            </div>\n            <p class=\"nxv-seg-note\" id=\"nxv-seg-note\">Only people with your code can join.</p>\n            <div class=\"nxv-join-actions\">\n              <button type=\"button\" class=\"nxv-btn primary\" id=\"nxv-join-av\">\n                <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-cam\"></use></svg>\n                Join with mic &amp; camera\n              </button>\n              <button type=\"button\" class=\"nxv-btn\" id=\"nxv-join-audio\">\n                <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-mic\"></use></svg>\n                Join with mic only\n              </button>\n            </div>\n          </div>\n\n          <div id=\"nxv-pane-code\" class=\"hidden\">\n            <label class=\"nxv-field\"><span>Share code</span><input id=\"nxv-code-input\" placeholder=\"NX-ABCDE-FGHJK\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\" maxlength=\"20\"></label>\n            <div class=\"nxv-join-actions\">\n              <button type=\"button\" class=\"nxv-btn primary\" id=\"nxv-join-code-av\">\n                <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-cam\"></use></svg>\n                Join with mic &amp; camera\n              </button>\n              <button type=\"button\" class=\"nxv-btn\" id=\"nxv-join-code-audio\">\n                <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-mic\"></use></svg>\n                Join with mic only\n              </button>\n            </div>\n            <p class=\"nxv-fine\">Ask the person who started the call for the code.</p>\n          </div>\n\n          <p class=\"nxv-error hidden\" id=\"nxv-join-error\"></p>\n          <p class=\"nxv-fine\">Your browser will ask to use your microphone and camera. Nothing is recorded or saved. <button type=\"button\" class=\"nxv-link\" id=\"nxv-join-settings\">Choose mic or camera</button></p>\n        </div>\n      </div>\n    </section>\n\n    <aside class=\"nxv-side\" aria-label=\"Call details\">\n      <section class=\"nxv-card\">\n        <h2>Invite someone</h2>\n        <p id=\"nxv-invite-lead\">Only people with your code can join.</p>\n        <div class=\"nxv-code-wrap\" id=\"nxv-code-wrap\">\n          <span class=\"nxv-code-label\">Share code</span>\n          <div class=\"nxv-invite-code-line\">\n            <strong class=\"nxv-code\" id=\"nxv-room-code\">—</strong>\n            <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-copy-code\">Copy code</button>\n          </div>\n        </div>\n        <div class=\"nxv-invite-row\" id=\"nxv-link-row\">\n          <input id=\"nxv-invite\" readonly aria-label=\"Invite link\">\n          <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-copy\">Copy link</button>\n        </div>\n      </section>\n\n      <section class=\"nxv-card\">\n        <h2>In this call</h2>\n        <div class=\"nxv-person\">\n          <span class=\"nxv-person-avatar\" id=\"nxv-me-avatar\">Y</span>\n          <div><strong id=\"nxv-me-name\">You</strong><span id=\"nxv-me-state\">Not joined</span></div>\n        </div>\n        <div class=\"nxv-person\">\n          <span class=\"nxv-person-avatar\" id=\"nxv-friend-avatar\">?</span>\n          <div><strong id=\"nxv-friend-name\">Friend</strong><span id=\"nxv-friend-state\">Not here yet</span></div>\n        </div>\n      </section>\n\n      <section class=\"nxv-card\">\n        <h2>Keep chatting</h2>\n        <p>The call stays in this window while you use the rest of the site. <a href=\"/chat/chat.html\" target=\"_blank\" rel=\"noopener\">Open the chat in a new tab</a>.</p>\n      </section>\n    </aside>\n  </main>\n\n  <footer class=\"nxv-controls\" aria-label=\"Call controls\">\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-mic\" aria-pressed=\"false\" aria-label=\"Mute microphone\" title=\"Mute microphone (M)\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-mic\"></use></svg>\n      <span id=\"nxv-mic-label\">Mic</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-cam\" aria-pressed=\"false\" aria-label=\"Turn camera on\" title=\"Turn camera on (C)\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-cam-off\"></use></svg>\n      <span id=\"nxv-cam-label\">Camera</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-screen\" aria-pressed=\"false\" aria-label=\"Share your screen\" title=\"Share your screen\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-screen\"></use></svg>\n      <span id=\"nxv-screen-label\">Share</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl\" id=\"nxv-sound\" aria-pressed=\"false\" aria-label=\"Mute the other person\" title=\"Mute the other person\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-speaker\"></use></svg>\n      <span id=\"nxv-sound-label\">Sound</span>\n    </button>\n    <button type=\"button\" class=\"nxv-ctl danger\" id=\"nxv-leave\" aria-label=\"Leave the call\" title=\"Leave the call\" disabled>\n      <svg class=\"nxv-ico\" aria-hidden=\"true\"><use href=\"#i-phone\"></use></svg>\n      <span>Leave</span>\n    </button>\n  </footer>\n</div>\n\n<dialog class=\"nxv-dialog-wrap\" id=\"nxv-settings\">\n  <form method=\"dialog\" class=\"nxv-dialog\">\n    <header class=\"nxv-dialog-head\">\n      <h2>Call settings</h2>\n      <button type=\"submit\" class=\"nxv-x\" aria-label=\"Close settings\">✕</button>\n    </header>\n    <label class=\"nxv-field\"><span>Your name</span><input id=\"nxv-name\" maxlength=\"32\" autocomplete=\"off\"></label>\n    <label class=\"nxv-field\"><span>Microphone</span><select id=\"nxv-mic-select\"></select></label>\n    <label class=\"nxv-field\"><span>Camera</span><select id=\"nxv-cam-select\"></select></label>\n    <label class=\"nxv-field\" id=\"nxv-speaker-row\"><span>Speaker</span><select id=\"nxv-speaker-select\"></select></label>\n    <p class=\"nxv-hint\">Changes apply right away. If you have not joined yet, these are used when you join.</p>\n    <div class=\"nxv-dialog-actions\"><button type=\"submit\" class=\"nxv-btn primary\">Done</button></div>\n  </form>\n</dialog>\n\n<dialog class=\"nxv-dialog-wrap\" id=\"nxv-invite-dialog\">\n  <form method=\"dialog\" class=\"nxv-dialog\">\n    <header class=\"nxv-dialog-head\">\n      <h2>Invite someone</h2>\n      <button type=\"submit\" class=\"nxv-x\" aria-label=\"Close invite\">✕</button>\n    </header>\n    <div id=\"nxv-dlg-code-wrap\">\n      <p class=\"nxv-dlg-label\">Share this code</p>\n      <div class=\"nxv-code nxv-code-block\" id=\"nxv-dlg-code\">—</div>\n      <button type=\"button\" class=\"nxv-btn primary nxv-dlg-copy\" id=\"nxv-dlg-copy-code\">Copy code</button>\n      <p class=\"nxv-hint\">Only people who have this code can join this call.</p>\n    </div>\n    <p class=\"nxv-dlg-label\" id=\"nxv-dlg-link-label\">Or send the link</p>\n    <div class=\"nxv-invite-row\">\n      <input id=\"nxv-dlg-link\" readonly aria-label=\"Invite link\">\n      <button type=\"button\" class=\"nxv-btn small\" id=\"nxv-dlg-copy-link\">Copy</button>\n    </div>\n    <p class=\"nxv-hint\" id=\"nxv-dlg-note\"></p>\n  </form>\n</dialog>\n\n<div class=\"nxv-toast\" id=\"nxv-toast\" role=\"status\" aria-live=\"polite\"></div>\n\n");
 var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
 
-(function () {
+(async function () {
   'use strict';
 
   var PROD_SERVER = 'wss://nx-voice-room.jlsniperelite4.workers.dev';
   var MAX_PLAYERS = 2;
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
   var LIVE_KEY = 'nxCallLive';
-  var ROOM_KEY = 'nxVoiceRoom';
   var NAME_KEY = 'nxCallName';
   var MIC_KEY = 'nxCallMic';
   var CAM_KEY = 'nxCallCam';
@@ -33,12 +33,26 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
 
   var params = new URLSearchParams(window.location.search);
   var myWinId = randomId();
-  var room = safeRoom(params.get('room')) || savedRoom() || randomRoom();
   var server = serverBase(params.get('server'));
   var myName = savedName();
   var urlName = safeName(params.get('name'));
   if (urlName) myName = urlName;
   var DEBUG = params.get('debug') === '1';
+
+  // A private call is named by a short share code. The room the call server
+  // sees is a one-way hash of that code, so the code itself is never sent and
+  // nobody can walk into the room without knowing it. Public calls (old
+  // ?room= links) keep the room name they already had.
+  var CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  var CODE_PREFIX = 'nxvoice-private-v1|';
+  var invitedRoom = safeRoom(params.get('room'));
+  var invitedCode = normalizeCode(params.get('code'));
+  var badInvite = !!params.get('code') && !invitedCode;
+  var callMode = invitedRoom ? 'open' : 'private';
+  var privateCode = invitedCode || (invitedRoom ? '' : newCode());
+  var room = invitedRoom || '';
+  var invited = !!(invitedCode || invitedRoom);
+  var startedHere = !invited;
   function dbg() {
     if (!DEBUG || !window.console) return;
     try { console.log.apply(console, ['[nxv]'].concat(Array.prototype.slice.call(arguments))); } catch (e) { /* ignore */ }
@@ -54,6 +68,7 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     joined: false,
     connecting: false,
     phase: 'idle',
+    tab: 'start',
     ws: null,
     wsOpen: false,
     intentionalClose: false,
@@ -99,6 +114,34 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     joinAudio: byId('nxv-join-audio'),
     joinError: byId('nxv-join-error'),
     joinSettings: byId('nxv-join-settings'),
+    joinName: byId('nxv-join-name'),
+    joinTitle: byId('nxv-join-title'),
+    joinCopy: byId('nxv-join-copy'),
+    joinTabs: byId('nxv-join-tabs'),
+    paneStart: byId('nxv-pane-start'),
+    paneCode: byId('nxv-pane-code'),
+    codeInput: byId('nxv-code-input'),
+    joinCodeAv: byId('nxv-join-code-av'),
+    joinCodeAudio: byId('nxv-join-code-audio'),
+    seg: byId('nxv-privacy-seg'),
+    segNote: byId('nxv-seg-note'),
+    invitedBox: byId('nxv-invited'),
+    invitedLabel: byId('nxv-invited-label'),
+    joinCode: byId('nxv-join-code'),
+    waitWrap: byId('nxv-wait'),
+    waitCode: byId('nxv-wait-code'),
+    copyEmptyLink: byId('nxv-copy-empty-link'),
+    codeWrap: byId('nxv-code-wrap'),
+    linkRow: byId('nxv-link-row'),
+    copyCode: byId('nxv-copy-code'),
+    inviteDialog: byId('nxv-invite-dialog'),
+    dlgCodeWrap: byId('nxv-dlg-code-wrap'),
+    dlgCode: byId('nxv-dlg-code'),
+    dlgCopyCode: byId('nxv-dlg-copy-code'),
+    dlgLink: byId('nxv-dlg-link'),
+    dlgCopyLink: byId('nxv-dlg-copy-link'),
+    dlgLinkLabel: byId('nxv-dlg-link-label'),
+    dlgNote: byId('nxv-dlg-note'),
     empty: byId('nxv-empty'),
     peerAvatar: byId('nxv-peer-avatar'),
     peerTitle: byId('nxv-peer-title'),
@@ -149,6 +192,60 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     return ROOM_RE.test(clean) ? clean : '';
   }
 
+  function newCode() {
+    var bytes = new Uint8Array(10);
+    try {
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+      else throw new Error('no crypto');
+    } catch (e) {
+      for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    var out = '';
+    for (var j = 0; j < bytes.length; j++) out += CODE_ALPHABET.charAt(bytes[j] % CODE_ALPHABET.length);
+    return 'NX-' + out.slice(0, 5) + '-' + out.slice(5);
+  }
+
+  /* Accepts "nx abcde fghjk", "NX-ABCDE-FGHJK" and so on. Returns the one
+     spelling this page uses, or '' when it is not a real code. */
+  function normalizeCode(value) {
+    var clean = String(value == null ? '' : value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.indexOf('NX') === 0 && clean.length === 12) clean = clean.slice(2);
+    if (clean.length !== 10) return '';
+    for (var i = 0; i < clean.length; i++) {
+      if (CODE_ALPHABET.indexOf(clean.charAt(i)) === -1) return '';
+    }
+    return 'NX-' + clean.slice(0, 5) + '-' + clean.slice(5);
+  }
+
+  /* The room name for a private call. Both people make the same name from the
+     same code, and the code cannot be read back from the name. */
+  async function privateRoomId(code) {
+    var text = CODE_PREFIX + normalizeCode(code);
+    var hex = '';
+    try {
+      if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+        var input = new TextEncoder().encode(text);
+        var digest = new Uint8Array(await window.crypto.subtle.digest('SHA-256', input));
+        for (var i = 0; i < 16; i++) hex += ('0' + digest[i].toString(16)).slice(-2);
+      }
+    } catch (e) { hex = ''; }
+    if (!hex) {
+      /* Very old browser: a plain scramble, still the same on both sides. */
+      var h1 = 0x811c9dc5, h2 = 0x1000193, h3 = 0x9e3779b9, h4 = 0x85ebca6b;
+      for (var j = 0; j < text.length; j++) {
+        var c = text.charCodeAt(j);
+        h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+        h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+        h3 = Math.imul(h3 ^ c, 3266489917) >>> 0;
+        h4 = Math.imul(h4 ^ c, 668265263) >>> 0;
+      }
+      [h1, h2, h3, h4].forEach(function (h) {
+        for (var k = 0; k < 4; k++) hex += ('0' + ((h >>> (k * 8)) & 255).toString(16)).slice(-2);
+      });
+    }
+    return 'nxpriv-' + hex;
+  }
+
   function randomId() {
     try {
       if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
@@ -167,20 +264,6 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     var code = '';
     for (var j = 0; j < bytes.length; j++) code += ('0' + bytes[j].toString(16)).slice(-2);
     return 'nxvoice-' + code;
-  }
-
-  function savedRoom() {
-    try {
-      var saved = safeRoom(localStorage.getItem(ROOM_KEY));
-      if (saved) return saved;
-    } catch (e) { /* private mode */ }
-    var next = randomRoom();
-    try { localStorage.setItem(ROOM_KEY, next); } catch (e) { /* ignore */ }
-    return next;
-  }
-
-  function saveRoom(value) {
-    try { if (ROOM_RE.test(value)) localStorage.setItem(ROOM_KEY, value); } catch (e) { /* ignore */ }
   }
 
   function stored(key) {
@@ -217,9 +300,36 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
 
   function inviteUrl() {
     var url = new URL('/chat/voice.html', window.location.origin);
-    url.searchParams.set('room', room);
+    if (callMode === 'private' && privateCode) url.searchParams.set('code', privateCode);
+    else if (room) url.searchParams.set('room', room);
     if (server !== PROD_SERVER) url.searchParams.set('server', server);
     return url.toString();
+  }
+
+  /* Works out the room name for the chosen mode. A private call hashes its
+     share code; an open call uses a random room name. */
+  async function ensureRoom() {
+    if (callMode === 'private') {
+      if (!privateCode) privateCode = newCode();
+      return await privateRoomId(privateCode);
+    }
+    if (!room) room = randomRoom();
+    return room;
+  }
+
+  /* Keeps the address in step with the live call, so a refresh comes back to
+     the same private meeting instead of starting a new one. */
+  function syncUrl(clear) {
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.delete('code');
+      url.searchParams.delete('room');
+      if (!clear && state.joined) {
+        if (callMode === 'private') url.searchParams.set('code', privateCode);
+        else if (room) url.searchParams.set('room', room);
+      }
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* ignore */ }
   }
 
   function wsUrl() {
@@ -269,7 +379,9 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
         joined: true,
         winId: myWinId,
         at: Date.now(),
-        name: myName
+        name: myName,
+        private: callMode === 'private',
+        code: callMode === 'private' ? privateCode : ''
       }));
     } catch (e) { /* ignore */ }
   }
@@ -784,12 +896,27 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     state.sharing = false;
   }
 
-  async function join(withVideo) {
+  async function join(withVideo, codeOverride) {
     if (state.joined || state.connecting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showJoinError('This browser cannot use the microphone. Try Chrome, Edge, Firefox or Safari.');
       return;
     }
+
+    var askedCode = normalizeCode(codeOverride || '');
+    if (codeOverride && !askedCode) {
+      setTab('code');
+      showJoinError('That code is not right. It should look like NX-ABCDE-FGHJK.');
+      return;
+    }
+    if (askedCode) {
+      callMode = 'private';
+      privateCode = askedCode;
+      invited = true;
+      startedHere = false;
+      room = '';
+    }
+
     state.connecting = true;
     setPhase('joining');
     showJoinError('');
@@ -798,6 +925,13 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     var cameraFailed = false;
     var stream = null;
     try {
+      myName = safeName(els.joinName.value) || safeName(myName) || 'Guest';
+      els.joinName.value = myName;
+      els.nameInput.value = myName;
+      try { localStorage.setItem(NAME_KEY, myName); } catch (e) { /* ignore */ }
+
+      room = await ensureRoom();
+
       try {
         stream = await getMedia(withVideo);
       } catch (first) {
@@ -834,6 +968,7 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
       connectWs();
       startHeartbeat();
       populateDevices();
+      syncUrl(false);
       updateUI();
 
       if (cameraFailed) toast('Your camera could not start, so you joined with the microphone only.');
@@ -865,8 +1000,17 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     state.startedAt = 0;
     state.attempt = 0;
     state.peerRetry = 0;
+    if (startedHere) {
+      /* The person who started the meeting ends it by leaving. The next call
+         gets a fresh code, so an old code can never walk back in. */
+      if (callMode === 'private') privateCode = newCode();
+      room = '';
+      els.codeInput.value = '';
+      syncUrl(true);
+    }
     setPhase('idle');
     showJoinError('');
+    renderJoinCard();
     updateUI();
     if (showMessage !== false) toast('You left the call.');
     state.intentionalClose = false;
@@ -1129,6 +1273,8 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     els.self.classList.toggle('hidden', !state.joined);
     els.joinAv.disabled = state.connecting;
     els.joinAudio.disabled = state.connecting;
+    els.joinCodeAv.disabled = state.connecting;
+    els.joinCodeAudio.disabled = state.connecting;
 
     [els.mic, els.cam, els.screen, els.sound, els.leave].forEach(function (button) {
       button.disabled = !state.joined;
@@ -1138,12 +1284,14 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     els.mic.classList.toggle('off', !state.micOn);
     els.mic.setAttribute('aria-pressed', String(!state.micOn));
     els.mic.setAttribute('aria-label', state.micOn ? 'Mute microphone' : 'Unmute microphone');
+    els.mic.title = (state.micOn ? 'Mute microphone' : 'Unmute microphone') + ' (M)';
     els.micLabel.textContent = state.micOn ? 'Mic' : 'Mic off';
 
     els.cam.classList.toggle('active', state.camOn && !state.sharing);
     els.cam.classList.toggle('off', !state.camOn);
     els.cam.setAttribute('aria-pressed', String(state.camOn));
     els.cam.setAttribute('aria-label', state.camOn ? 'Turn camera off' : 'Turn camera on');
+    els.cam.title = (state.camOn ? 'Turn camera off' : 'Turn camera on') + ' (C)';
     els.camLabel.textContent = state.camOn ? 'Camera' : 'Camera off';
 
     els.screen.classList.toggle('active', state.sharing);
@@ -1157,22 +1305,32 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     els.soundLabel.textContent = state.soundOn ? 'Sound' : 'Muted';
 
     var hasPeer = !!state.peerId;
+    var isPrivate = callMode === 'private';
     var showEmpty = !hasPeer || (!state.peerMedia.cam && !state.peerMedia.screen);
     els.empty.classList.toggle('hidden', !showEmpty);
+    els.empty.classList.toggle('waiting', !hasPeer);
     els.remoteName.classList.toggle('hidden', !hasPeer);
     els.remoteMute.classList.toggle('hidden', !hasPeer || state.peerMedia.mic);
 
     if (!hasPeer) {
       els.peerAvatar.textContent = '?';
       els.peerTitle.textContent = 'Waiting for your friend';
-      els.peerCopy.textContent = 'Send them the invite link to start the call.';
+      els.peerCopy.textContent = isPrivate
+        ? 'Send them the code. Only people who have it can join.'
+        : 'Send them the invite link to start the call.';
       els.copyEmpty.classList.remove('hidden');
+      els.copyEmpty.textContent = isPrivate ? 'Copy code' : 'Copy invite link';
+      els.copyEmptyLink.classList.toggle('hidden', !isPrivate);
+      els.waitWrap.classList.toggle('hidden', !isPrivate);
+      els.waitCode.textContent = privateCode || '—';
     } else {
       var friendName = state.peerName || 'Friend';
       els.peerAvatar.textContent = initialOf(friendName);
       els.peerTitle.textContent = friendName;
       els.peerCopy.textContent = state.peerMedia.screen ? 'Sharing their screen.' : 'Camera is off.';
       els.copyEmpty.classList.add('hidden');
+      els.copyEmptyLink.classList.add('hidden');
+      els.waitWrap.classList.add('hidden');
       els.remoteName.textContent = state.peerMedia.screen ? friendName + ' · screen' : friendName;
     }
 
@@ -1196,11 +1354,15 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     els.friendAvatar.textContent = hasPeer ? initialOf(state.peerName || 'Friend') : '?';
 
     if (state.joined && hasPeer) {
-      els.inviteLead.textContent = 'Your friend is in the call. You can keep this window open and go back to the chat.';
+      els.inviteLead.textContent = isPrivate
+        ? 'Your friend is in the call. Keep the code to yourself.'
+        : 'Your friend is in the call. You can keep this window open and go back to the chat.';
     } else if (state.joined) {
-      els.inviteLead.textContent = 'Send this link. Your friend joins this same call.';
+      els.inviteLead.textContent = isPrivate
+        ? 'Only people with this code can join.'
+        : 'Anyone with this link can join.';
     } else {
-      els.inviteLead.textContent = 'Send this link, or press Join to start the call yourself.';
+      els.inviteLead.textContent = 'Join the call to get a code and a link to share.';
     }
 
     if (phase === 'connected' && state.startedAt) {
@@ -1210,6 +1372,7 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
       els.timer.classList.add('hidden');
     }
 
+    refreshInvite();
     document.title = (phase === 'connected' ? '● In call' : 'Voice & video') + ' · NULL Grades';
   }
 
@@ -1218,11 +1381,113 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     els.timer.textContent = formatDuration(Date.now() - state.startedAt);
   }
 
+  /* Fills the code and link boxes from the current room. It is safe to call
+     before joining; the link only appears once there is a room to link to. */
+  function refreshInvite() {
+    var isPrivate = callMode === 'private';
+    var code = isPrivate ? privateCode : '';
+    var link = room ? inviteUrl() : '';
+    var shareReady = state.joined;
+    els.codeWrap.classList.toggle('hidden', !isPrivate || !shareReady);
+    els.linkRow.classList.toggle('hidden', !shareReady);
+    if (els.roomCode.textContent !== (code || '—')) els.roomCode.textContent = code || '—';
+    if (els.invite.value !== link) els.invite.value = link;
+    els.copy.disabled = !link;
+    els.copyCode.disabled = !code;
+    if (els.dlgCode.textContent !== (code || '—')) els.dlgCode.textContent = code || '—';
+    if (els.dlgLink.value !== link) els.dlgLink.value = link;
+    els.dlgCodeWrap.classList.toggle('hidden', !isPrivate);
+    els.dlgCopyCode.disabled = !code;
+    els.dlgCopyLink.disabled = !link;
+    els.dlgLinkLabel.textContent = isPrivate ? 'Or send the link' : 'Send this link';
+    els.dlgNote.textContent = isPrivate
+      ? 'The call goes straight between the two browsers, and nothing is recorded.'
+      : 'Anyone with this link can join. The call goes straight between the two browsers, and nothing is recorded.';
+  }
+
+  // ---------------------------------------------------------------- join card
+
+  function setTab(tab) {
+    state.tab = tab === 'code' ? 'code' : 'start';
+    renderJoinCard();
+    if (state.tab === 'code') {
+      setTimeout(function () { try { els.codeInput.focus(); } catch (e) { /* ignore */ } }, 0);
+    }
+  }
+
+  function setMode(mode) {
+    if (state.joined) return;
+    callMode = mode === 'open' ? 'open' : 'private';
+    if (callMode === 'private' && !privateCode) privateCode = newCode();
+    room = '';
+    renderJoinCard();
+    updateUI();
+  }
+
+  function renderJoinCard() {
+    var isPrivate = callMode === 'private';
+    var tab = state.tab === 'code' ? 'code' : 'start';
+    els.joinTabs.classList.toggle('hidden', invited);
+    els.paneStart.classList.toggle('hidden', tab === 'code');
+    els.paneCode.classList.toggle('hidden', invited || tab !== 'code');
+    els.seg.classList.toggle('hidden', invited);
+    els.segNote.classList.toggle('hidden', invited);
+    els.invitedBox.classList.toggle('hidden', !invited);
+
+    els.joinTitle.textContent = invited
+      ? (isPrivate ? 'You’re invited to a private call' : 'You’re invited to a call')
+      : 'Talk while you chat.';
+    els.joinCopy.textContent = invited
+      ? (isPrivate ? 'Only people with this code can join. Press join and let your browser use the microphone.' : 'This is an open call. Press join and let your browser use the microphone.')
+      : (tab === 'code' ? 'Type the code your friend sent you.' : 'Start a call, then share the code. Nothing is recorded or saved.');
+
+    if (invited) {
+      els.invitedLabel.textContent = isPrivate ? 'Private code' : 'Open room';
+      els.joinCode.textContent = isPrivate ? (privateCode || '—') : (room || '—');
+    }
+
+    var modes = els.seg.querySelectorAll('button[data-mode]');
+    for (var i = 0; i < modes.length; i++) {
+      var on = modes[i].getAttribute('data-mode') === callMode;
+      modes[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var tabs = els.joinTabs.querySelectorAll('button[data-tab]');
+    for (var j = 0; j < tabs.length; j++) {
+      var active = tabs[j].getAttribute('data-tab') === tab;
+      tabs[j].setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    els.segNote.textContent = isPrivate ? 'Only people with your code can join.' : 'Anyone with the link can join.';
+    if (document.activeElement !== els.joinName && els.joinName.value !== myName) els.joinName.value = myName;
+  }
+
+  function joinWithCode(withVideo) {
+    var clean = normalizeCode(els.codeInput.value);
+    if (!clean) {
+      setTab('code');
+      showJoinError('That code is not right. It should look like NX-ABCDE-FGHJK.');
+      return;
+    }
+    els.codeInput.value = clean;
+    join(withVideo, clean);
+  }
+
+  function openInvite() {
+    if (!state.joined) {
+      toast('Join the call first, then share the code.');
+      return;
+    }
+    refreshInvite();
+    try {
+      if (typeof els.inviteDialog.showModal === 'function') els.inviteDialog.showModal();
+      else els.inviteDialog.setAttribute('open', '');
+    } catch (e) { /* ignore */ }
+  }
+
   // ---------------------------------------------------------------- copy
 
-  function copyInvite() {
-    var text = els.invite.value || inviteUrl();
-    function done() { toast('Invite link copied. Send it to your friend.'); }
+  function copyText(text, message) {
+    if (!text) return;
+    function done() { toast(message); }
     function fallback() {
       try {
         var area = document.createElement('textarea');
@@ -1234,9 +1499,9 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
         var ok = document.execCommand('copy');
         area.remove();
         if (ok) done();
-        else window.prompt('Copy this invite link:', text);
+        else window.prompt('Copy this:', text);
       } catch (e) {
-        window.prompt('Copy this invite link:', text);
+        window.prompt('Copy this:', text);
       }
     }
     if (navigator.clipboard && window.isSecureContext) {
@@ -1246,10 +1511,28 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
     }
   }
 
+  function copyInvite() {
+    var text = els.invite.value || (room ? inviteUrl() : '');
+    if (!text) { toast('Join the call first to get an invite link.'); return; }
+    copyText(text, 'Invite link copied. Send it to your friend.');
+  }
+
+  function copyCode() {
+    if (!privateCode) return;
+    copyText(privateCode, 'Code copied. Send it to your friend.');
+  }
+
+  function copyEmptyAction() {
+    if (callMode === 'private') copyCode();
+    else copyInvite();
+  }
+
   // ---------------------------------------------------------------- events
 
   els.joinAv.addEventListener('click', function () { join(true); });
   els.joinAudio.addEventListener('click', function () { join(false); });
+  els.joinCodeAv.addEventListener('click', function () { joinWithCode(true); });
+  els.joinCodeAudio.addEventListener('click', function () { joinWithCode(false); });
   els.joinSettings.addEventListener('click', function () { openSettings(); });
   els.mic.addEventListener('click', toggleMic);
   els.cam.addEventListener('click', toggleCamera);
@@ -1257,17 +1540,64 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
   els.sound.addEventListener('click', toggleSound);
   els.leave.addEventListener('click', function () { leave(true); });
   els.copy.addEventListener('click', copyInvite);
-  els.copyEmpty.addEventListener('click', copyInvite);
-  els.copyTop.addEventListener('click', copyInvite);
+  els.copyCode.addEventListener('click', copyCode);
+  els.copyEmpty.addEventListener('click', copyEmptyAction);
+  els.copyEmptyLink.addEventListener('click', copyInvite);
+  els.copyTop.addEventListener('click', openInvite);
+  els.dlgCopyCode.addEventListener('click', copyCode);
+  els.dlgCopyLink.addEventListener('click', copyInvite);
 
   els.settingsBtn.addEventListener('click', openSettings);
   els.settings.addEventListener('click', function (event) {
     if (event.target === els.settings) els.settings.close();
   });
+  els.inviteDialog.addEventListener('click', function (event) {
+    if (event.target === els.inviteDialog) els.inviteDialog.close();
+  });
+
+  els.joinTabs.addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('button[data-tab]') : null;
+    if (button) setTab(button.getAttribute('data-tab'));
+  });
+
+  els.seg.addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('button[data-mode]') : null;
+    if (button) setMode(button.getAttribute('data-mode'));
+  });
+
+  els.joinName.addEventListener('change', function () {
+    myName = safeName(els.joinName.value) || 'Guest';
+    els.joinName.value = myName;
+    els.nameInput.value = myName;
+    try { localStorage.setItem(NAME_KEY, myName); } catch (e) { /* ignore */ }
+    updateUI();
+  });
+
+  els.codeInput.addEventListener('input', function () { showJoinError(''); });
+  els.codeInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      joinWithCode(true);
+    }
+  });
+
+  /* M mutes the microphone and C turns the camera on or off, like most call
+     apps. Never while typing or while a settings window is open. */
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    var target = event.target;
+    var tag = target && target.tagName ? target.tagName : '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (target && target.isContentEditable)) return;
+    if (document.querySelector('dialog[open]')) return;
+    var key = String(event.key || '').toLowerCase();
+    if (key === 'm') { event.preventDefault(); toggleMic(); }
+    else if (key === 'c') { event.preventDefault(); toggleCamera(); }
+  });
 
   els.nameInput.addEventListener('change', function () {
     myName = safeName(els.nameInput.value) || 'Guest';
     els.nameInput.value = myName;
+    els.joinName.value = myName;
     try { localStorage.setItem(NAME_KEY, myName); } catch (e) { /* ignore */ }
     send({ t: 'name', name: myName });
     updateUI();
@@ -1320,17 +1650,19 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
 
   // ---------------------------------------------------------------- boot
 
-  saveRoom(room);
-  try { window.name = 'nxvoice-' + room; } catch (e) { /* ignore */ }
-  els.invite.value = inviteUrl();
-  els.roomCode.textContent = room;
   els.nameInput.value = myName;
+  els.joinName.value = myName;
   els.selfName.textContent = myName;
   els.remoteVideo.muted = false;
   els.selfVideo.muted = true;
   els.joinAv.disabled = false;
   els.joinAudio.disabled = false;
   els.screen.classList.toggle('hidden', !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia);
+  if (badInvite) {
+    state.tab = 'code';
+    showJoinError('That invite code is not right. Ask your friend to send the link again.');
+  }
+  renderJoinCard();
   updateUI();
   populateDevices();
   setInterval(tick, 1000);
@@ -1345,6 +1677,10 @@ var boot = document.getElementById('nxv-boot'); if (boot) boot.remove();
   window.__nxv = function () {
     return {
       room: room,
+      mode: callMode,
+      code: callMode === 'private' ? privateCode : '',
+      invited: invited,
+      startedHere: startedHere,
       server: server,
       phase: state.phase,
       joined: state.joined,

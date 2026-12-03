@@ -385,6 +385,140 @@
     .nxv-timer { display: none; }
     .nxv-ctl { width: 46px; height: 46px; }
   }
+  /* ------------------------------------------------------------ private call */
+  /* The chat's alerts banner belongs in the chat; here it would sit on top of
+     the call buttons. */
+  #nx-alert-banner { display: none !important; }
+
+  .nxv-join { align-items: flex-start; }
+  .nxv-join-card { width: min(548px, 100%); margin: auto 0; }
+
+  .nxv-join-name { margin-bottom: 12px; }
+
+  .nxv-join-tabs {
+    display: flex; gap: 4px;
+    margin: 0 0 15px; padding: 4px;
+    border: 1px solid #39284a; border-radius: 11px;
+    background: #170f20;
+  }
+  .nxv-join-tabs button {
+    flex: 1 1 0; min-width: 0;
+    padding: 8px; border: 0; border-radius: 8px;
+    background: transparent; color: #a99ab7;
+    font-size: 12.5px; font-weight: 650; white-space: nowrap;
+  }
+  .nxv-join-tabs button:hover { color: #e9dcf5; }
+  .nxv-join-tabs button[aria-selected="true"] {
+    background: linear-gradient(180deg, #332044, #271736);
+    color: #f6f0fb;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 8px rgba(0,0,0,.25);
+  }
+
+  .nxv-seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 4px;
+    border: 1px solid #39284a; border-radius: 11px;
+    background: #170f20;
+  }
+  .nxv-seg button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 8px; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: #a99ab7;
+    font-size: 12.5px; font-weight: 650;
+  }
+  .nxv-seg button .nxv-ico { width: 16px; height: 16px; }
+  .nxv-seg button[aria-pressed="true"] {
+    border-color: #5d3a78;
+    background: linear-gradient(180deg, #3a2350, #2a1a38);
+    color: #f6ecff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+  }
+  .nxv-seg-note { margin: 8px 0 15px; color: #a99ab7; font-size: 11.5px; line-height: 1.4; }
+
+  .nxv-invited { margin: 0 0 16px; }
+  .nxv-code-label {
+    display: block; margin-bottom: 6px;
+    color: #c8b6d8; font-size: 10px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  .nxv-code {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 9px 13px;
+    border: 1px dashed #5b3d74; border-radius: 10px;
+    background: rgba(124,58,237,.11);
+    color: #f6ecff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px; font-weight: 700; letter-spacing: .11em;
+    line-height: 1.2;
+  }
+  .nxv-code-block {
+    display: flex; width: 100%;
+    padding: 12px 10px; font-size: 18px; letter-spacing: .14em;
+  }
+  .nxv-code-wrap { margin: 11px 0 9px; }
+  .nxv-invite-code-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .nxv-invite-code-line .nxv-code { flex: 1 1 auto; min-width: 0; }
+
+  .nxv-wait { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 3px; }
+  .nxv-wait-label {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: #c6b2d8; font-size: 10px; font-weight: 800;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  .nxv-wait-label .nxv-ico { width: 13px; height: 13px; }
+  .nxv-empty-actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
+  .nxv-btn.ghost { background: transparent; border-color: #4a345e; color: #c9b8d9; }
+  .nxv-btn.ghost:hover { background: rgba(176,108,255,.08); color: #f6f0fb; }
+
+  .nxv-avatar { position: relative; }
+  .nxv-empty.waiting .nxv-avatar::after {
+    content: ""; position: absolute; inset: -10px;
+    border: 1px solid rgba(176,108,255,.5); border-radius: 50%;
+    animation: nxv-ring 2.6s ease-out infinite;
+  }
+  @keyframes nxv-ring {
+    0% { transform: scale(.86); opacity: .85; }
+    70% { transform: scale(1.2); opacity: 0; }
+    100% { transform: scale(1.2); opacity: 0; }
+  }
+
+  .nxv-dlg-label {
+    margin: 13px 0 6px; color: #c8b6d8;
+    font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .nxv-dlg-copy { width: 100%; margin: 8px 0 2px; }
+  .nxv-dialog { max-height: min(86vh, 640px); overflow-y: auto; }
+  .nxv-invite-row input:disabled { opacity: .6; }
+
+  .nxv-app::before {
+    content: ""; position: fixed; inset: -12%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(560px 420px at 22% 24%, rgba(124,58,237,.16), rgba(124,58,237,0) 62%),
+      radial-gradient(640px 460px at 78% 12%, rgba(176,108,255,.11), rgba(176,108,255,0) 60%);
+    animation: nxv-drift 26s ease-in-out infinite alternate;
+  }
+  .nxv-top, .nxv-main, .nxv-controls { position: relative; z-index: 1; }
+  @keyframes nxv-drift {
+    from { transform: translate3d(-1%, -1%, 0) scale(1); }
+    to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  }
+
+  :where(button, a, input, select):focus-visible { outline: 2px solid #c99aff; outline-offset: 2px; }
+  .nxv-ctl:focus-visible, .nxv-top-btn:focus-visible { outline-offset: 3px; }
+
+  @media (max-width: 640px) {
+    .nxv-join { align-items: flex-start; padding: 12px; }
+    .nxv-join-card { padding: 19px 16px 16px; }
+    .nxv-join h1 { font-size: 22px; }
+    .nxv-join-copy { font-size: 12.5px; margin-bottom: 14px; }
+    .nxv-join-tabs { margin-bottom: 12px; }
+    .nxv-code { font-size: 13px; letter-spacing: .09em; }
+    .nxv-code-block { font-size: 16px; padding: 11px 8px; }
+    .nxv-seg-note { margin-bottom: 12px; }
+    .nxv-join-actions .nxv-btn { min-height: 43px; font-size: 13px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
+    .nxv-app::before, .nxv-empty.waiting .nxv-avatar::after { animation: none !important; }
   }
