@@ -15,7 +15,7 @@
 /* A page cached before the screen moved into voice.html asks for this newer
    script, which no longer builds the screen. Reload once with a fresh page
    address (keeping the share code) instead of showing a blank call. */
-var NXV_SCREEN_VERSION = '20261203vc11';
+var NXV_SCREEN_VERSION = '20261203vc12';
 if (!document.getElementById('nxv-app')) {
   var screenTried = false;
   try { screenTried = sessionStorage.getItem('nxvScreenReload') === '1'; } catch (e) {}
@@ -390,6 +390,15 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 4600);
   }
 
+  var LOST_TOAST = 'Your friend lost connection. Waiting for them to come back.';
+
+  function clearLostToast() {
+    if (!els.toast || els.toast.textContent !== LOST_TOAST) return;
+    clearTimeout(toastTimer);
+    els.toast.classList.remove('show');
+    els.toast.textContent = '';
+  }
+
   function mediaError(err) {
     var name = err && err.name ? err.name : '';
     if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
@@ -581,6 +590,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       state.peerId = String(message.id || '');
       state.peerRetry = 0;
       state.offerer = false;
+      clearLostToast();
       startPeer();
       send({ t: 'name', name: myName });
       sendMedia();
@@ -643,7 +653,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     state.startedAt = 0;
     setPhase(state.joined ? 'waiting' : 'idle');
     updateUI();
-    if (state.joined) toast('Your friend lost connection. Waiting for them to come back.');
+    if (state.joined) toast(LOST_TOAST);
   }
 
   function peerLeft() {
@@ -825,6 +835,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     if (status === 'connected') {
       state.peerRetry = 0;
       state.startedAt = state.startedAt || Date.now();
+      clearLostToast();
       setPhase('connected');
       publishLive();
       updateUI();
