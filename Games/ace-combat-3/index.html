@@ -312,21 +312,24 @@
        progress, so a slow school connection can take as long as it needs. */
     function readBody(response, stallMilliseconds) {
       if (!response.body || typeof response.body.getReader !== 'function') {
-        return Promise.race([
-          response.blob(),
-          new Promise(function (resolve, reject) {
-            setTimeout(function () {
-              var error = new Error('stalled');
-              error.name = 'StallError';
-              reject(error);
-            }, 180000);
-          })
-        ]);
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            var error = new Error('stalled');
+            error.name = 'StallError';
+            reject(error);
+          }, 180000);
+          response.blob().then(function (blob) {
+            clearTimeout(timer);
+            resolve(blob);
+          }, function (error) {
+            clearTimeout(timer);
+            reject(error);
+          });
+        });
       }
       return new Promise(function (resolve, reject) {
         var reader = response.body.getReader();
         var chunks = [];
-        var total = 0;
         var timer = null;
 
         function arm() {
@@ -348,7 +351,6 @@
               return;
             }
             chunks.push(result.value);
-            total += result.value.length;
             pump();
           }, function (error) {
             clearTimeout(timer);
@@ -468,6 +470,9 @@
         } else {
           romFile = romBlob;
         }
+        /* The File keeps the disc now; drop the per-part references so the
+           page does not hold two copies of a 400 MB game. */
+        parts = [];
 
         setStatus('Disc ready — press ENGAGE');
         setMeta(megabytes(romBlob.size) + ' MB ready');
@@ -558,10 +563,11 @@
       window.EJS_gameUrl = romFile;
       window.EJS_biosUrl = bios;
 
+      /* ready fires before the core is downloaded, so it only updates the
+         text. The loader stays up until started becomes true below. */
       window.EJS_ready = function () {
-        setStatus('Core online — booting…');
-        setProgress(100);
-        hideLoaderSoon();
+        setStatus('Loading the game core…');
+        setProgress(96);
       };
 
       var lastError = null;
@@ -610,7 +616,7 @@
         }
         if (tries > 300) {
           clearInterval(timer);
-          setStatus('The emulator is taking too long. Reload the page to try again.');
+          showError('The emulator is taking too long to start. Tap Try again — the disc is already downloaded.');
         }
       }, 500);
     }
