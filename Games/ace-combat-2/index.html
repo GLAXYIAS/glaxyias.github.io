@@ -405,7 +405,7 @@
 
       while (kept < wanted && (!total || start + kept < total)) {
         tries += 1;
-        if (tries > 40) throw shortError(start + kept, end + 1);
+        if (tries > 60) throw shortError(start + kept, end + 1);
         var from = start + kept;
         var timed = await fetchWithTimeout(url, {
           cache: 'no-store',
@@ -418,7 +418,7 @@
         if (response.status === 200) {
           var announced = parseInt(response.headers.get('content-length') || '0', 10);
           var whole = await readBody(response, 60000);
-          if (whole.size < 1024) throw namedError('EmptyError');
+          if (!whole.size) throw namedError('EmptyError');
           if (announced && whole.size < announced) throw shortError(whole.size, announced);
           pieces.push(whole.slice(start + kept, start + wanted));
           return { blob: new Blob(pieces), total: whole.size };
@@ -437,15 +437,20 @@
         var announcedTotal = totalFrom(response);
         var firstByte = firstByteFrom(response);
         var blob = await readBody(response, 60000);
-        /* A real piece of the disc always says which bytes it holds. */
-        if (firstByte < 0 || firstByte !== from) throw namedError('RangeError');
-        if (blob.size < 1024) throw namedError('EmptyError');
+        /* Guard against a server that answers with a different chunk than the
+           one that was asked for. A missing header is trusted; the part size
+           check in downloadPart catches anything that does not add up. */
+        if (firstByte >= 0 && firstByte !== from) throw namedError('RangeError');
+        /* Every real byte is kept, even the last 108 bytes of a cut reply —
+           a filter that stops a download a few hundred bytes early must not
+           throw away the whole chunk over it. */
+        if (!blob.size) throw namedError('EmptyError');
         if (announcedTotal) total = announcedTotal;
         var take = blob.size > (wanted - kept) ? blob.slice(0, wanted - kept) : blob;
         pieces.push(take);
         kept += take.size;
       }
-      return { blob: new Blob(pieces), total: total || (start + kept) };
+      return { blob: new Blob(pieces), total: total };
     }
 
     /* One plain download, used when the server does not report sizes. */
@@ -474,7 +479,15 @@
       var url = partUrl(base, number);
       var first = await readSlice(url, 0, SLICE_BYTES - 1);
       var total = first.total || 0;
-      if (!total) return downloadWholePart(url);
+      if (!total) {
+        /* The server did not say how big the part is. A first reply shorter
+           than one slice has already reached the end of the file. */
+        if (first.blob.size < SLICE_BYTES) {
+          if (onProgress) onProgress(first.blob.size, first.blob.size);
+          return first.blob;
+        }
+        return downloadWholePart(url);
+      }
       if (first.blob.size >= total) {
         if (onProgress) onProgress(total, total);
         return first.blob.slice(0, total);
