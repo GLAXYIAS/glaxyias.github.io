@@ -1,0 +1,14 @@
+Eaglercraft FuchsiaX - source record
+====================================
+
+Game:    C.M.M.'s Fuchsia X ("a bugfixed version of Fuchsia X"), an
+         Eaglercraft 1.5.2 web client.
+Source:  https://raw.githubusercontent.com/Entraptadoeztechnology/html5-games/main/eaglercraft-fuschiax/index.html
+         (the old cdn.jsdelivr.net/gh/marty-games/mga-html5 path now returns
+         403 "package size exceeded 50 MB", and the repo was renamed to
+         Entraptadoeztechnology/html5-games.)
+
+The downloaded single-file page is stored here as index.html so the game no
+longer depends on that dead CDN link. The only change is the <title> tag
+("My Drive - Google Drive" -> "Eaglercraft FuchsiaX"); the game code,
+assets and look are untouched.

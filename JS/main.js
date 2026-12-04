@@ -6783,11 +6783,11 @@ let _0xData = [
   , image: "../Games/_covers/flame.svg" , tags: ["Casual"] },
   {
     id: "fuchsiax",
-    title: "Fuchsiax",
+    title: "Eaglercraft FuchsiaX",
     url: "../Games/fuchsiax/index.html",
-    desc: "Play Fuchsiax online in your browser.",
+    desc: "Play Eaglercraft FuchsiaX online in your browser.",
     popular: false
-  , image: "../Games/_covers/fuchsiax.svg" , tags: ["Casual"] },
+  , image: "../Games/_covers/fuchsiax.svg" , tags: ["Survival", "Simulation"] },
   {
     id: "ghost-1.12",
     title: "Ghost 1.12",
@@ -9569,8 +9569,19 @@ function launchStealthWindow(maskType, targetEnv) {
 // ========================================================
 var NX_BANNED_HOST = "whatchamacallitexe.github.io";
 var NX_BANNED_REDIRECTS = ["../Games/fragen/", "../Games/17-and-0/"];
+/* Eagler client cards that were added without any working link. Clicking one
+   only went back to the home page, so they stay in the catalogue data but are
+   kept out of the library until a working build is added for them. */
+var NX_DEAD_GAME_IDS = [
+  "astrawasm", "dragonx-gui", "dragonx-v2", "dragonx-v3", "eb-nextgen",
+  "eclient-1.5.2", "eclipse", "flame", "ghost-1.12", "kone", "larpc-1.12",
+  "larpc-1.14", "moonlight", "myven", "official-1.8.8-wasm", "premium-dragon",
+  "reflex", "resent-5", "shadow-2.5", "solar-3.5", "starlike", "stratus",
+  "via", "voltan"
+];
 function nxGameOutOfOrder(game) {
   if (!game) return false;
+  if (NX_DEAD_GAME_IDS.indexOf(String(game.id || "")) !== -1) return true;
   var url = String(game.url || "").toLowerCase();
   var jsbin = String(game.jsbin || "").toLowerCase();
   if (url.indexOf(NX_BANNED_HOST) !== -1 || jsbin.indexOf(NX_BANNED_HOST) !== -1) return true;
