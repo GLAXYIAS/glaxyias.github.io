@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261204vc8';
+  var VERSION = '20261204vc9';
   if (window.NXCall && window.NXCall.version === VERSION) return;
 
   var VOICE_PAGE = '/chat/voice.html';
@@ -41,6 +41,7 @@
     body: null,
     sub: null,
     room: '',
+    code: '',
     appReady: false,
     loading: false,
     failed: false,
@@ -171,10 +172,11 @@
     ].join('');
     button.addEventListener('click', function () {
       if (gateOpen()) return;
-      /* If a call is already running, open its room so the panel can show the
-         call instead of a fresh join card for a different one. */
+      /* If a call is already running, open that same call so the panel can
+         show it instead of making a fresh one. A private call is recognised
+         by its code, not its scrambled room name. */
       var live = readLive();
-      openPanel(live ? live.room : '');
+      openPanel(live ? live.room : '', live ? live.code : '');
     });
     document.body.appendChild(button);
     refreshPill();
@@ -479,7 +481,7 @@
     });
   }
 
-  function loadApp(room) {
+  function loadApp(room, code) {
     if (ui.loading || ui.appReady) return;
     ui.loading = true;
     showLoading('Loading the voice chat…');
@@ -517,6 +519,7 @@
       window.__NXV_EMBED = {
         version: VERSION,
         room: room,
+        code: code || '',
         public: room === PUBLIC_ROOM,
         overlay: true,
         onJoin: function () {
@@ -530,9 +533,12 @@
         },
         onLeave: function () {
           refreshPill();
-          /* Leaving must take this page's 1 away; ask again even if a count
-             request is already in flight. */
+          /* Leaving must take this page's 1 away at once. A slow or offline
+             count request must not leave it up for the rest of the minute. */
+          ui.count = 0;
           ui.countAt = 0;
+          saveCountCache();
+          paintBadge();
           refreshCount(true);
         },
         onCount: function (n) {
@@ -566,22 +572,33 @@
   /* Opens the panel. No room, or the public room, starts on the normal call
      card with the public room ready. An invited room is used when a shared
      voice link asked for one. */
-  function openPanel(room) {
+  function openPanel(room, code) {
     var wanted = safeRoom(room) || PUBLIC_ROOM;
+    var wantedCode = String(code || '').trim().toUpperCase();
+    if (!/^NX-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(wantedCode)) wantedCode = '';
     ensureOverlay();
     if (ui.appReady) {
-      if (ui.room !== wanted && !liveHere()) {
-        var switched = false;
-        try {
-          switched = typeof window.__nxvUseRoom === 'function' ? window.__nxvUseRoom(wanted) : false;
-        } catch (e) { /* ignore */ }
-        if (switched) ui.room = wanted;
+      if (!liveHere()) {
+        if (wantedCode) {
+          var usedCode = false;
+          try {
+            usedCode = typeof window.__nxvUseCode === 'function' ? window.__nxvUseCode(wantedCode) : false;
+          } catch (e) { /* ignore */ }
+          if (usedCode) { ui.room = wanted; ui.code = wantedCode; }
+        } else if (ui.room !== wanted) {
+          var switched = false;
+          try {
+            switched = typeof window.__nxvUseRoom === 'function' ? window.__nxvUseRoom(wanted) : false;
+          } catch (e) { /* ignore */ }
+          if (switched) { ui.room = wanted; ui.code = ''; }
+        }
       }
     } else {
       if (ui.failed) { ui.failed = false; ui.loading = false; }
       if (!ui.loading) {
         ui.room = wanted;
-        loadApp(wanted);
+        ui.code = wantedCode;
+        loadApp(wanted, wantedCode);
       }
     }
     showOverlay();

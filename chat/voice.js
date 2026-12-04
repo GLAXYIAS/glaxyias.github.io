@@ -86,7 +86,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
      not walk into one. Only the share code opens a private call. */
   var privateRoomLink = !!invitedRoom && invitedRoom.indexOf('nxpriv-') === 0;
   if (privateRoomLink) invitedRoom = '';
-  var invitedCode = normalizeCode(EMBED ? '' : params.get('code'));
+  var invitedCode = normalizeCode(EMBED ? (NXV_EMBED.code || '') : params.get('code'));
   var badInvite = !!params.get('code') && !invitedCode;
   /* A reload should come back to the same private meeting. The tab remembers
      the call it joined for a short time; the host or guest role is restored
@@ -1165,6 +1165,10 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     showJoinError(message);
     updateUI();
     state.intentionalClose = false;
+    /* The call is over, so the panel's number must stop counting this page. */
+    if (EMBED && typeof NXV_EMBED.onLeave === 'function') {
+      try { NXV_EMBED.onLeave(); } catch (e) { /* ignore */ }
+    }
   }
 
   async function toggleMic() {
@@ -1866,6 +1870,24 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     startedHere = false;
     state.tab = 'start';
     renderJoinCard();
+    updateUI();
+    return true;
+  };
+
+  /* Same idea for a private call that is already running elsewhere: show its
+     code so the panel can offer the real call instead of making a new one. */
+  window.__nxvUseCode = function (next) {
+    if (state.joined || state.connecting) return false;
+    var clean = normalizeCode(next);
+    if (!clean) return false;
+    callMode = 'private';
+    privateCode = clean;
+    room = '';
+    invited = true;
+    startedHere = false;
+    state.tab = 'start';
+    renderJoinCard();
+    refreshDupe();
     updateUI();
     return true;
   };
