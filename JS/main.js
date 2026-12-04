@@ -6687,6 +6687,7 @@ let _0xData = [
     title: "Eaglercraft Nebula",
     url: "../Games/eaglercraft-nebula/index.html",
     desc: "Play Eaglercraft Nebula online in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-nebula.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -6694,6 +6695,7 @@ let _0xData = [
     title: "Eaglercraft Odd Future",
     url: "../Games/eaglercraft-odd-future/index.html",
     desc: "Play Eaglercraft Odd Future online in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-odd-future.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
