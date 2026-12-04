@@ -234,7 +234,7 @@
       .radar { width: 96px; height: 96px; margin-bottom: 20px; }
       .fact-box { margin-top: 20px; min-height: 64px; }
       .status { font-size: 13px; }
-      #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 72vh; }
+      #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 56vh; }
       #log-btn { left: 6px; bottom: 6px; padding: 6px 8px; }
       #hint { left: 6px; bottom: 46px; font-size: 11px; }
     }
@@ -401,7 +401,7 @@
       if (startedOK) {
         text = 'Game is running.' + (problems > 0
           ? ' ' + problems + (problems === 1 ? ' earlier problem' : ' earlier problems') + ' recorded below.'
-          : ' No errors recorded.');
+          : '') + ' If the screen is still black, tap Copy and send it to me.';
       } else if (problems > 0) {
         text = problems + (problems === 1 ? ' problem' : ' problems') +
           ' found. Tap Copy and send it to me.';
@@ -419,6 +419,7 @@
     function showHint() {
       var hint = document.getElementById('hint');
       if (!hint) return;
+      if (errEl && errEl.style.display === 'block') return;
       hint.classList.add('show');
       clearTimeout(hintTimer);
       hintTimer = setTimeout(function () { hint.classList.remove('show'); }, 12000);
@@ -537,6 +538,11 @@
       busy = false;
       emulatorLoading = false;
       addLog('ERROR: ' + (message || 'something went wrong'), true);
+      startedOK = false;
+      refreshSummary();
+      var hint = document.getElementById('hint');
+      if (hint) hint.classList.remove('show');
+      clearTimeout(hintTimer);
       if (errDetails) errDetails.style.display = 'inline-block';
       if (errSkip) errSkip.style.display = 'none';
       if (errOpenTab) {
@@ -1178,9 +1184,12 @@
           emulatorProblem('');
           return;
         }
-        if (frameTicks - startFrames >= 5) {
+        /* Stay up for at least 3.5s even when frames arrive at once: the
+           first PSX picture is often black for a moment while the BIOS and
+           game start, and a black flash is what the player reported. */
+        if (frameTicks - startFrames >= 5 && waited >= 3500) {
           stopWatches();
-          addLog('The first frames were drawn after ' + waited + 'ms.');
+          addLog('Showing the game after ' + waited + 'ms; frames are being drawn.');
           hideLoaderSoon();
           watchAfterStart();
           return;
