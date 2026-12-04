@@ -157,7 +157,7 @@
 
     /* ---- on-page console ------------------------------------------------ */
     #hint {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 1100;
+      position: fixed; top: 64px; left: 12px; right: 12px; z-index: 1100;
       margin: 0 auto; width: fit-content; transform: translateY(-6px);
       max-width: min(460px, calc(100vw - 24px));
       padding: 8px 14px; border-radius: 8px; text-align: center;
@@ -169,12 +169,12 @@
     #hint.show { opacity: 1; transform: none; }
     #hint b { color: #7ec8ff; font-weight: 400; }
     #log-btn {
-      position: fixed; left: 10px; bottom: 10px; z-index: 1200;
-      font-family: 'Share Tech Mono', monospace; font-size: 11px;
+      position: fixed; left: 10px; top: 10px; z-index: 1200;
+      font-family: 'Share Tech Mono', monospace; font-size: 12px;
       letter-spacing: 0.08em; color: #9fd0ff;
       background: rgba(6,16,30,0.84);
       border: 1px solid rgba(0,160,255,0.45); border-radius: 8px;
-      padding: 7px 10px; cursor: pointer; opacity: 0.82;
+      padding: 10px 14px; min-height: 44px; cursor: pointer; opacity: 0.82;
       box-shadow: 0 4px 14px rgba(0,0,0,0.5);
     }
     #log-btn:hover, #log-btn:focus-visible {
@@ -236,8 +236,8 @@
       .fact-box { margin-top: 20px; min-height: 64px; }
       .status { font-size: 13px; }
       #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 56vh; }
-      #log-btn { left: 6px; bottom: 6px; padding: 6px 8px; }
-      #hint { top: 8px; font-size: 11px; }
+      #log-btn { left: 8px; top: 8px; padding: 10px 12px; }
+      #hint { top: 58px; font-size: 11px; }
     }
   </style>
 </head>
@@ -427,21 +427,22 @@
       if (hint) hint.classList.remove('show');
       clearTimeout(hintTimer);
     }
-    function showHint() {
+    function showHint(text) {
       var hint = document.getElementById('hint');
       if (!hint) return;
       if (errEl && errEl.style.display === 'block') return;
+      if (logPanel && logPanel.classList.contains('show')) return;
+      if (text) hint.innerHTML = text;
       hint.classList.add('show');
       clearTimeout(hintTimer);
-      hintTimer = setTimeout(function () { hint.classList.remove('show'); }, 12000);
+      hintTimer = setTimeout(function () { hint.classList.remove('show'); }, 25000);
     }
-    /* The note is only there to explain the first black moment; playing hides it. */
-    window.addEventListener('pointerdown', hideHint, true);
-    window.addEventListener('keydown', hideHint, true);
+    /* The note stays through taps and key presses on purpose: a player who
+       taps the black screen is exactly who needs to read it. It goes away
+       when the console opens, on an error, or after 25 seconds. */
     function openLog() {
       if (!logPanel) return;
-      var hint = document.getElementById('hint');
-      if (hint) { hint.classList.remove('show'); clearTimeout(hintTimer); }
+      hideHint();
       logPanel.classList.add('show');
       logPanel.setAttribute('aria-hidden', 'false');
       if (logBtn) logBtn.setAttribute('aria-expanded', 'true');
@@ -1233,6 +1234,7 @@
     /* Catches an error the emulator reports just after the game starts. */
     function watchAfterStart() {
       var ticks = 0;
+      var startFrames = frameTicks;
       afterStartTimer = setInterval(function () {
         ticks += 1;
         var emulator = window.EJS_emulator;
@@ -1256,6 +1258,11 @@
             ', paused ' + !!(emulator && emulator.paused) + '.');
           addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
           if (!canvas) emulatorProblem('no game screen was created');
+          if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
+              !(emulator && emulator.paused)) {
+            addLog('The game screen has not updated for 20s (no new frames).');
+            showHint('<b>The game screen is not updating.</b> Tap <b>CONSOLE</b> and press Copy.');
+          }
         }
       }, 1000);
     }
