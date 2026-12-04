@@ -6652,7 +6652,7 @@ let _0xData = [
   {
     id: "eaglercraft-wasm",
     title: "Eaglercraft 1.12 WASM",
-    url: "../Games/eaglercraft-wasm/index.html",
+    url: "../Games/eaglercraft-wasm/index.html?v=20261204start1",
     desc: "Play Minecraft 1.12.2 in your browser with the fast WASM version.",
     popular: false
   , image: "../Games/_covers/eaglercraft-wasm.svg" , tags: ["Survival", "Simulation"] },
@@ -9718,6 +9718,13 @@ function launchGame(gameId) {
   const rootUrl = (typeof location !== "undefined" && location.origin)
     ? (location.origin.replace(/\/$/, "") + "/")
     : "https://glaxyias.github.io/";
+
+  /* Some old Eagler entries were added without a working link. Send those
+     to the local WASM client instead of silently reloading the home page. */
+  if (!game.url && !game.isEmbedCode && /eagl/i.test(String(game.title || ""))) {
+    window.location.assign(rootUrl + "Games/eaglercraft-wasm/index.html?v=20261204start1");
+    return;
+  }
 
   function resolveGameSrc() {
     if (game.isEmbedCode && game.jsbin) return String(game.jsbin);

@@ -12,6 +12,52 @@
 		<meta property="og:description" content="Play minecraft 1.12 in your browser" />
 		<meta property="og:image" content="favicon.png" />
 		<link type="image/png" rel="shortcut icon" href="favicon.png" />
+		<style>
+			#nx-eagler-start {
+				position: fixed;
+				inset: 0;
+				z-index: 999999;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				pointer-events: none;
+				background: radial-gradient(circle at center, rgba(5, 10, 7, .55), rgba(0, 0, 0, .4));
+				font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+			}
+			#nx-eagler-start-card {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 7px;
+				max-width: min(88vw, 470px);
+				padding: 22px 28px;
+				text-align: center;
+				color: #fff;
+				background: rgba(7, 14, 10, .94);
+				border: 2px solid #3ddc84;
+				border-radius: 14px;
+				box-shadow: 0 12px 38px rgba(0, 0, 0, .55), 0 0 24px rgba(61, 220, 132, .18);
+			}
+			#nx-eagler-start-card strong {
+				font-size: clamp(19px, 3vw, 28px);
+				line-height: 1.2;
+				letter-spacing: .01em;
+			}
+			#nx-eagler-start-card span {
+				color: #c8d6ce;
+				font-size: clamp(13px, 1.8vw, 16px);
+				line-height: 1.35;
+			}
+			#nx-eagler-start-card .nx-eagler-hint {
+				margin-top: 3px;
+				padding: 7px 13px;
+				color: #04120a;
+				background: #3ddc84;
+				border-radius: 999px;
+				font-size: 13px;
+				font-weight: 800;
+			}
+		</style>
 		<script type="text/javascript" src="bootstrap.js"></script>
 		<script type="text/javascript">
 			"use strict";
@@ -22,7 +68,6 @@
 					
 					// %%%%%%%%% launch options %%%%%%%%%%%%
 					
-					var relayId = Math.floor(Math.random() * 3);
 					window.eaglercraftXOpts = {
 						demoMode: false,
 						container: "game_frame",
@@ -50,5 +95,51 @@
 			});
 		</script>
 	</head>
-	<body style="margin:0px;width:100%;height:100%;overflow:hidden;background-color:black;" id="game_frame"></body>
+	<body style="margin:0px;width:100%;height:100%;overflow:hidden;background-color:black;">
+		<div id="game_frame" style="width:100%;height:100%;"></div>
+		<div id="nx-eagler-start" role="status" aria-live="polite">
+			<div id="nx-eagler-start-card">
+				<strong id="nx-eagler-start-title">Loading Eaglercraft…</strong>
+				<span id="nx-eagler-start-text">This can take a moment on a slow connection.</span>
+				<span class="nx-eagler-hint" id="nx-eagler-start-hint" hidden>Click anywhere or press any key</span>
+			</div>
+		</div>
+		<script type="text/javascript">
+			(function () {
+				"use strict";
+				var box = document.getElementById("nx-eagler-start");
+				var frame = document.getElementById("game_frame");
+				var title = document.getElementById("nx-eagler-start-title");
+				var text = document.getElementById("nx-eagler-start-text");
+				var hint = document.getElementById("nx-eagler-start-hint");
+				if (!box || !frame) return;
+
+				function sync() {
+					if (!document.getElementById("nx-eagler-start")) return;
+					if (frame.querySelector("canvas")) {
+						box.remove();
+						return;
+					}
+					if (frame.querySelector("._eaglercraftX_press_any_key_image")) {
+						title.textContent = "Click anywhere to start";
+						text.textContent = "The sound turns on when you click or press a key.";
+						hint.hidden = false;
+					}
+				}
+
+				try {
+					new MutationObserver(sync).observe(frame, { childList: true, subtree: true });
+				} catch (e) {}
+
+				sync();
+				setTimeout(sync, 1000);
+				setTimeout(function () {
+					if (!document.getElementById("nx-eagler-start")) return;
+					title.textContent = "Still loading…";
+					text.textContent = "This can take a minute on a slow connection. Please keep this page open.";
+					hint.hidden = true;
+				}, 20000);
+			})();
+		</script>
+	</body>
 </html>
