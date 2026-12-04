@@ -48,15 +48,20 @@
 				font-size: clamp(13px, 1.8vw, 16px);
 				line-height: 1.35;
 			}
-			#nx-eagler-start-card .nx-eagler-hint {
-				margin-top: 3px;
-				padding: 7px 13px;
+			#nx-eagler-retry {
+				margin-top: 4px;
+				padding: 9px 16px;
 				color: #04120a;
 				background: #3ddc84;
-				border-radius: 999px;
-				font-size: 13px;
+				border: 0;
+				border-radius: 8px;
+				font: inherit;
+				font-size: 14px;
 				font-weight: 800;
+				cursor: pointer;
+				pointer-events: auto;
 			}
+			#nx-eagler-retry:hover { background: #7cf2b0; }
 		</style>
 		<script type="text/javascript" src="bootstrap.js"></script>
 		<script type="text/javascript">
@@ -101,7 +106,7 @@
 			<div id="nx-eagler-start-card">
 				<strong id="nx-eagler-start-title">Loading Eaglercraft…</strong>
 				<span id="nx-eagler-start-text">This can take a moment on a slow connection.</span>
-				<span class="nx-eagler-hint" id="nx-eagler-start-hint" hidden>Click anywhere or press any key</span>
+				<button id="nx-eagler-retry" type="button" hidden>Reload game</button>
 			</div>
 		</div>
 		<script type="text/javascript">
@@ -111,8 +116,11 @@
 				var frame = document.getElementById("game_frame");
 				var title = document.getElementById("nx-eagler-start-title");
 				var text = document.getElementById("nx-eagler-start-text");
-				var hint = document.getElementById("nx-eagler-start-hint");
+				var retry = document.getElementById("nx-eagler-retry");
+				var slowTimer = null;
 				if (!box || !frame) return;
+
+				if (retry) retry.addEventListener("click", function () { window.location.reload(); });
 
 				function sync() {
 					if (!document.getElementById("nx-eagler-start")) return;
@@ -121,9 +129,10 @@
 						return;
 					}
 					if (frame.querySelector("._eaglercraftX_press_any_key_image")) {
+						if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
 						title.textContent = "Click anywhere to start";
-						text.textContent = "The sound turns on when you click or press a key.";
-						hint.hidden = false;
+						text.textContent = "or press any key to turn on sound.";
+						if (retry) retry.hidden = true;
 					}
 				}
 
@@ -132,12 +141,13 @@
 				} catch (e) {}
 
 				sync();
-				setTimeout(sync, 1000);
-				setTimeout(function () {
+				slowTimer = setTimeout(function () {
 					if (!document.getElementById("nx-eagler-start")) return;
+					if (frame.querySelector("canvas")) return;
+					if (frame.querySelector("._eaglercraftX_press_any_key_image")) return;
 					title.textContent = "Still loading…";
-					text.textContent = "This can take a minute on a slow connection. Please keep this page open.";
-					hint.hidden = true;
+					text.textContent = "The game may not have downloaded. Check your connection, then reload.";
+					if (retry) retry.hidden = false;
 				}, 20000);
 			})();
 		</script>

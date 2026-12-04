@@ -21,3 +21,8 @@ Verified git blob hashes:
 
 This is a static copy. To update it, replace the four files above with the
 matching files from the fork's wasm folder.
+
+Site patch (local only):
+  index.html now has a loading/click-to-start prompt and a #game_frame child
+  container, so the served index.html no longer matches the original hash above.
+  Keep this patch when copying a new upstream index.html.
