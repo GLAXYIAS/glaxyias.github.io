@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261204vc7';
+  var VERSION = '20261204vc8';
   if (window.NXCall && window.NXCall.version === VERSION) return;
 
   var VOICE_PAGE = '/chat/voice.html';
@@ -47,6 +47,7 @@
     count: 0,
     countAt: 0,
     counting: false,
+    countRetry: false,
     keysBlocked: false
   };
 
@@ -170,13 +171,17 @@
     ].join('');
     button.addEventListener('click', function () {
       if (gateOpen()) return;
-      openPanel('');
+      /* If a call is already running, open its room so the panel can show the
+         call instead of a fresh join card for a different one. */
+      var live = readLive();
+      openPanel(live ? live.room : '');
     });
     document.body.appendChild(button);
     refreshPill();
   }
 
   function addChatBadge() {
+    addStyles();
     var channel = document.getElementById('chan-voice');
     if (!channel) return;
     var badge = channel.querySelector('.nx-call-badge');
@@ -275,7 +280,12 @@
       paintBadge();
       return;
     }
-    if (ui.counting) return;
+    if (ui.counting) {
+      /* A fresh number was asked for while a request was already running.
+         Remember it and ask again as soon as that one finishes. */
+      if (force) ui.countRetry = true;
+      return;
+    }
     ui.counting = true;
 
     var controller = null;
@@ -283,6 +293,10 @@
     function done() {
       ui.counting = false;
       if (timer) clearTimeout(timer);
+      if (ui.countRetry) {
+        ui.countRetry = false;
+        refreshCount(true);
+      }
     }
     try { controller = new AbortController(); } catch (e) { /* older browser */ }
     if (controller) {
@@ -507,10 +521,18 @@
         overlay: true,
         onJoin: function () {
           refreshPill();
-          applyCount(Math.max(1, ui.count));
+          /* The number belongs to the public room. Joining a private call must
+             not put a 1 on the button. */
+          var state = null;
+          try { state = window.__nxv && window.__nxv(); } catch (e) { /* ignore */ }
+          if (state && state.room === PUBLIC_ROOM) applyCount(Math.max(1, ui.count));
+          else refreshCount(true);
         },
         onLeave: function () {
           refreshPill();
+          /* Leaving must take this page's 1 away; ask again even if a count
+             request is already in flight. */
+          ui.countAt = 0;
           refreshCount(true);
         },
         onCount: function (n) {

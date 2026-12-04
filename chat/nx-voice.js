@@ -25,16 +25,50 @@
   }
   var inviteRoom = invitedRoom();
 
-  /* Only used if the site-wide panel did not load for some reason. This stays
-     in the same tab and is a last resort, not the normal way to open a call. */
-  function openCallPage(room) {
-    if (/\/chat\/voice\.html$/.test(location.pathname)) return;
-    var clean = '';
+  function cleanRoom(room) {
     try {
       var value = String(room || '').trim().toLowerCase();
-      if (ROOM_RE.test(value)) clean = value;
+      return ROOM_RE.test(value) ? value : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /* Last resort, and only with a yes from the reader: the full call page
+     replaces this page, which is what they asked us not to do silently. */
+  function askForCallPage(room) {
+    if (/\/chat\/voice\.html$/.test(location.pathname)) return;
+    var clean = cleanRoom(room);
+    var go = false;
+    try {
+      go = window.confirm('The voice panel could not open. Open the full voice page instead? This leaves this page.');
     } catch (e) { /* ignore */ }
-    location.assign(VOICE_PAGE + (clean ? '?room=' + encodeURIComponent(clean) : ''));
+    if (go) location.assign(VOICE_PAGE + (clean ? '?room=' + encodeURIComponent(clean) : ''));
+  }
+
+  /* If the small Voice button did not load, try to load it once before giving
+     up. It is a plain script from this site, so no new tab is needed. */
+  function loadPanelThenOpen(room) {
+    if (window.__nxvPanelLoading) return;
+    window.__nxvPanelLoading = true;
+    var script = document.createElement('script');
+    script.src = '/JS/nx-call.js';
+    script.async = true;
+    script.onload = function () {
+      window.__nxvPanelLoading = false;
+      try {
+        if (window.NXCall && typeof window.NXCall.openChat === 'function') {
+          window.NXCall.openChat(room);
+          return;
+        }
+      } catch (e) { /* ignore */ }
+      askForCallPage(room);
+    };
+    script.onerror = function () {
+      window.__nxvPanelLoading = false;
+      askForCallPage(room);
+    };
+    (document.head || document.documentElement).appendChild(script);
   }
 
   window.nxOpenVoice = function (room) {
@@ -44,7 +78,8 @@
         window.NXCall.openChat(wanted);
         return;
       }
-    } catch (e) { /* fall through to opening the page directly */ }
-    openCallPage(wanted);
+    } catch (e) { /* fall through to loading the panel */ }
+    if (window.NXCall) askForCallPage(wanted);
+    else loadPanelThenOpen(wanted);
   };
 })();
