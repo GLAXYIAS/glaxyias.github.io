@@ -4,21 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ace Combat 3 - Electrosphere</title>
-  <!-- Loaded without blocking: a school network that blocks Google Fonts must
-       never stop the game from starting. The font stacks below still work. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap"></noscript>
+  <!-- No outside fonts: the stacks fall back to fonts already on the device,
+       so a blocked font service can never delay or break the page. -->
   <style>
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background: #050810; color: #e8f0ff; overflow: hidden;
-      font-family: 'Share Tech Mono', monospace;
+      font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     }
     #wrap {
-      width: 100%; height: 100%;
+      position: fixed; inset: 0;
       display: flex; align-items: center; justify-content: center;
     }
     #game {
@@ -68,7 +64,7 @@
       40% { opacity: 1; transform: scale(1.2); }
     }
     h1 {
-      font-family: Orbitron, sans-serif; font-size: clamp(1.1rem, 3vw, 1.6rem);
+      font-family: Orbitron, 'Arial Black', Impact, system-ui, sans-serif; font-size: clamp(1.1rem, 3vw, 1.6rem);
       letter-spacing: 0.12em; margin: 0 0 6px; text-transform: uppercase;
       color: #7ec8ff; text-shadow: 0 0 20px rgba(0,150,255,0.5);
     }
@@ -111,7 +107,7 @@
       display: none; margin-top: 22px;
     }
     #start-btn button {
-      font-family: Orbitron, sans-serif;
+      font-family: Orbitron, 'Arial Black', Impact, system-ui, sans-serif;
       background: linear-gradient(135deg, #0064ff, #00a0ff);
       color: #fff; border: none; border-radius: 10px;
       padding: 14px 32px; font-size: 15px; font-weight: 700;
@@ -130,7 +126,7 @@
       font-family: system-ui, sans-serif;
     }
     #err h1 {
-      font-family: Orbitron, sans-serif; font-size: clamp(1.05rem, 3vw, 1.4rem);
+      font-family: Orbitron, 'Arial Black', Impact, system-ui, sans-serif; font-size: clamp(1.05rem, 3vw, 1.4rem);
       color: #7ec8ff; letter-spacing: 0.06em; margin: 8vh 0 12px;
     }
     #err code {
@@ -170,7 +166,7 @@
     #hint b { color: #7ec8ff; font-weight: 400; }
     #log-btn {
       position: fixed; left: 10px; top: 10px; z-index: 1200;
-      font-family: 'Share Tech Mono', monospace; font-size: 12px;
+      font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace; font-size: 12px;
       letter-spacing: 0.08em; color: #9fd0ff;
       background: rgba(6,16,30,0.84);
       border: 1px solid rgba(0,160,255,0.45); border-radius: 8px;
@@ -194,7 +190,7 @@
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; padding: 10px 12px;
       border-bottom: 1px solid rgba(0,160,255,0.25);
-      font-family: 'Share Tech Mono', monospace;
+      font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     }
     .log-head b {
       font-weight: 400; letter-spacing: 0.12em; color: #7ec8ff;
@@ -202,7 +198,7 @@
     }
     .log-btns { display: flex; gap: 6px; }
     .log-btns button {
-      font-family: 'Share Tech Mono', monospace; font-size: 11px;
+      font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace; font-size: 11px;
       color: #bfe2ff; background: rgba(0,120,255,0.15);
       border: 1px solid rgba(0,160,255,0.4); border-radius: 6px;
       padding: 4px 10px; cursor: pointer;
@@ -330,17 +326,30 @@
       'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/'
     ];
 
+    /* The emulator is served from this site's own /emulator/ folder. The CDN
+       stays only as a last-resort fallback if those files are missing. */
     var EMULATORS = [
-      { loader: 'https://cdn.emulatorjs.org/stable/data/loader.js', data: 'https://cdn.emulatorjs.org/stable/data/' },
-      { loader: 'https://cdn.emulatorjs.org/latest/data/loader.js', data: 'https://cdn.emulatorjs.org/latest/data/' },
-      { loader: 'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/loader.js', data: 'https://cdn.jsdelivr.net/gh/EmulatorJS/EmulatorJS@latest/data/' }
+      { loader: '/emulator/loader.js', data: '/emulator/' },
+      { loader: 'https://cdn.emulatorjs.org/stable/data/loader.js', data: 'https://cdn.emulatorjs.org/stable/data/' }
     ];
 
+    /* Same idea for the small PlayStation startup file: our own storage first,
+       then the old mirrors only if that copy is missing. */
     var BIOS_URLS = [
+      'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/emulator/bios/scph5501.bin',
       'https://fastly.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin',
       'https://cdn.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin',
       'https://gcore.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin'
     ];
+
+    /* ChromeOS/Intel has been the one device that shows sound with a black
+       screen. It starts with the simpler graphics path, which is slower on
+       paper but reliable; ?safe=0 / ?safe=1 can override it for testing. */
+    var SAFE_GRAPHICS = (function () {
+      var m = /[?&]safe=([01])/.exec(window.location.search);
+      if (m) return m[1] === '1';
+      return /CrOS/.test(navigator.userAgent || '');
+    })();
 
     var TOTAL_PARTS = GAME.max - GAME.min + 1;
     var parts = new Array(TOTAL_PARTS);
@@ -1075,6 +1084,10 @@
       }
       addLog('Using BIOS: ' + bios.split('/').pop() + '.');
 
+      if (SAFE_GRAPHICS) {
+        window.EJS_defaultOptions = { webgl2Enabled: 'disabled', ejs_threads: 'disabled' };
+        addLog('Safe picture mode is on (fewer graphics features, more reliable on ChromeOS).');
+      }
       window.EJS_player = '#game';
       window.EJS_core = 'psx';
       /* Must end in .chd: the emulator uses this name to detect the disc
@@ -1177,6 +1190,22 @@
       }, 500);
     }
 
+    /* The picture box must have a real size measured in pixels. CSS viewport
+       units can read as zero on some school Chromebooks, and that gives the
+       game a 0×0 picture (sound plays, screen stays black). */
+    function sizeStage() {
+      var game = document.getElementById('game');
+      if (!game) return false;
+      var w = window.innerWidth || document.documentElement.clientWidth || 0;
+      var h = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (w < 2 || h < 2) return false;
+      var gw = Math.max(2, Math.floor(Math.min(w, h * 4 / 3)));
+      var gh = Math.max(2, Math.floor(Math.min(h, w * 3 / 4)));
+      if (game.style.width !== gw + 'px') game.style.width = gw + 'px';
+      if (game.style.height !== gh + 'px') game.style.height = gh + 'px';
+      return true;
+    }
+
     /* Some Chromebooks hand the emulator a 0×0 picture: the sound plays and
        the game runs, but there is nothing to see. A resize makes the core
        measure the real window and lay the picture out again. */
@@ -1187,8 +1216,7 @@
       var canvas = document.querySelector('#game canvas');
       var empty = false;
       if (game && (game.clientWidth < 2 || game.clientHeight < 2)) {
-        game.style.width = 'min(100vw, calc(100vh * 4 / 3))';
-        game.style.height = 'min(100vh, calc(100vw * 3 / 4))';
+        sizeStage();
         empty = true;
       }
       if (canvas && (canvas.width < 2 || canvas.height < 2)) {
@@ -1219,18 +1247,22 @@
     var pictureTimer = null;
     var pictureNoteShown = false;
     function checkPictureSoon() {
+      sizeStage();
       clearTimeout(pictureTimer);
       pictureTimer = setTimeout(fixPicture, 400);
     }
     window.addEventListener('resize', checkPictureSoon, false);
     document.addEventListener('fullscreenchange', checkPictureSoon, false);
-    /* Belt and braces: some devices empty the picture without any event. */
+    /* Belt and braces for after the game has started: some devices empty the
+       picture with no event at all. Before the start there is no canvas. */
     setInterval(function () {
+      if (!window.EJS_emulator) return;
       if (fixPicture() && pictureNoteShown) {
         pictureNoteShown = false;
         hideHint();
       }
     }, 2000);
+    sizeStage();
 
     /* "Started" is announced before the first picture exists. Keep the loader
        up for a few real frames so a slow device does not get a black screen
@@ -1323,6 +1355,7 @@
               ', started ' + !!(emulator && emulator.started) +
               ', paused ' + !!(emulator && emulator.paused) + '.');
             addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
+          addLog('Picture mode: ' + (SAFE_GRAPHICS ? 'safe (WebGL 1)' : 'normal') + '.');
             if (!canvas) emulatorProblem('no game screen was created');
             if (canvas && (canvas.width < 2 || canvas.height < 2)) {
               addLog('The game picture is still 0×0 after ' + pictureFixes + ' layout attempts.');
