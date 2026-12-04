@@ -157,15 +157,16 @@
 
     /* ---- on-page console ------------------------------------------------ */
     #hint {
-      position: fixed; left: 10px; bottom: 52px; z-index: 1100;
-      max-width: min(320px, calc(100vw - 20px));
-      padding: 8px 12px; border-radius: 8px;
+      position: fixed; top: 12px; left: 50%; z-index: 1100;
+      transform: translate(-50%, -6px);
+      max-width: min(460px, calc(100vw - 20px));
+      padding: 8px 14px; border-radius: 8px; text-align: center;
       background: rgba(6,16,30,0.92); border: 1px solid rgba(0,160,255,0.35);
       color: #a8d4ff; font-size: 12px; line-height: 1.4;
-      opacity: 0; pointer-events: none; transform: translateY(6px);
+      opacity: 0; pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
-    #hint.show { opacity: 1; transform: none; }
+    #hint.show { opacity: 1; transform: translate(-50%, 0); }
     #hint b { color: #7ec8ff; font-weight: 400; }
     #log-btn {
       position: fixed; left: 10px; bottom: 10px; z-index: 1200;
@@ -236,7 +237,7 @@
       .status { font-size: 13px; }
       #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 56vh; }
       #log-btn { left: 6px; bottom: 6px; padding: 6px 8px; }
-      #hint { left: 6px; bottom: 46px; font-size: 11px; }
+      #hint { top: 8px; font-size: 11px; }
     }
   </style>
 </head>
@@ -278,7 +279,8 @@
 
   <button type="button" id="log-btn" aria-controls="log" aria-expanded="false"
     title="Show what the game is doing: steps, errors and the browser it is running in">▤ CONSOLE</button>
-  <div id="hint" role="status">Screen black? Tap <b>CONSOLE</b> to see what the page is doing.</div>
+  <div id="hint" role="status"><b>Starting the game…</b> It can stay black for a few seconds.
+    Still black? Tap <b>CONSOLE</b>.</div>
   <div id="log" role="dialog" aria-label="Game console" aria-hidden="true">
     <div class="log-head">
       <b>Game console</b>
@@ -420,6 +422,11 @@
       logSummary.className = (!startedOK && problems > 0) ? 'bad' : '';
     }
     var hintTimer = null;
+    function hideHint() {
+      var hint = document.getElementById('hint');
+      if (hint) hint.classList.remove('show');
+      clearTimeout(hintTimer);
+    }
     function showHint() {
       var hint = document.getElementById('hint');
       if (!hint) return;
@@ -428,10 +435,13 @@
       clearTimeout(hintTimer);
       hintTimer = setTimeout(function () { hint.classList.remove('show'); }, 12000);
     }
+    /* The note is only there to explain the first black moment; playing hides it. */
+    window.addEventListener('pointerdown', hideHint, true);
+    window.addEventListener('keydown', hideHint, true);
     function openLog() {
       if (!logPanel) return;
       var hint = document.getElementById('hint');
-      if (hint) hint.classList.remove('show');
+      if (hint) { hint.classList.remove('show'); clearTimeout(hintTimer); }
       logPanel.classList.add('show');
       logPanel.setAttribute('aria-hidden', 'false');
       if (logBtn) logBtn.setAttribute('aria-expanded', 'true');
@@ -544,9 +554,7 @@
       addLog('ERROR: ' + (message || 'something went wrong'), true);
       startedOK = false;
       refreshSummary();
-      var hint = document.getElementById('hint');
-      if (hint) hint.classList.remove('show');
-      clearTimeout(hintTimer);
+      hideHint();
       if (errDetails) errDetails.style.display = 'inline-block';
       if (errSkip) errSkip.style.display = 'none';
       if (errOpenTab) {
@@ -1145,7 +1153,7 @@
           setStatus('Starting up…');
           setProgress(100);
           addLog('The game engine started after ' + Math.round((Date.now() - began) / 1000) +
-            's; waiting for the first frames.');
+            's; holding the start screen for the first picture.');
           refreshSummary();
           waitForFrames();
           return;
@@ -1188,19 +1196,19 @@
           emulatorProblem('');
           return;
         }
-        /* Stay up for at least 3.5s even when frames arrive at once: the
-           first PSX picture is often black for a moment while the BIOS and
+        /* Stay up for at least 6s even when frames arrive at once: the first
+           PSX picture is often black for several seconds while the BIOS and
            game start, and a black flash is what the player reported. */
-        if (frameTicks - startFrames >= 5 && waited >= 3500) {
+        if (frameTicks - startFrames >= 5 && waited >= 6000) {
           stopWatches();
           addLog('Showing the game after ' + waited + 'ms; frames are being drawn.');
           hideLoaderSoon();
           watchAfterStart();
           return;
         }
-        if (waited >= 6000) {
+        if (waited >= 10000) {
           stopWatches();
-          addLog('No frames were reported after 6s; showing the game screen anyway.');
+          addLog('No frames were reported after 10s; showing the game screen anyway.');
           hideLoaderSoon();
           watchAfterStart();
           return;
