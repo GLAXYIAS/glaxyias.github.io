@@ -1147,6 +1147,7 @@
         if (emulator && emulator.started) {
           stopWatches();
           startedOK = true;
+          fixPicture();
           setStatus('Starting up…');
           setProgress(100);
           addLog('The game engine started after ' + Math.round((Date.now() - began) / 1000) +
@@ -1170,6 +1171,39 @@
           emulatorProblem('it was still loading after 5 minutes');
         }
       }, 500);
+    }
+
+    /* Some Chromebooks hand the emulator a 0×0 picture: the sound plays and
+       the game runs, but there is nothing to see. A resize makes the core
+       measure the real window and lay the picture out again. */
+    var pictureFixLogged = false;
+    function fixPicture() {
+      var game = document.getElementById('game');
+      var canvas = document.querySelector('#game canvas');
+      var empty = false;
+      if (game && (game.clientWidth < 2 || game.clientHeight < 2)) {
+        game.style.width = '100vw';
+        game.style.height = '100vh';
+        empty = true;
+      }
+      if (canvas && (canvas.width < 2 || canvas.height < 2)) {
+        canvas.width = 640;
+        canvas.height = 480;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.display = 'block';
+        empty = true;
+      }
+      if (!empty) return true;
+      if (!pictureFixLogged) {
+        pictureFixLogged = true;
+        addLog('The game picture had no size; asking the emulator to lay it out again.');
+      }
+      try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+      try {
+        if (window.EJS_emulator && window.EJS_emulator.handleResize) window.EJS_emulator.handleResize();
+      } catch (e) {}
+      return false;
     }
 
     /* "Started" is announced before the first picture exists. Keep the loader
@@ -1199,6 +1233,7 @@
         if (frameTicks - startFrames >= 5 && waited >= 6000) {
           stopWatches();
           addLog('Showing the game after ' + waited + 'ms; frames are being drawn.');
+          fixPicture();
           hideLoaderSoon();
           watchAfterStart();
           return;
@@ -1206,6 +1241,7 @@
         if (waited >= 10000) {
           stopWatches();
           addLog('No frames were reported after 10s; showing the game screen anyway.');
+          fixPicture();
           hideLoaderSoon();
           watchAfterStart();
           return;
@@ -1231,9 +1267,15 @@
     function watchAfterStart() {
       var ticks = 0;
       var startFrames = frameTicks;
+      var pictureFixes = 0;
       afterStartTimer = setInterval(function () {
         ticks += 1;
         var emulator = window.EJS_emulator;
+        var picture = document.querySelector('#game canvas');
+        if (picture && (picture.width < 2 || picture.height < 2) && pictureFixes < 5) {
+          pictureFixes += 1;
+          fixPicture();
+        }
         var errorText = document.querySelector('#game .ejs_error_text');
         var detail = errorText && (errorText.innerText || '').trim();
         if (detail) {
@@ -1254,7 +1296,10 @@
             ', paused ' + !!(emulator && emulator.paused) + '.');
           addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
           if (!canvas) emulatorProblem('no game screen was created');
-          if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
+          if (canvas && (canvas.width < 2 || canvas.height < 2)) {
+            addLog('The game picture is still 0×0 after ' + pictureFixes + ' layout attempts.');
+            showHint('<b>The game is running but its picture has no size.</b> Tap <b>CONSOLE</b> and press Copy.');
+          } else if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
               !(emulator && emulator.paused)) {
             addLog('The game screen has not updated for 20s (no new frames).');
             showHint('<b>The game screen is not updating.</b> Tap <b>CONSOLE</b> and press Copy.');
