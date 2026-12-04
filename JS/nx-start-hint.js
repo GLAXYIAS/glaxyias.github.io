@@ -54,7 +54,10 @@
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
 
-  function hide() {
+  function hide(e) {
+    /* A click on the terms gate is not the player starting the game, so the
+     * hint stays for the click that actually reaches the game. */
+    if (e && e.target && e.target.closest && e.target.closest('#nx-tos-gate')) return;
     var el = document.getElementById('nx-start-hint');
     document.removeEventListener('pointerdown', hide, true);
     document.removeEventListener('keydown', hide, true);
