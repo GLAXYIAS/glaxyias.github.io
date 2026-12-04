@@ -118,13 +118,29 @@
 				var text = document.getElementById("nx-eagler-start-text");
 				var retry = document.getElementById("nx-eagler-retry");
 				var slowTimer = null;
+				var startTimer = null;
 				if (!box || !frame) return;
 
 				if (retry) retry.addEventListener("click", function () { window.location.reload(); });
 
+				function noteStartAttempt() {
+					if (!frame.querySelector("._eaglercraftX_press_any_key_image")) return;
+					if (startTimer) return;
+					startTimer = setTimeout(function () {
+						if (!document.getElementById("nx-eagler-start")) return;
+						if (frame.querySelector("canvas")) return;
+						title.textContent = "The game did not start";
+						text.textContent = "Reload the page and try again.";
+						if (retry) retry.hidden = false;
+					}, 12000);
+				}
+				document.addEventListener("click", noteStartAttempt, true);
+				document.addEventListener("keydown", noteStartAttempt, true);
+
 				function sync() {
 					if (!document.getElementById("nx-eagler-start")) return;
 					if (frame.querySelector("canvas")) {
+						if (startTimer) { clearTimeout(startTimer); startTimer = null; }
 						box.remove();
 						return;
 					}

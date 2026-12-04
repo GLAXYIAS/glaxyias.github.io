@@ -6652,7 +6652,7 @@ let _0xData = [
   {
     id: "eaglercraft-wasm",
     title: "Eaglercraft 1.12 WASM",
-    url: "../Games/eaglercraft-wasm/index.html?v=20261204start3",
+    url: "../Games/eaglercraft-wasm/index.html?v=20261204start4",
     desc: "Play Minecraft 1.12.2 in your browser with the fast WASM version.",
     popular: false,
     noIframe: true
@@ -6687,7 +6687,6 @@ let _0xData = [
     title: "Eaglercraft Nebula",
     url: "../Games/eaglercraft-nebula/index.html",
     desc: "Play Eaglercraft Nebula online in your browser.",
-    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-nebula.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -6695,7 +6694,6 @@ let _0xData = [
     title: "Eaglercraft Odd Future",
     url: "../Games/eaglercraft-odd-future/index.html",
     desc: "Play Eaglercraft Odd Future online in your browser.",
-    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-odd-future.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -9303,6 +9301,11 @@ let _0xData = [
   }
 ];
 
+/* Hide legacy Eagler cards that were added without a working link. They used
+   to send visitors back to the home page; the working WASM card is shown instead. */
+_0xData = _0xData.filter(function (g) {
+  return g.url || g.isEmbedCode || !/^eagl/i.test(String(g.title || ""));
+});
 
 // NEW J GAMES
 let favoriteGamesList = JSON.parse(localStorage.getItem('nullx_favorites_arr')) || [];
@@ -9721,13 +9724,6 @@ function launchGame(gameId) {
   const rootUrl = (typeof location !== "undefined" && location.origin)
     ? (location.origin.replace(/\/$/, "") + "/")
     : "https://glaxyias.github.io/";
-
-  /* Some old Eagler entries were added without a working link. Send those
-     to the local WASM client instead of silently reloading the home page. */
-  if (!game.url && !game.isEmbedCode && /eagl/i.test(String(game.title || ""))) {
-    window.location.assign(rootUrl + "Games/eaglercraft-wasm/index.html?v=20261204start3");
-    return;
-  }
 
   function resolveGameSrc() {
     if (game.isEmbedCode && game.jsbin) return String(game.jsbin);
