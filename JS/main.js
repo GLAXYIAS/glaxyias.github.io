@@ -6652,9 +6652,10 @@ let _0xData = [
   {
     id: "eaglercraft-wasm",
     title: "Eaglercraft 1.12 WASM",
-    url: "../Games/eaglercraft-wasm/index.html?v=20261204start1",
+    url: "../Games/eaglercraft-wasm/index.html?v=20261204start2",
     desc: "Play Minecraft 1.12.2 in your browser with the fast WASM version.",
-    popular: false
+    popular: false,
+    noIframe: true
   , image: "../Games/_covers/eaglercraft-wasm.svg" , tags: ["Survival", "Simulation"] },
   {
     id: "eaglercraft-1.11.2",
@@ -6686,6 +6687,7 @@ let _0xData = [
     title: "Eaglercraft Nebula",
     url: "../Games/eaglercraft-nebula/index.html",
     desc: "Play Eaglercraft Nebula online in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-nebula.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -6693,6 +6695,7 @@ let _0xData = [
     title: "Eaglercraft Odd Future",
     url: "../Games/eaglercraft-odd-future/index.html",
     desc: "Play Eaglercraft Odd Future online in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-odd-future.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -9722,7 +9725,7 @@ function launchGame(gameId) {
   /* Some old Eagler entries were added without a working link. Send those
      to the local WASM client instead of silently reloading the home page. */
   if (!game.url && !game.isEmbedCode && /eagl/i.test(String(game.title || ""))) {
-    window.location.assign(rootUrl + "Games/eaglercraft-wasm/index.html?v=20261204start1");
+    window.location.assign(rootUrl + "Games/eaglercraft-wasm/index.html?v=20261204start2");
     return;
   }
 
