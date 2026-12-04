@@ -1210,11 +1210,23 @@
       return false;
     }
     /* A Chromebook can hand the picture a 0×0 size again on rotation,
-       fullscreen or a window change, long after the first check. */
-    window.addEventListener('resize', fixPicture, false);
-    document.addEventListener('fullscreenchange', fixPicture, false);
+       fullscreen or a window change, long after the first check. Wait for
+       the new size to settle first, so the repair does not fight it. */
+    var pictureTimer = null;
+    var pictureNoteShown = false;
+    function checkPictureSoon() {
+      clearTimeout(pictureTimer);
+      pictureTimer = setTimeout(fixPicture, 400);
+    }
+    window.addEventListener('resize', checkPictureSoon, false);
+    document.addEventListener('fullscreenchange', checkPictureSoon, false);
     /* Belt and braces: some devices empty the picture without any event. */
-    setInterval(function () { fixPicture(); }, 2000);
+    setInterval(function () {
+      if (fixPicture() && pictureNoteShown) {
+        pictureNoteShown = false;
+        hideHint();
+      }
+    }, 2000);
 
     /* "Started" is announced before the first picture exists. Keep the loader
        up for a few real frames so a slow device does not get a black screen
@@ -1310,6 +1322,7 @@
             if (!canvas) emulatorProblem('no game screen was created');
             if (canvas && (canvas.width < 2 || canvas.height < 2)) {
               addLog('The game picture is still 0×0 after ' + pictureFixes + ' layout attempts.');
+              pictureNoteShown = true;
               showHint('<b>The game is running but its picture has no size.</b> Tap <b>CONSOLE</b> and press Copy.');
             } else if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
                 !(emulator && emulator.paused)) {
