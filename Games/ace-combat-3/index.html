@@ -1181,13 +1181,14 @@
        the game runs, but there is nothing to see. A resize makes the core
        measure the real window and lay the picture out again. */
     var pictureFixLogged = false;
+    var pictureFixing = false;
     function fixPicture() {
       var game = document.getElementById('game');
       var canvas = document.querySelector('#game canvas');
       var empty = false;
       if (game && (game.clientWidth < 2 || game.clientHeight < 2)) {
-        game.style.width = '100vw';
-        game.style.height = '100vh';
+        game.style.width = 'min(100vw, calc(100vh * 4 / 3))';
+        game.style.height = 'min(100vh, calc(100vw * 3 / 4))';
         empty = true;
       }
       if (canvas && (canvas.width < 2 || canvas.height < 2)) {
@@ -1199,6 +1200,8 @@
         empty = true;
       }
       if (!empty) return true;
+      if (pictureFixing) return false;
+      pictureFixing = true;
       if (!pictureFixLogged) {
         pictureFixLogged = true;
         addLog('The game picture had no size; asking the emulator to lay it out again.');
@@ -1207,8 +1210,15 @@
       try {
         if (window.EJS_emulator && window.EJS_emulator.handleResize) window.EJS_emulator.handleResize();
       } catch (e) {}
+      setTimeout(function () { pictureFixing = false; }, 400);
       return false;
     }
+    /* A Chromebook can hand the picture a 0×0 size again on rotation,
+       fullscreen or a window change, long after the first check. */
+    window.addEventListener('resize', fixPicture, false);
+    document.addEventListener('fullscreenchange', fixPicture, false);
+    /* Belt and braces: some devices empty the picture without any event. */
+    setInterval(function () { fixPicture(); }, 2000);
 
     /* "Started" is announced before the first picture exists. Keep the loader
        up for a few real frames so a slow device does not get a black screen
@@ -1294,20 +1304,23 @@
         }
         if (ticks === 20) {
           stopWatches();
-          var canvas = document.querySelector('#game canvas');
-          addLog('After 20s: screen ' + (canvas ? canvas.width + '×' + canvas.height : 'missing') +
-            ', started ' + !!(emulator && emulator.started) +
-            ', paused ' + !!(emulator && emulator.paused) + '.');
-          addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
-          if (!canvas) emulatorProblem('no game screen was created');
-          if (canvas && (canvas.width < 2 || canvas.height < 2)) {
-            addLog('The game picture is still 0×0 after ' + pictureFixes + ' layout attempts.');
-            showHint('<b>The game is running but its picture has no size.</b> Tap <b>CONSOLE</b> and press Copy.');
-          } else if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
-              !(emulator && emulator.paused)) {
-            addLog('The game screen has not updated for 20s (no new frames).');
-            showHint('<b>The game screen is not updating.</b> Tap <b>CONSOLE</b> and press Copy.');
-          }
+          /* Give a repair that was just sent time to land before reporting. */
+          setTimeout(function () {
+            var canvas = document.querySelector('#game canvas');
+            addLog('After 20s: screen ' + (canvas ? canvas.width + '×' + canvas.height : 'missing') +
+              ', started ' + !!(emulator && emulator.started) +
+              ', paused ' + !!(emulator && emulator.paused) + '.');
+            addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
+            if (!canvas) emulatorProblem('no game screen was created');
+            if (canvas && (canvas.width < 2 || canvas.height < 2)) {
+              addLog('The game picture is still 0×0 after ' + pictureFixes + ' layout attempts.');
+              showHint('<b>The game is running but its picture has no size.</b> Tap <b>CONSOLE</b> and press Copy.');
+            } else if (canvas && frameTicks === startFrames && document.visibilityState === 'visible' &&
+                !(emulator && emulator.paused)) {
+              addLog('The game screen has not updated for 20s (no new frames).');
+              showHint('<b>The game screen is not updating.</b> Tap <b>CONSOLE</b> and press Copy.');
+            }
+          }, 600);
         }
       }, 1000);
     }
