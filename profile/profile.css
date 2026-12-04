@@ -133,10 +133,8 @@ body, html {
 }
 .avatar-fallback.show { display: flex; }
 .role-badge {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
+  display: inline-block;
+  margin: 0 0 2px;
   background: linear-gradient(90deg, var(--nx-accent-2), #ff6b35);
   color: #fff;
   font-size: 0.65rem;
@@ -336,3 +334,86 @@ body.embedded-profile .main-content {
   align-items: stretch;
 }
 body.embedded-profile .profile-shell { max-width: 560px; margin: 0 auto; }
+
+/* First-visit profile guide (shown once after making an account) */
+.nx-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 3, 10, 0.62), transparent 42%);
+}
+.nx-tour-card {
+  pointer-events: auto;
+  width: min(440px, 100%);
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-border);
+  border-radius: 16px;
+  padding: 18px 18px 14px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+  color: var(--nx-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.nx-tour-step {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--nx-muted);
+  margin-bottom: 4px;
+}
+.nx-tour-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: var(--nx-text);
+}
+.nx-tour-text {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--nx-text) 76%, transparent);
+}
+.nx-tour-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nx-tour-gap { flex: 1; }
+.nx-tour button {
+  border-radius: 9px;
+  border: 1px solid var(--nx-border);
+  background: transparent;
+  color: var(--nx-text);
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+.nx-tour button:hover { background: rgba(255, 255, 255, 0.06); }
+.nx-tour .nx-tour-skip {
+  border: 0;
+  color: var(--nx-muted);
+  font-weight: 500;
+}
+.nx-tour .nx-tour-next {
+  background: linear-gradient(90deg, var(--nx-accent), var(--nx-accent-2));
+  border-color: transparent;
+  color: #fff;
+}
+.nx-tour-target {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 5px;
+  border-radius: 12px;
+  animation: nxTourPulse 1.7s ease-in-out infinite;
+}
+@keyframes nxTourPulse {
+  0%, 100% { outline-color: color-mix(in srgb, var(--nx-accent) 65%, transparent); }
+  50% { outline-color: var(--nx-accent); }
+}
+@media (max-width: 600px) {
+  .nx-tour { padding: 10px; }
+  .nx-tour-card { padding: 15px 14px 12px; }
+}

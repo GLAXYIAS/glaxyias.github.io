@@ -23,6 +23,16 @@ function normalizePfp(url) {
   return value;
 }
 
+// The database sends "0" and "1" as text. A plain if (value) would treat
+// "0" as true, which put ADMIN on every profile. Only the real yes values
+// count as admin.
+function isAdminValue(value) {
+  if (value === true || value === 1) return true;
+  if (value == null) return false;
+  const text = String(value).trim().toLowerCase();
+  return text === '1' || text === 'true' || text === 'yes';
+}
+
 const PROFILE_API_HEADERS = {
   'Content-Type': 'application/json'
 };
@@ -243,14 +253,14 @@ window.initProfileSystem = async () => {
         currentPfpUrl = normalizePfp(profile.pfp_url);
         setAvatar(pfpPreview, currentPfpUrl || DEFAULT_PFP, targetUser);
 
-        if (profile.is_admin && roleBadge) {
+        if (isAdminValue(profile.is_admin) && roleBadge) {
           roleBadge.style.display = '';
         } else if (roleBadge) {
           roleBadge.style.display = 'none';
         }
 
         if (!isOwnProfile) {
-          checkAndSetupAdminControls(!!profile.is_admin);
+          checkAndSetupAdminControls(isAdminValue(profile.is_admin));
         }
       } else {
         paintBio('');
@@ -283,7 +293,7 @@ window.initProfileSystem = async () => {
         { headers: PROFILE_API_HEADERS }
       );
       const data = response.ok ? await response.json() : null;
-      const meAdmin = data && data.is_admin;
+      const meAdmin = data && isAdminValue(data.is_admin);
       const container = document.getElementById('admin-actions-container');
       const btn = document.getElementById('toggle-admin-btn');
       const label = document.getElementById('toggle-admin-label');
@@ -388,6 +398,14 @@ window.initProfileSystem = async () => {
           pendingUploadDataUrl = '';
           paintBio(bio);
           setAvatar(pfpPreview, currentPfpUrl, targetUser);
+          /* Saving finishes the first-visit guide. */
+          try {
+            var tourEl = document.querySelector('.nx-tour');
+            if (tourEl) {
+              localStorage.setItem('nxProfileWelcomeSeen:' + String(loggedInUser).toLowerCase(), '1');
+              tourEl.remove();
+            }
+          } catch (e) { /* ignore */ }
           if (statusEl) {
             statusEl.textContent = 'Profile updated';
             statusEl.style.color = '#4ade80';
@@ -410,7 +428,109 @@ window.initProfileSystem = async () => {
     };
   }
 
+  /* First visit after making an account: point out the picture, the
+     description and the save button. The browser remembers that this account
+     has seen it, so it appears once and never again. */
+  function initWelcomeTour() {
+    const seenKey = 'nxProfileWelcomeSeen:' + String(loggedInUser || '').toLowerCase();
+    try {
+      if (localStorage.getItem(seenKey) === '1') return;
+    } catch (e) { /* ignore */ }
+
+    const steps = [
+      {
+        target: document.querySelector('.avatar-upload-row'),
+        title: 'Add a profile picture',
+        text: 'Pick an image so people can recognise you next to your messages.',
+        actionLabel: 'Choose picture',
+        action: function () { if (pfpFileInput) pfpFileInput.click(); }
+      },
+      {
+        target: bioInput,
+        title: 'Write a short description',
+        text: 'Say a little about yourself. It shows on your profile card.',
+        actionLabel: 'Write it',
+        action: function () { if (bioInput) bioInput.focus(); }
+      },
+      {
+        target: saveBtn,
+        title: 'Save your changes',
+        text: 'When you are happy with it, press Save changes.',
+        actionLabel: 'Save now',
+        action: function () { if (saveBtn) saveBtn.click(); }
+      }
+    ];
+
+    let index = 0;
+    const overlay = document.createElement('div');
+    overlay.className = 'nx-tour';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Profile setup');
+    overlay.innerHTML =
+      '<div class="nx-tour-card">' +
+      '  <div class="nx-tour-step"></div>' +
+      '  <h2 class="nx-tour-title"></h2>' +
+      '  <p class="nx-tour-text"></p>' +
+      '  <div class="nx-tour-row">' +
+      '    <button type="button" class="nx-tour-skip">Skip</button>' +
+      '    <span class="nx-tour-gap"></span>' +
+      '    <button type="button" class="nx-tour-action"></button>' +
+      '    <button type="button" class="nx-tour-next">Next</button>' +
+      '  </div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    const stepEl = overlay.querySelector('.nx-tour-step');
+    const titleEl = overlay.querySelector('.nx-tour-title');
+    const textEl = overlay.querySelector('.nx-tour-text');
+    const actionEl = overlay.querySelector('.nx-tour-action');
+    const nextEl = overlay.querySelector('.nx-tour-next');
+    let currentTarget = null;
+
+    function clearTarget() {
+      if (currentTarget) currentTarget.classList.remove('nx-tour-target');
+      currentTarget = null;
+    }
+
+    function finish() {
+      clearTarget();
+      try { localStorage.setItem(seenKey, '1'); } catch (e) { /* ignore */ }
+      overlay.remove();
+    }
+
+    function paint() {
+      clearTarget();
+      const step = steps[index];
+      if (!step) { finish(); return; }
+      stepEl.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
+      titleEl.textContent = step.title;
+      textEl.textContent = step.text;
+      actionEl.textContent = step.actionLabel;
+      nextEl.textContent = index === steps.length - 1 ? 'Done' : 'Next';
+      actionEl.onclick = step.action;
+      if (step.target) {
+        currentTarget = step.target;
+        currentTarget.classList.add('nx-tour-target');
+        try { currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ }
+      }
+    }
+
+    nextEl.onclick = function () {
+      index += 1;
+      if (index >= steps.length) { finish(); return; }
+      paint();
+    };
+    overlay.querySelector('.nx-tour-skip').onclick = finish;
+    overlay.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') finish();
+    });
+    paint();
+    try { nextEl.focus(); } catch (e) { /* ignore */ }
+  }
+
   loadProfile();
+  if (isOwnProfile && urlParams.get('welcome') === '1') initWelcomeTour();
 };
 
 window.initProfileSystem();

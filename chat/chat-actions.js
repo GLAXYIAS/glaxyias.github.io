@@ -24,7 +24,7 @@
     var BYPASS_PREF = 'nx_admin_badword_bypass';
     var IMG_MARKER = '[[IMG]]';
     var BUBBLE_RE = /[ \t]*\[\[BUBBLE:([a-z-]+)\]\][ \t]*/g;
-    var REPLY_RE = /^\[\[REPLY:([^|\]]+)\|([^\]]*)\]\]\s*/;
+    var REPLY_RE = /^\[\[REPLY:([^|\]]+)\|([^|\]]*)(?:\|([^\]]*))?\]\]\s*/;
     var MENTION_RE = /(^|[\s(])@([A-Za-z0-9_.\-]{2,32})\b/g;
 
     var usersCache = [];
@@ -86,6 +86,21 @@
         var last = found[found.length - 1];
         return last.slice(last.indexOf(':') + 1, -2).toLowerCase();
     }
+    /** Short, safe excerpt of the message a reply points at. */
+    function excerptFor(id, encoded) {
+        var text = '';
+        if (encoded) {
+            try { text = safeDecode(encoded); } catch (e) { text = ''; }
+        }
+        if (!text && id) {
+            var wrapper = document.querySelector('.message-wrapper[data-msg-id="' + String(id).replace(/"/g, '') + '"]');
+            if (wrapper) text = plainText(wrapper.dataset.msgRaw || '');
+        }
+        text = String(text || '').replace(/\[\[IMG\]\]/g, 'image').replace(/\s+/g, ' ').trim();
+        if (text.length > 90) text = text.slice(0, 90).trim() + '…';
+        return text;
+    }
+
     /** Human text of a message: no bubble marker, no reply marker. */
     function plainText(raw, opts) {
         var text = String(raw == null ? '' : raw).replace(BUBBLE_RE, ' ');
@@ -112,8 +127,12 @@
         var m = text.match(REPLY_RE);
         if (m) {
             var target = safeDecode(m[1]);
-            quote = '<span class="nx-quote" data-nx-jump="' + escapeAttr(m[2]) + '" ' +
-                'title="Jump to the quoted message"> replying to <b>@' + escapeHtml(target) + '</b></span>';
+            var excerpt = excerptFor(m[2], m[3]);
+            quote = '<span class="nx-quote" data-nx-jump="' + escapeAttr(m[2]) + '" role="button" tabindex="0" ' +
+                'title="Jump to the quoted message">' +
+                '<b class="nx-quote-name">' + escapeHtml(target) + '</b>' +
+                '<span class="nx-quote-text">' + escapeHtml(excerpt || 'message') + '</span>' +
+                '</span>';
             text = text.slice(m[0].length);
         }
         var html = escapeHtml(text).replace(MENTION_RE, function (all, lead, name) {
@@ -184,10 +203,21 @@
 
             '.nx-mention{color:var(--accent);font-weight:600;cursor:pointer;}',
             '.nx-mention:hover{text-decoration:underline;}',
-            '.nx-quote{display:inline-block;font-size:11px;color:var(--text-muted);border-left:2px solid var(--accent);',
-            'padding:1px 0 1px 7px;margin-bottom:2px;cursor:pointer;opacity:.95;}',
-            '.nx-quote b{color:var(--accent);}',
-            '.nx-quote:hover{opacity:1;text-decoration:underline;}',
+            '.nx-quote{display:flex;align-items:baseline;gap:8px;max-width:100%;box-sizing:border-box;',
+            'font-size:12px;color:var(--text-muted);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;',
+            'background:rgba(255,255,255,.055);padding:5px 9px;margin:0 0 6px;cursor:pointer;overflow:hidden;}',
+            '.nx-quote b{color:var(--text-main);font-weight:700;flex:0 0 auto;}',
+            '.nx-quote .nx-quote-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
+            'opacity:.85;}',
+            '.nx-quote:hover{background:rgba(255,255,255,.09);}',
+            '.nx-quote:hover .nx-quote-text{opacity:1;}',
+            '.nx-inline-reply{font-size:10px;color:var(--accent);cursor:pointer;margin-left:4px;}',
+            '.nx-inline-reply:hover{text-decoration:underline;}',
+            '.nx-bar .nx-reply-label{display:flex;flex-direction:column;gap:2px;min-width:0;}',
+            '.nx-bar .nx-reply-excerpt{display:block;max-width:min(560px,60vw);overflow:hidden;',
+            'text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted);font-size:11.5px;cursor:pointer;}',
+            '.nx-bar .nx-reply-excerpt.hidden{display:none;}',
+            '.nx-bar .nx-reply-excerpt:hover{color:#fff;}',
             '.message-wrapper.nx-flash .message-text-bubble{outline:2px solid var(--accent);outline-offset:2px;}',
 
             '.nx-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9500;',
@@ -309,7 +339,7 @@
                 window.nxDeleteMessage(id, { isAdminAction: false });
             }));
         } else {
-            actions.push(menuItem('', 'Reply', false, function () { startReply(user, id); }));
+            actions.push(menuItem('', 'Reply', false, function () { startReply(user, id, plainText(raw)); }));
             actions.push(menuItem('@', 'Mention in my message', false, function () { insertMention(user); }));
         }
 
@@ -519,11 +549,19 @@
 
     /* ------------------------------------------------------ reply bar & quote */
 
-    function startReply(user, id) {
+    function startReply(user, id, excerpt) {
         if (editing) stopEdit();
-        replyTarget = { user: user, id: id };
+        var clean = String(excerpt == null ? '' : excerpt).replace(/\s+/g, ' ').trim();
+        if (clean.length > 140) clean = clean.slice(0, 140).trim() + '…';
+        replyTarget = { user: user, id: id, excerpt: clean };
         ensureReplyBar();
         replyBar.querySelector('.nx-reply-name').textContent = '@' + user;
+        var excerptEl = replyBar.querySelector('.nx-reply-excerpt');
+        if (excerptEl) {
+            excerptEl.textContent = clean ? '“' + clean + '”' : '';
+            excerptEl.dataset.nxJump = String(id || '');
+            excerptEl.classList.toggle('hidden', !clean);
+        }
         replyBar.classList.remove('hidden');
         var input = chatInput();
         if (input) input.focus();
@@ -542,7 +580,9 @@
     function replyMarker() {
         if (!replyTarget) return '';
         // A single-line <input> silently drops \n, so the marker ends with a space.
-        return '[[REPLY:' + encodeURIComponent(replyTarget.user) + '|' + String(replyTarget.id || '').replace(/\]/g, '') + ']] ';
+        return '[[REPLY:' + encodeURIComponent(replyTarget.user) + '|' +
+            String(replyTarget.id || '').replace(/\]/g, '') + '|' +
+            encodeURIComponent(replyTarget.excerpt || '') + ']] ';
     }
 
     /* ------------------------------------------------------------ mention UI */
@@ -749,7 +789,10 @@
         replyBar = document.createElement('div');
         replyBar.className = 'nx-bar hidden';
         replyBar.innerHTML =
-            '<span>💬 Replying to <b class="nx-reply-name"></b></span>' +
+            '<span class="nx-reply-label">' +
+            '  <span>💬 Replying to <b class="nx-reply-name"></b></span>' +
+            '  <span class="nx-reply-excerpt hidden" role="button" tabindex="0" title="Jump to this message"></span>' +
+            '</span>' +
             '<span class="nx-spacer"></span>' +
             '<button type="button" class="nx-reply-cancel">Cancel</button>';
         replyBar.querySelector('.nx-reply-cancel').addEventListener('click', cancelReply);
@@ -909,13 +952,26 @@
             hideMenu();
         });
 
-        // Quoted-message header → scroll to the original, if it is loaded.
+        // The inline [reply] link on a message starts a real reply.
         document.addEventListener('click', function (e) {
-            var quote = e.target.closest && e.target.closest('.nx-quote');
+            var inline = e.target.closest && e.target.closest('.nx-inline-reply');
+            if (inline) {
+                var wrapper = inline.closest('.message-wrapper');
+                if (wrapper) {
+                    e.preventDefault();
+                    startReply(wrapper.dataset.msgUser || '', wrapper.dataset.msgId || '',
+                        plainText(wrapper.dataset.msgRaw || ''));
+                }
+                return;
+            }
+
+            // Quoted-message header → scroll to the original, if it is loaded.
+            var quote = e.target.closest && e.target.closest('.nx-quote, .nx-reply-excerpt');
             if (quote) {
                 var id = quote.dataset.nxJump;
                 var target = id ? document.querySelector('.message-wrapper[data-msg-id="' + id.replace(/"/g, '') + '"]') : null;
                 if (target) {
+                    if (target.style.display === 'none') target.style.display = '';
                     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     target.classList.add('nx-flash');
                     setTimeout(function () { target.classList.remove('nx-flash'); }, 1400);

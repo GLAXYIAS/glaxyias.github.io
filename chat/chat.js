@@ -2852,7 +2852,7 @@ window.initializeChatEngine = async function() {
                             <span class="chat-username-link chat-clickable" onclick="openUserMenu(event, '${msg.username}')">
                                 <strong>${msg.username}</strong>
                             </span>
-                            <span style="font-size:10px; color:var(--accent); cursor:pointer; margin-left:4px;" onclick="window.mentionUser('${encodeURIComponent(msg.username)}')">[reply]</span>
+                            <span class="nx-inline-reply" title="Reply to this message">[reply]</span>
                             ${tag}
                             <span class="message-timestamp" title="${timeTitle}">${time}</span>
                             <button type="button" class="nx-msg-more" title="Message actions" aria-label="Message actions" onclick="window.nxMessageMenu(event, this)">⋯</button>
@@ -3563,6 +3563,52 @@ window.nxInitChatExtras = function () {
         const exportBtn = document.getElementById('export-transcript-btn');
         if (exportBtn) exportBtn.addEventListener('click', () => downloadTranscript(exportBtn));
     }
+
+    /* First visit to the chat: open Settings and explain what can be changed.
+       The browser remembers it per account, so it appears once and not again. */
+    try {
+        var chatTourUser = '';
+        try { chatTourUser = localStorage.getItem('chatUser') || ''; } catch (e) { /* ignore */ }
+        var chatTourKey = 'nxChatTourSeen:' + String(chatTourUser).trim().toLowerCase();
+        if (!localStorage.getItem(chatTourKey)) {
+            setTimeout(function () {
+                if (typeof window.switchTab === 'function') window.switchTab('settings');
+                var grid = document.querySelector('#settings-view .settings-grid');
+                if (grid) grid.classList.add('nx-chat-tour-highlight');
+                var tour = document.createElement('div');
+                tour.className = 'nx-chat-tour';
+                tour.setAttribute('role', 'dialog');
+                tour.setAttribute('aria-modal', 'true');
+                tour.setAttribute('aria-label', 'Chat setup');
+                tour.innerHTML = [
+                    '<div class="nx-chat-tour-card">',
+                    '  <div class="nx-chat-tour-step">First time here</div>',
+                    '  <h2>Make the chat yours</h2>',
+                    '  <p>This is your chat settings page. Pick a theme, turn on notifications and choose what you want to hear about. You can come back any time from <b># settings</b>.</p>',
+                    '  <div class="nx-chat-tour-row">',
+                    '    <button type="button" class="nx-chat-tour-back">Back to chat</button>',
+                    '    <span class="nx-chat-tour-gap"></span>',
+                    '    <button type="button" class="nx-chat-tour-go">Start customizing</button>',
+                    '  </div>',
+                    '</div>'
+                ].join('');
+                document.body.appendChild(tour);
+
+                function closeTour(back) {
+                    try { localStorage.setItem(chatTourKey, '1'); } catch (e) { /* ignore */ }
+                    if (grid) grid.classList.remove('nx-chat-tour-highlight');
+                    tour.remove();
+                    if (back && typeof window.switchTab === 'function') window.switchTab('general');
+                }
+                tour.querySelector('.nx-chat-tour-go').onclick = function () { closeTour(false); };
+                tour.querySelector('.nx-chat-tour-back').onclick = function () { closeTour(true); };
+                tour.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') closeTour(true);
+                });
+                try { tour.querySelector('.nx-chat-tour-go').focus(); } catch (e) { /* ignore */ }
+            }, 1200);
+        }
+    } catch (e) { /* ignore */ }
 
     console.log('[nx] chat extras ready');
 };

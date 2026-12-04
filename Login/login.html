@@ -768,7 +768,9 @@
                 showMessage('Account created successfully! Logging you in...', false);
 
                 setTimeout(() => {
-                    window.location.href = '../index.html';
+                    // A brand new account starts on its profile, so the first
+                    // thing the person sees is their picture and description.
+                    window.location.href = '../profile/profile.html?welcome=1';
                 }, 1500);
             } catch (err) {
                 showMessage('Connection error: ' + err.message);

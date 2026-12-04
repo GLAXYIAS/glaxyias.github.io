@@ -136,7 +136,8 @@
     try {
       if (data.token) localStorage.setItem('nx_token', data.token);
       localStorage.setItem('chatUser', data.user.username);
-      if (data.user.is_admin) localStorage.setItem('nx_is_admin', '1');
+      var adminFlag = String(data.user.is_admin == null ? '' : data.user.is_admin).trim().toLowerCase();
+      if (adminFlag === '1' || adminFlag === 'true' || adminFlag === 'yes') localStorage.setItem('nx_is_admin', '1');
       else localStorage.removeItem('nx_is_admin');
     } catch (e) {}
 
