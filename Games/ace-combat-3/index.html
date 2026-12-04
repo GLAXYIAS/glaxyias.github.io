@@ -320,14 +320,14 @@
       ]
     };
 
-    /* The disc parts live in this site's own storage first, so a school
-       network that blocks file services cannot stop the download. The public
-       mirrors stay as a backup if the own copy is missing. */
+    /* The mirror that delivered the whole game on the school Chromebook comes
+       first; this site's own copy is the backup. (Chunked requests to the
+       own copy stalled once in testing, so it is not the first choice.) */
     var MIRRORS = [
-      'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/',
       'https://fastly.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
       'https://cdn.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
-      'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/'
+      'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
+      'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/'
     ];
 
     /* The emulator is served from this site's own /emulator/ folder. The CDN
