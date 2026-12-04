@@ -136,10 +136,48 @@ function bucketFetch(request) {
     /* A redirect must reach the browser untouched, not be treated as a miss. */
     if (response.status >= 300 && response.status < 400) return response;
     /* A missing or broken bucket object falls back to the GitHub Pages copy. */
-    if (!response.ok && response.status !== 304) return fetch(request);
+    if (!response.ok && response.status !== 304) return localOrCdn(request);
     return withSiteCache(response);
   }).catch(function () {
-    return fetch(request);
+    return localOrCdn(request);
+  });
+}
+
+/* Some mirrored files were never copied into R2 or this repository (Ruffle and
+ * several Unity builds are examples). Their /Games/_dl/ path still starts with
+ * the original CDN host, so that host is the last place to try before giving up.
+ * This also keeps working files off R2, which is cheaper.
+ */
+function mirrorCdnFallback(request) {
+  var u = new URL(request.url);
+  var prefix = '/Games/_dl/';
+  if (u.pathname.indexOf(prefix) !== 0) return null;
+  var rest = u.pathname.slice(prefix.length);
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}\//i.test(rest)) return null;
+  var headers = new Headers();
+  var range = request.headers.get('range');
+  if (range) headers.set('Range', range);
+  var ifRange = request.headers.get('if-range');
+  if (ifRange) headers.set('If-Range', ifRange);
+  var method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+  return fetch('https://' + rest + u.search, {
+    method: method,
+    headers: headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow'
+  }).then(function (response) {
+    return response.ok ? response : null;
+  }).catch(function () {
+    return null;
+  });
+}
+
+function localOrCdn(request) {
+  return fetch(request).then(function (local) {
+    if (local.ok || local.status === 304) return local;
+    var cdn = mirrorCdnFallback(request);
+    return cdn ? cdn.then(function (response) { return response || local; }) : local;
   });
 }
 

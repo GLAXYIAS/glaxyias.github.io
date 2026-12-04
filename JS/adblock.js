@@ -5,6 +5,22 @@
  */
 (function () {
   'use strict';
+  // Old console pages expect the page that opened them to provide this hook.
+  // When a game is opened as its own page there is no such parent, so give it
+  // a harmless one instead of letting the page crash before the game starts.
+  try {
+    if (typeof window.maeExportApis_ !== 'function') window.maeExportApis_ = function () {};
+  } catch (e) {}
+  // Load the old-Flash repair on game pages so the very first visit works too
+  // (the service worker is not in control yet on that first visit).
+  try {
+    if (/^\/Games\//i.test(location.pathname) && !document.querySelector('script[src*="nx-flash-fix"]')) {
+      var flashFix = document.createElement('script');
+      flashFix.src = '/JS/nx-flash-fix.js?v=20261204flash5';
+      flashFix.defer = true;
+      document.head.appendChild(flashFix);
+    }
+  } catch (e) {}
   var BLOCKED_DOMAINS = [
     'doubleclick.net', 'googlesyndication.com', 'googleadservices.com',
     'adservice.google.com', 'pagead2.googlesyndication.com', 'googletagservices.com',
@@ -210,7 +226,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261204close5", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-sw.js?v=20261204cdn4", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

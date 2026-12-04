@@ -1,0 +1,23 @@
+Eaglercraft 1.12 WASM
+=====================
+
+Source fork:
+https://github.com/glaeesas/EagsWebTest/tree/main/wasm
+
+Original project:
+https://github.com/catfoolyou/EagsWebTest
+
+Copied files:
+  index.html
+  bootstrap.js
+  assets.epw
+  favicon.png
+
+Verified git blob hashes:
+  index.html    b65dadf8dd5f383fb17e9e84ed99f31414cd4fc5
+  bootstrap.js  9442799110b348711a26f232d17aaef58b4a911f
+  assets.epw    7231fd4995c030507b1d55ecdd3e8e0a6eae13d2
+  favicon.png   9c9fc8980fc3d08e489084122e80d35a80fd2705
+
+This is a static copy. To update it, replace the four files above with the
+matching files from the fork's wasm folder.

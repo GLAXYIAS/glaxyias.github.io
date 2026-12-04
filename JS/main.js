@@ -6650,6 +6650,13 @@ let _0xData = [
     popular: false
   , image: "../Games/_covers/eagler-reborn.svg" , tags: ["Casual"] },
   {
+    id: "eaglercraft-wasm",
+    title: "Eaglercraft 1.12 WASM",
+    url: "../Games/eaglercraft-wasm/index.html",
+    desc: "Play Minecraft 1.12.2 in your browser with the fast WASM version.",
+    popular: false
+  , image: "../Games/_covers/eaglercraft-wasm.svg" , tags: ["Survival", "Simulation"] },
+  {
     id: "eaglercraft-1.11.2",
     title: "Eaglercraft 1.11.2",
     desc: "Play Eaglercraft 1.11.2 online in your browser.",
