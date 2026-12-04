@@ -156,6 +156,17 @@
     #err-open-tab { display: none; }
 
     /* ---- on-page console ------------------------------------------------ */
+    #hint {
+      position: fixed; left: 10px; bottom: 52px; z-index: 1100;
+      max-width: min(320px, calc(100vw - 20px));
+      padding: 8px 12px; border-radius: 8px;
+      background: rgba(6,16,30,0.92); border: 1px solid rgba(0,160,255,0.35);
+      color: #a8d4ff; font-size: 12px; line-height: 1.4;
+      opacity: 0; pointer-events: none; transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #hint.show { opacity: 1; transform: none; }
+    #hint b { color: #7ec8ff; font-weight: 400; }
     #log-btn {
       position: fixed; left: 10px; bottom: 10px; z-index: 1200;
       font-family: 'Share Tech Mono', monospace; font-size: 11px;
@@ -225,6 +236,7 @@
       .status { font-size: 13px; }
       #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 72vh; }
       #log-btn { left: 6px; bottom: 6px; padding: 6px 8px; }
+      #hint { left: 6px; bottom: 46px; font-size: 11px; }
     }
   </style>
 </head>
@@ -266,6 +278,7 @@
 
   <button type="button" id="log-btn" aria-controls="log" aria-expanded="false"
     title="Show what the game is doing: steps, errors and the browser it is running in">▤ CONSOLE</button>
+  <div id="hint" role="status">Screen black? Tap <b>CONSOLE</b> to see what the page is doing.</div>
   <div id="log" role="dialog" aria-label="Game console" aria-hidden="true">
     <div class="log-head">
       <b>Game console</b>
@@ -385,11 +398,13 @@
     function refreshSummary() {
       if (!logSummary) return;
       var text;
-      if (problems > 0) {
+      if (startedOK) {
+        text = 'Game is running.' + (problems > 0
+          ? ' ' + problems + (problems === 1 ? ' earlier problem' : ' earlier problems') + ' recorded below.'
+          : ' No errors recorded.');
+      } else if (problems > 0) {
         text = problems + (problems === 1 ? ' problem' : ' problems') +
           ' found. Tap Copy and send it to me.';
-      } else if (startedOK) {
-        text = 'Game is running. No errors recorded.';
       } else if (!navigator.onLine) {
         text = 'This device says it is offline. Reconnect, then tap Try again.';
       } else if (window.top !== window.self) {
@@ -398,10 +413,20 @@
         text = 'No errors yet.';
       }
       logSummary.textContent = text;
-      logSummary.className = problems > 0 ? 'bad' : '';
+      logSummary.className = (!startedOK && problems > 0) ? 'bad' : '';
+    }
+    var hintTimer = null;
+    function showHint() {
+      var hint = document.getElementById('hint');
+      if (!hint) return;
+      hint.classList.add('show');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(function () { hint.classList.remove('show'); }, 12000);
     }
     function openLog() {
       if (!logPanel) return;
+      var hint = document.getElementById('hint');
+      if (hint) hint.classList.remove('show');
       logPanel.classList.add('show');
       logPanel.setAttribute('aria-hidden', 'false');
       if (logBtn) logBtn.setAttribute('aria-expanded', 'true');
@@ -479,6 +504,21 @@
     });
     window.addEventListener('offline', function () { addLog('The device went offline.', true); });
     window.addEventListener('online', function () { addLog('The device is back online.'); });
+
+    /* Count real animation frames, so the page can tell a slow start from a
+       frozen one. Only the browser function is wrapped; the id and every
+       argument are passed through unchanged. */
+    var frameTicks = 0;
+    (function () {
+      var nativeRaf = window.requestAnimationFrame;
+      if (typeof nativeRaf !== 'function') return;
+      window.requestAnimationFrame = function (callback) {
+        return nativeRaf.call(window, function (time) {
+          frameTicks += 1;
+          return callback(time);
+        });
+      };
+    })();
 
     var lastStatus = '';
     function setStatus(text) {
@@ -983,7 +1023,10 @@
     function hideLoaderSoon() {
       clearInterval(factTimer);
       factTimer = null;
-      setTimeout(function () { loaderEl.classList.add('hide'); }, 1200);
+      setTimeout(function () {
+        loaderEl.classList.add('hide');
+        showHint();
+      }, 1200);
     }
 
     function stopWatches() {
@@ -995,6 +1038,8 @@
       if (!romFile || emulatorLoading) return;
       stopWatches();
       emulatorLoading = true;
+      startedOK = false;
+      refreshSummary();
       startBtn.style.display = 'none';
       loaderEl.classList.remove('hide');
       if (!factTimer) factTimer = setInterval(rotateFact, 5000);
@@ -1087,12 +1132,12 @@
         if (emulator && emulator.started) {
           stopWatches();
           startedOK = true;
-          setStatus('Core online — booting…');
+          setStatus('Starting up…');
           setProgress(100);
-          addLog('The game started after ' + Math.round((Date.now() - began) / 1000) + 's.');
-          hideLoaderSoon();
+          addLog('The game engine started after ' + Math.round((Date.now() - began) / 1000) +
+            's; waiting for the first frames.');
           refreshSummary();
-          watchAfterStart();
+          waitForFrames();
           return;
         }
         if (tries % 10 === 0) {
@@ -1110,6 +1155,58 @@
           emulatorProblem('it was still loading after 5 minutes');
         }
       }, 500);
+    }
+
+    /* "Started" is announced before the first picture exists. Keep the loader
+       up for a few real frames so a slow device does not get a black screen
+       while it compiles its shaders, then show the game. */
+    function waitForFrames() {
+      var startFrames = frameTicks;
+      var waited = 0;
+      afterStartTimer = setInterval(function () {
+        waited += 250;
+        var emulator = window.EJS_emulator;
+        var errorText = document.querySelector('#game .ejs_error_text');
+        var detail = errorText && (errorText.innerText || '').trim();
+        if (detail) {
+          stopWatches();
+          emulatorProblem(detail.split('\n')[0]);
+          return;
+        }
+        if (emulator && emulator.failedToStart) {
+          stopWatches();
+          emulatorProblem('');
+          return;
+        }
+        if (frameTicks - startFrames >= 5) {
+          stopWatches();
+          addLog('The first frames were drawn after ' + waited + 'ms.');
+          hideLoaderSoon();
+          watchAfterStart();
+          return;
+        }
+        if (waited >= 6000) {
+          stopWatches();
+          addLog('No frames were reported after 6s; showing the game screen anyway.');
+          hideLoaderSoon();
+          watchAfterStart();
+          return;
+        }
+      }, 250);
+    }
+
+    function rendererName() {
+      try {
+        var canvas = document.querySelector('#game canvas');
+        if (!canvas) return 'no screen';
+        var gl = null;
+        try { gl = canvas.getContext('webgl2'); } catch (e) {}
+        if (!gl) { try { gl = canvas.getContext('webgl'); } catch (e) {} }
+        if (!gl) return 'no WebGL';
+        var info = gl.getExtension('WEBGL_debug_renderer_info');
+        if (!info) return 'hidden by the browser';
+        return String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || 'hidden');
+      } catch (e) { return 'could not be read'; }
     }
 
     /* Catches an error the emulator reports just after the game starts. */
@@ -1136,6 +1233,7 @@
           addLog('After 20s: screen ' + (canvas ? canvas.width + '×' + canvas.height : 'missing') +
             ', started ' + !!(emulator && emulator.started) +
             ', paused ' + !!(emulator && emulator.paused) + '.');
+          addLog('Renderer: ' + rendererName() + '. Frames drawn so far: ' + frameTicks + '.');
           if (!canvas) emulatorProblem('no game screen was created');
         }
       }, 1000);
@@ -1181,6 +1279,8 @@
     addLog('Page: ' + window.location.href);
     addLog('Inside another page: ' + (window.top !== window.self ? 'yes' : 'no') + '.');
     addLog('Browser: ' + navigator.userAgent);
+    addLog('Device: ' + (navigator.hardwareConcurrency || '?') + ' CPU threads' +
+      (navigator.deviceMemory ? ', ' + navigator.deviceMemory + ' GB memory' : '') + '.');
     addLog('Screen: ' + screen.width + '×' + screen.height + ' at ' + (window.devicePixelRatio || 1) + 'x.');
     addLog('Online: ' + (navigator.onLine ? 'yes' : 'no') + '.');
     if (window.top !== window.self) {
