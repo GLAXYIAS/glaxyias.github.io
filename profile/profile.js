@@ -16,9 +16,20 @@ function isLegacyDefaultPfp(url) {
   return !!url && LEGACY_DEFAULT_PFP.test(String(url).trim());
 }
 
+// Empty database fields can arrive as {type:"null"} instead of a string.
+// Turn every empty shape into "" so a missing bio or picture never stops the
+// rest of the profile from loading.
+function textValue(value) {
+  if (value == null) return '';
+  if (typeof value === 'object') return '';
+  const text = String(value).trim();
+  if (!text || text === 'null' || text === 'undefined' || text === '[object Object]') return '';
+  return text;
+}
+
 function normalizePfp(url) {
-  const value = (url == null ? '' : String(url)).trim();
-  if (!value || value === 'null' || value === 'undefined' || value === 'N/A') return '';
+  const value = textValue(url);
+  if (!value || value === 'N/A') return '';
   if (isLegacyDefaultPfp(value)) return '';
   return value;
 }
@@ -191,7 +202,7 @@ window.initProfileSystem = async () => {
   }
 
   function paintBio(text) {
-    const clean = (text || '').trim();
+    const clean = textValue(text);
     if (bioInput) bioInput.value = clean;
     if (bioCount) bioCount.textContent = String(clean.length);
     const display = clean || 'No bio yet.';
@@ -203,7 +214,7 @@ window.initProfileSystem = async () => {
   }
 
   function paintJoin(dateStr) {
-    const label = dateStr || 'Unknown';
+    const label = textValue(dateStr) || 'Unknown';
     if (joinDateEl) joinDateEl.textContent = label;
     if (infoJoined) infoJoined.textContent = label;
   }
@@ -249,15 +260,15 @@ window.initProfileSystem = async () => {
 
       if (data && data.username) {
         const profile = data;
-        paintBio(profile.bio || '');
+        // Set the badge before anything cosmetic can fail, so a missing bio
+        // or a broken picture never hides an admin badge again.
+        if (roleBadge) {
+          roleBadge.style.display = isAdminValue(profile.is_admin) ? '' : 'none';
+        }
+
+        paintBio(profile.bio);
         currentPfpUrl = normalizePfp(profile.pfp_url);
         setAvatar(pfpPreview, currentPfpUrl || DEFAULT_PFP, targetUser);
-
-        if (isAdminValue(profile.is_admin) && roleBadge) {
-          roleBadge.style.display = '';
-        } else if (roleBadge) {
-          roleBadge.style.display = 'none';
-        }
 
         if (!isOwnProfile) {
           checkAndSetupAdminControls(isAdminValue(profile.is_admin));
@@ -268,8 +279,10 @@ window.initProfileSystem = async () => {
         setAvatar(pfpPreview, DEFAULT_PFP, targetUser);
       }
 
-      if (userData && userData.created_at) {
-        const joined = new Date(userData.created_at).toLocaleDateString(undefined, {
+      const joinedRaw = userData ? textValue(userData.created_at) : '';
+      const joinedDate = joinedRaw ? new Date(joinedRaw) : null;
+      if (joinedDate && !isNaN(joinedDate.getTime())) {
+        const joined = joinedDate.toLocaleDateString(undefined, {
           year: 'numeric',
           month: 'long',
           day: 'numeric'

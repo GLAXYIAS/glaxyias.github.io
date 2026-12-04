@@ -2852,7 +2852,7 @@ window.initializeChatEngine = async function() {
                             <span class="chat-username-link chat-clickable" onclick="openUserMenu(event, '${msg.username}')">
                                 <strong>${msg.username}</strong>
                             </span>
-                            <span class="nx-inline-reply" title="Reply to this message">[reply]</span>
+                            <span class="nx-inline-reply" role="button" tabindex="0" title="Reply to this message">[reply]</span>
                             ${tag}
                             <span class="message-timestamp" title="${timeTitle}">${time}</span>
                             <button type="button" class="nx-msg-more" title="Message actions" aria-label="Message actions" onclick="window.nxMessageMenu(event, this)">⋯</button>
@@ -2930,7 +2930,7 @@ window.initializeChatEngine = async function() {
             headers: TURSO_HEADERS,
             body: JSON.stringify({ username: user, content: encodeBubbleStyle(content, styleName) })
         });
-        if (!res.ok) return;
+        if (!res.ok) return false;
 
         // The message API stores the row but does not send a closed-tab push.
         // Broadcast one from the sending client so subscribed devices get a
@@ -2950,6 +2950,7 @@ window.initializeChatEngine = async function() {
             }),
             keepalive: true
         }).catch(() => {});
+        return true;
     }
 
     const chatForm = document.getElementById('chat-form');
@@ -2966,18 +2967,20 @@ window.initializeChatEngine = async function() {
             }
 
             const val = input.value.trim();
+            const visibleVal = stripReplyMarker(val);
             const hasImage = !!pendingImageDataUrl;
 
             if (!val && !hasImage) return;
             const charLimit = currentUserIsAdmin ? 10000 : 1200;
-            if (val.length > charLimit) return alert(`Your message is too long (${val.length}/${charLimit} characters). Please shorten it.`);
+            // The invisible reply marker does not count toward the typed limit.
+            if (visibleVal.length > charLimit) return alert(`Your message is too long (${visibleVal.length}/${charLimit} characters). Please shorten it.`);
 
             input.disabled = true;
 
             try {
-                if (val && typeof filterBadWords === 'function') {
-                    const cleanText = filterBadWords(val);
-                    if (cleanText !== val) {
+                if (visibleVal && typeof filterBadWords === 'function') {
+                    const cleanText = filterBadWords(visibleVal);
+                    if (cleanText !== visibleVal) {
                         alert("Message blocked by filter! Please remove inappropriate language before sending.");
                         input.disabled = false;
                         input.focus();
@@ -2985,18 +2988,23 @@ window.initializeChatEngine = async function() {
                     }
                 }
 
+                let sentOk = true;
                 if (hasImage) {
                     const imgPayload = IMG_MARKER + pendingImageDataUrl;
                     pendingImageDataUrl = null;
                     document.getElementById('attach-image-input').value = '';
                     document.getElementById('image-preview-bar')?.classList.add('hidden');
-                    await sendPlainMessage(imgPayload, 'default');
+                    sentOk = (await sendPlainMessage(imgPayload, 'default')) && sentOk;
                 }
 
                 if (val) {
                     input.value = "";
                     if (charCounter) charCounter.textContent = currentUserIsAdmin ? "0 / 10000" : "0 / 1200";
-                    await sendPlainMessage(val);
+                    sentOk = (await sendPlainMessage(val)) && sentOk;
+                }
+
+                if (sentOk && window.nxActions && typeof window.nxActions.cancelReply === 'function') {
+                    window.nxActions.cancelReply();
                 }
 
                 if (!currentUserIsAdmin) nxSpamRegisterSend();

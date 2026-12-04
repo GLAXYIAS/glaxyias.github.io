@@ -86,6 +86,15 @@
         var last = found[found.length - 1];
         return last.slice(last.indexOf(':') + 1, -2).toLowerCase();
     }
+    /** Turn attachment markers into the short word shown in a quote. */
+    function mediaLabel(value) {
+        var text = String(value == null ? '' : value).trim();
+        if (/^\[\[IMG\]\]/i.test(text)) return 'image';
+        if (/^\[\[AUDIO\]\]/i.test(text)) return 'audio';
+        if (/^\[\[VIDEO\]\]/i.test(text)) return 'video';
+        return text;
+    }
+
     /** Short, safe excerpt of the message a reply points at. */
     function excerptFor(id, encoded) {
         var text = '';
@@ -96,6 +105,7 @@
             var wrapper = document.querySelector('.message-wrapper[data-msg-id="' + String(id).replace(/"/g, '') + '"]');
             if (wrapper) text = plainText(wrapper.dataset.msgRaw || '');
         }
+        text = mediaLabel(text);
         text = String(text || '').replace(/\[\[IMG\]\]/g, 'image').replace(/\s+/g, ' ').trim();
         if (text.length > 90) text = text.slice(0, 90).trim() + '…';
         return text;
@@ -551,7 +561,7 @@
 
     function startReply(user, id, excerpt) {
         if (editing) stopEdit();
-        var clean = String(excerpt == null ? '' : excerpt).replace(/\s+/g, ' ').trim();
+        var clean = mediaLabel(String(excerpt == null ? '' : excerpt)).replace(/\s+/g, ' ').trim();
         if (clean.length > 140) clean = clean.slice(0, 140).trim() + '…';
         replyTarget = { user: user, id: id, excerpt: clean };
         ensureReplyBar();
@@ -570,6 +580,16 @@
     function cancelReply() {
         replyTarget = null;
         stopReplyBarOnly();
+        // A failed send can leave the marker in the box. Cancelling the reply
+        // removes it so the next message is not sent as a quote.
+        var input = chatInput();
+        if (input) {
+            var stripped = input.value.replace(/^\[\[REPLY:[^\]]*\]\]\s*/, '');
+            if (stripped !== input.value) {
+                input.value = stripped;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
     }
 
     function stopReplyBarOnly() {
@@ -891,13 +911,22 @@
             var input = chatInput();
             if (input) {
                 var text = input.value.trim();
+                // A failed send can leave the marker in the box; replace it
+                // instead of stacking a second one.
+                var existing = text.match(/^\[\[REPLY:[^\]]*\]\]\s*/);
+                var visible = existing ? text.slice(existing[0].length) : text;
+                var limit = input.maxLength && input.maxLength > 0 ? input.maxLength : 1200;
+                // Let chat.js show its own "too long" message with the reply
+                // bar still open, so the quote is not lost.
+                if (visible.length > limit) return;
                 if (text) {
                     // chat.js reads input.value right after this; the marker rides
                     // along with the text and gets rendered as the quote header.
-                    input.value = replyMarker() + text;
+                    input.value = replyMarker() + visible;
                 }
             }
-            stopReplyBarOnly();
+            // The bar stays open until the send succeeds, so a rejected
+            // message does not throw the reply away.
         }
     }
 
@@ -950,6 +979,16 @@
             if (editing) { stopEdit(true); return; }
             if (replyTarget) { cancelReply(); return; }
             hideMenu();
+        });
+
+        // Keyboard users can jump with Enter/Space on a quote, and start a
+        // reply from the inline [reply] control.
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+            var el = e.target.closest && e.target.closest('.nx-quote, .nx-reply-excerpt, .nx-inline-reply');
+            if (!el) return;
+            e.preventDefault();
+            el.click();
         });
 
         // The inline [reply] link on a message starts a real reply.
@@ -1012,6 +1051,7 @@
         openMenu: openMenu,
         startEdit: startEdit,
         startReply: startReply,
+        cancelReply: cancelReply,
         insertMention: insertMention,
         requestUsers: loadUsers,
         getUsers: function () { return usersCache.slice(); },
