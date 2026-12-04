@@ -210,7 +210,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261202r2games5", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-sw.js?v=20261204close5", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();
@@ -295,17 +295,18 @@
   setInterval(resumeAll, 1000);
 })();
 
-/* Site-wide voice and video call button. Every page loads this file, so this is
-   the one place that puts the call button on the whole site. The button and the
-   call page both live in this repo; the call opens as a normal page, never in a
-   frame. Only the connection messages go to the small call server. */
+/* Site-wide voice chat. Every page loads this file, so this is the one place
+   that puts the call button on the whole site. The button opens the call in a
+   panel on the current page (no new tab, no frame); the call screen and its
+   styles live in this repo. Only connection messages go to the small call
+   server, plus one tiny count request for the public room number. */
 (function () {
   try {
     if (window.__nxCallLoader) return;
     window.__nxCallLoader = true;
     if (location.pathname.endsWith('/chat/voice.html')) return;
     var script = document.createElement('script');
-    script.src = '/JS/nx-call.js?v=20261203vc8';
+    script.src = '/JS/nx-call.js?v=20261204vc7';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);

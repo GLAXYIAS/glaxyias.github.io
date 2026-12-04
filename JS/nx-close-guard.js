@@ -12,9 +12,9 @@
  *      wraps window.open on the home page and attaches the same warning to
  *      that tab.
  *
- * Settings -> Game Exit Warning writes "true" to localStorage under
- * nx_close_warning to turn the warning on. It is off by default: only an
- * explicit "true" enables it.
+ * The warning is on by default. Settings -> Game Exit Warning writes "false"
+ * to localStorage under nx_close_warning to turn it off; anything else (an
+ * empty value or a storage that cannot be read) keeps it on.
  */
 (function () {
   'use strict';
@@ -50,9 +50,11 @@
      the switch takes effect without reloading the game. */
   function warningsEnabled() {
     try {
-      return String(window.localStorage.getItem(SETTING_KEY) || '').toLowerCase() === 'true';
+      return String(window.localStorage.getItem(SETTING_KEY) || '').toLowerCase() !== 'false';
     } catch (e) {
-      return false;
+      /* Storage can be blocked in a private window. The warning is the safer
+         default, so keep it on rather than silently losing it. */
+      return true;
     }
   }
 

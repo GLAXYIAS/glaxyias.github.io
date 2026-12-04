@@ -187,7 +187,7 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261202close4" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261204close5" defer></script>';
 var TOS_GATE_TAG = '<script src="' + self.location.origin + '/JS/tos-gate.js?v=20261202gate1" defer></script>';
 
 function injectCloseGuard(html) {

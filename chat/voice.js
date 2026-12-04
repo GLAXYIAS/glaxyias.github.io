@@ -46,6 +46,13 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   'use strict';
   if (!document.getElementById('nxv-app')) return;
 
+  /* The site-wide Voice button loads this same screen into a panel on the page
+     the reader is on, instead of opening this page. It says so here before the
+     script runs. A normal visit to this page has no embed object. */
+  var NXV_EMBED = (window.__NXV_EMBED && typeof window.__NXV_EMBED === 'object') ? window.__NXV_EMBED : null;
+  var EMBED = !!NXV_EMBED;
+  var EMBED_PUBLIC = !!(EMBED && NXV_EMBED.public);
+
   var PROD_SERVER = 'wss://nx-voice-room.jlsniperelite4.workers.dev';
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
   var LIVE_KEY = 'nxCallLive';
@@ -60,7 +67,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     { urls: 'stun:stun.cloudflare.com:3478' }
   ];
 
-  var params = new URLSearchParams(window.location.search);
+  var params = new URLSearchParams(EMBED ? '' : window.location.search);
   var myWinId = randomId();
   var server = serverBase(params.get('server'));
   var myName = savedName();
@@ -74,12 +81,12 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   // ?room= links) keep the room name they already had.
   var CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   var CODE_PREFIX = 'nxvoice-private-v1|';
-  var invitedRoom = safeRoom(params.get('room'));
+  var invitedRoom = safeRoom(EMBED ? NXV_EMBED.room : params.get('room'));
   /* A room made from a private code stays private: an old ?room= link must
      not walk into one. Only the share code opens a private call. */
   var privateRoomLink = !!invitedRoom && invitedRoom.indexOf('nxpriv-') === 0;
   if (privateRoomLink) invitedRoom = '';
-  var invitedCode = normalizeCode(params.get('code'));
+  var invitedCode = normalizeCode(EMBED ? '' : params.get('code'));
   var badInvite = !!params.get('code') && !invitedCode;
   /* A reload should come back to the same private meeting. The tab remembers
      the call it joined for a short time; the host or guest role is restored
@@ -100,7 +107,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   var callMode = invitedRoom ? 'open' : 'private';
   var privateCode = invitedCode || (invitedRoom ? '' : newCode());
   var room = invitedRoom || '';
-  var invited = !!(invitedCode || invitedRoom);
+  /* The panel opens on the public room but still shows the normal start card,
+     so a private call can be started from it too. */
+  var invited = EMBED_PUBLIC ? false : !!(invitedCode || invitedRoom);
   var startedHere = !invited;
   if (returnCall) startedHere = !!savedCall.host;
   function dbg() {
@@ -367,6 +376,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   /* Keeps the address in step with the live call, so a refresh comes back to
      the same private meeting instead of starting a new one. */
   function syncUrl(clear) {
+    /* The panel sits on someone else's page, so the address bar is not ours. */
+    if (EMBED) return;
     try {
       var url = new URL(window.location.href);
       url.searchParams.delete('code');
@@ -381,6 +392,11 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
   function wsUrl() {
     return server + '/room/' + encodeURIComponent(room);
+  }
+
+  function notifyCount(n) {
+    if (!EMBED || typeof NXV_EMBED.onCount !== 'function') return;
+    try { NXV_EMBED.onCount(n); } catch (e) { /* ignore */ }
   }
 
   function toast(message) {
@@ -582,6 +598,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       state.offerer = !!state.peerId;
       if (state.peerId) startPeer();
       else setPhase('waiting');
+      notifyCount(typeof message.n === 'number' ? message.n : (state.peerId ? 2 : 1));
       updateUI();
       return;
     }
@@ -594,6 +611,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       startPeer();
       send({ t: 'name', name: myName });
       sendMedia();
+      notifyCount(typeof message.n === 'number' ? message.n : 2);
       updateUI();
       return;
     }
@@ -651,6 +669,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     state.peerName = '';
     state.peerMedia = { mic: true, cam: true, screen: false };
     state.startedAt = 0;
+    if (state.joined) notifyCount(1);
     setPhase(state.joined ? 'waiting' : 'idle');
     updateUI();
     if (state.joined) toast(LOST_TOAST);
@@ -662,6 +681,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     state.peerName = '';
     state.peerMedia = { mic: true, cam: true, screen: false };
     state.startedAt = 0;
+    if (state.joined) notifyCount(1);
     /* The person who started the call has left. A guest must not sit in the
        old room with a code the host has already replaced. */
     if (state.joined && !state.intentionalClose && !startedHere) {
@@ -1061,6 +1081,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       populateDevices();
       syncUrl(false);
       updateUI();
+      if (EMBED && typeof NXV_EMBED.onJoin === 'function') {
+        try { NXV_EMBED.onJoin(); } catch (e) { /* ignore */ }
+      }
 
       if (cameraFailed) toast('Your camera could not start, so you joined with the microphone only.');
     } catch (err) {
@@ -1100,8 +1123,14 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     /* Leaving starts fresh: the next call gets a new code, so an old code
        cannot be used to walk back in. This also gives a guest a normal start
        screen instead of leaving them on the invite. */
-    if (callMode === 'private') privateCode = newCode();
-    room = '';
+    if (EMBED_PUBLIC) {
+      /* Back to the public room, ready to join again from the panel. */
+      privateCode = newCode();
+      room = safeRoom(NXV_EMBED.room);
+    } else {
+      if (callMode === 'private') privateCode = newCode();
+      room = '';
+    }
     invited = false;
     startedHere = true;
     els.codeInput.value = '';
@@ -1112,6 +1141,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     updateUI();
     if (showMessage !== false) toast('You left the call.');
     state.intentionalClose = false;
+    if (EMBED && typeof NXV_EMBED.onLeave === 'function') {
+      try { NXV_EMBED.onLeave(); } catch (e) { /* ignore */ }
+    }
   }
 
   function fatal(message) {
@@ -1473,7 +1505,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
     refreshInvite();
     refreshDupe();
-    document.title = (phase === 'connected' ? '● In call' : 'Voice & video') + ' · NULL Grades';
+    if (!EMBED) document.title = (phase === 'connected' ? '● In call' : 'Voice & video') + ' · NULL Grades';
   }
 
   function tick() {
@@ -1519,7 +1551,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     if (state.joined) return;
     callMode = mode === 'open' ? 'open' : 'private';
     if (callMode === 'private' && !privateCode) privateCode = newCode();
-    room = '';
+    /* The panel's Open choice is the public voice room, so leaving it and
+       coming back does not quietly start a different room. */
+    room = (callMode === 'open' && EMBED_PUBLIC) ? safeRoom(NXV_EMBED.room) : '';
     renderJoinCard();
     updateUI();
   }
@@ -1536,10 +1570,14 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
     els.joinTitle.textContent = invited
       ? (isPrivate ? 'You’re invited to a private call' : 'You’re invited to a call')
-      : 'Talk while you chat.';
+      : (EMBED_PUBLIC && tab === 'start' ? 'Talk while you play.' : 'Talk while you chat.');
     els.joinCopy.textContent = invited
       ? (isPrivate ? 'Only people with this code can join. Press join and let your browser use the microphone.' : 'This is an open call. Press join and let your browser use the microphone.')
-      : (tab === 'code' ? 'Type the code your friend sent you.' : 'Start a call, then share the code. Nothing is recorded or saved.');
+      : (tab === 'code'
+        ? 'Type the code your friend sent you.'
+        : (EMBED_PUBLIC
+          ? 'Press join, then close this window whenever you like. The call keeps going while you play. Nothing is recorded.'
+          : 'Start a call, then share the code. Nothing is recorded or saved.'));
 
     if (invited) {
       els.invitedLabel.textContent = isPrivate ? 'Private code' : 'Open room';
@@ -1565,12 +1603,15 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   function refreshDupe() {
     if (!els.dupe) return;
     var show = false;
-    if (!dupeDismissed && !returnCall && !state.joined && callMode === 'private' && privateCode) {
+    var wantedCode = callMode === 'private' ? privateCode : '';
+    var wantedRoom = callMode === 'open' ? room : '';
+    if (!dupeDismissed && !returnCall && !state.joined && (wantedCode || (EMBED && wantedRoom))) {
       try {
         var raw = localStorage.getItem(LIVE_KEY);
         if (raw) {
           var data = JSON.parse(raw);
-          if (data && data.joined && data.winId !== myWinId && data.code === privateCode &&
+          var sameCall = data && (wantedCode ? data.code === wantedCode : data.room === wantedRoom);
+          if (data && data.joined && data.winId !== myWinId && sameCall &&
               typeof data.at === 'number' && Date.now() - data.at < 8000) {
             show = true;
           }
@@ -1710,6 +1751,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   /* M mutes the microphone and C turns the camera on or off, like most call
      apps. Never while typing or while a settings window is open. */
   document.addEventListener('keydown', function (event) {
+    /* In the page panel, M and C only act while that panel is open, so typing
+       in a game never mutes a call by accident. */
+    if (EMBED && !window.__nxvOverlayOpen) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     var target = event.target;
     var tag = target && target.tagName ? target.tagName : '';
@@ -1810,11 +1854,28 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     els.joinAudio.disabled = true;
   }
 
+  /* Lets the site-wide panel point this screen at a shared room without
+     rebuilding it. Returns false once a call is running. */
+  window.__nxvUseRoom = function (next) {
+    if (state.joined || state.connecting) return false;
+    var clean = safeRoom(next);
+    if (!clean) return false;
+    callMode = 'open';
+    room = clean;
+    invited = true;
+    startedHere = false;
+    state.tab = 'start';
+    renderJoinCard();
+    updateUI();
+    return true;
+  };
+
   // Small read-only state for tests and for anyone debugging the call.
   window.__nxv = function () {
     return {
       room: room,
       mode: callMode,
+      embed: EMBED,
       code: callMode === 'private' ? privateCode : '',
       invited: invited,
       startedHere: startedHere,
