@@ -459,7 +459,7 @@
     console.log = function () {
       try {
         var text = Array.prototype.map.call(arguments, argText).join(' ');
-        if (/error|fail|unable|cannot|refused|blocked|denied|invalid|not found/i.test(text)) {
+        if (/error|fail|unable|cannot|refused|blocked|denied|invalid/i.test(text)) {
           addLog('console.log: ' + text);
         }
       } catch (e) {}
