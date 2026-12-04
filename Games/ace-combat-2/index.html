@@ -14,7 +14,8 @@
       font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     }
     #wrap {
-      position: fixed; inset: 0;
+      position: fixed; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
       display: flex; align-items: center; justify-content: center;
     }
     #game {
@@ -1194,15 +1195,15 @@
        units can read as zero on some school Chromebooks, and that gives the
        game a 0×0 picture (sound plays, screen stays black). */
     function sizeStage() {
-      var game = document.getElementById('game');
-      if (!game) return false;
+      var wrap = document.getElementById('wrap');
+      if (!wrap) return false;
       var w = window.innerWidth || document.documentElement.clientWidth || 0;
       var h = window.innerHeight || document.documentElement.clientHeight || 0;
       if (w < 2 || h < 2) return false;
       var gw = Math.max(2, Math.floor(Math.min(w, h * 4 / 3)));
       var gh = Math.max(2, Math.floor(Math.min(h, w * 3 / 4)));
-      if (game.style.width !== gw + 'px') game.style.width = gw + 'px';
-      if (game.style.height !== gh + 'px') game.style.height = gh + 'px';
+      if (wrap.style.width !== gw + 'px') wrap.style.width = gw + 'px';
+      if (wrap.style.height !== gh + 'px') wrap.style.height = gh + 'px';
       return true;
     }
 
