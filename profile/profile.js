@@ -193,6 +193,9 @@ window.initProfileSystem = async () => {
 
   let currentPfpUrl = '';
   let pendingUploadDataUrl = '';
+  let profileLoaded = false;
+  let bioTouched = false;
+  let welcomeTourFinish = null;
 
   function paintIdentity(name) {
     if (displayUsername) displayUsername.value = name;
@@ -235,6 +238,7 @@ window.initProfileSystem = async () => {
 
   if (bioInput && bioCount) {
     bioInput.addEventListener('input', function () {
+      bioTouched = true;
       bioCount.textContent = String(bioInput.value.length);
       if (isOwnProfile && heroBio) {
         const t = bioInput.value.trim();
@@ -266,17 +270,18 @@ window.initProfileSystem = async () => {
           roleBadge.style.display = isAdminValue(profile.is_admin) ? '' : 'none';
         }
 
-        paintBio(profile.bio);
+        if (!bioTouched) paintBio(profile.bio);
         currentPfpUrl = normalizePfp(profile.pfp_url);
-        setAvatar(pfpPreview, currentPfpUrl || DEFAULT_PFP, targetUser);
+        // Do not replace a picture the person picked while the request was in flight.
+        if (!pendingUploadDataUrl) setAvatar(pfpPreview, currentPfpUrl || DEFAULT_PFP, targetUser);
 
         if (!isOwnProfile) {
           checkAndSetupAdminControls(isAdminValue(profile.is_admin));
         }
       } else {
-        paintBio('');
+        if (!bioTouched) paintBio('');
         currentPfpUrl = '';
-        setAvatar(pfpPreview, DEFAULT_PFP, targetUser);
+        if (!pendingUploadDataUrl) setAvatar(pfpPreview, DEFAULT_PFP, targetUser);
       }
 
       const joinedRaw = userData ? textValue(userData.created_at) : '';
@@ -293,10 +298,11 @@ window.initProfileSystem = async () => {
       }
     } catch (err) {
       console.error('Error loading profile details:', err);
-      paintBio('');
+      if (!bioTouched) paintBio('');
       paintJoin('Unknown');
-      setAvatar(pfpPreview, DEFAULT_PFP, targetUser);
+      if (!pendingUploadDataUrl) setAvatar(pfpPreview, DEFAULT_PFP, targetUser);
     }
+    profileLoaded = true;
   };
 
   const checkAndSetupAdminControls = async (targetUserIsAdmin) => {
@@ -377,6 +383,13 @@ window.initProfileSystem = async () => {
 
   if (isOwnProfile && saveBtn) {
     saveBtn.onclick = async () => {
+      if (!profileLoaded) {
+        if (statusEl) {
+          statusEl.textContent = 'Still loading your profile — try again in a second.';
+          statusEl.style.color = '#ff4a4a';
+        }
+        return;
+      }
       const bio = bioInput ? bioInput.value.trim() : '';
       const finalPfp = pendingUploadDataUrl || currentPfpUrl || DEFAULT_PFP;
 
@@ -411,13 +424,10 @@ window.initProfileSystem = async () => {
           pendingUploadDataUrl = '';
           paintBio(bio);
           setAvatar(pfpPreview, currentPfpUrl, targetUser);
-          /* Saving finishes the first-visit guide. */
+          /* Saving finishes the first-visit guide through its own cleanup,
+             so no pulsing outline is left behind. */
           try {
-            var tourEl = document.querySelector('.nx-tour');
-            if (tourEl) {
-              localStorage.setItem('nxProfileWelcomeSeen:' + String(loggedInUser).toLowerCase(), '1');
-              tourEl.remove();
-            }
+            if (typeof welcomeTourFinish === 'function') welcomeTourFinish();
           } catch (e) { /* ignore */ }
           if (statusEl) {
             statusEl.textContent = 'Profile updated';
@@ -493,6 +503,8 @@ window.initProfileSystem = async () => {
       '  </div>' +
       '</div>';
     document.body.appendChild(overlay);
+    // Seeing the guide counts as seen, even if the page is refreshed now.
+    try { localStorage.setItem(seenKey, '1'); } catch (e) { /* ignore */ }
 
     const stepEl = overlay.querySelector('.nx-tour-step');
     const titleEl = overlay.querySelector('.nx-tour-title');
@@ -508,6 +520,7 @@ window.initProfileSystem = async () => {
 
     function finish() {
       clearTarget();
+      welcomeTourFinish = null;
       try { localStorage.setItem(seenKey, '1'); } catch (e) { /* ignore */ }
       overlay.remove();
     }
@@ -538,11 +551,14 @@ window.initProfileSystem = async () => {
     overlay.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') finish();
     });
+    welcomeTourFinish = finish;
     paint();
     try { nextEl.focus(); } catch (e) { /* ignore */ }
   }
 
-  loadProfile();
+  // Wait for the profile data first, so the guide cannot overwrite a name,
+  // description or picture the person types while it is loading.
+  await loadProfile();
   if (isOwnProfile && urlParams.get('welcome') === '1') initWelcomeTour();
 };
 

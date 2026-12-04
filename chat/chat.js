@@ -2719,10 +2719,10 @@ window.initializeChatEngine = async function() {
             });
             const messagesRaw = await mRes.json();
             const allMessages = Array.isArray(messagesRaw) ? messagesRaw : (messagesRaw && messagesRaw.messages) ? messagesRaw.messages : [];
-            // API is oldest-first and ignores offset/order, so keep the newest
-            // slice for rendering and alerts while seeding known ids from the
-            // full fetched window.
-            const messages = allMessages.slice(-200);
+            // API is oldest-first and ignores offset/order. Render the whole
+            // fetched window (older ones stay behind the "Show older" button)
+            // so a quoted reply can still jump back to them.
+            const messages = allMessages.slice(-CHAT_FETCH_LIMIT);
             const rolesRaw = await rRes.json();
             const roles = Array.isArray(rolesRaw) ? rolesRaw : (rolesRaw && Array.isArray(rolesRaw.roles) ? rolesRaw.roles : (rolesRaw ? [rolesRaw] : []));
             const myProfile = roles.find(r => r && r.username && r.username.trim().toLowerCase() === myUsernameGlobal.trim().toLowerCase());
@@ -2978,9 +2978,11 @@ window.initializeChatEngine = async function() {
             input.disabled = true;
 
             try {
-                if (visibleVal && typeof filterBadWords === 'function') {
-                    const cleanText = filterBadWords(visibleVal);
-                    if (cleanText !== visibleVal) {
+                // Check the whole value, including the quoted excerpt, so a
+                // bad word cannot ride along inside reply metadata.
+                if (val && typeof filterBadWords === 'function') {
+                    const cleanText = filterBadWords(val);
+                    if (cleanText !== val) {
                         alert("Message blocked by filter! Please remove inappropriate language before sending.");
                         input.disabled = false;
                         input.focus();
@@ -3601,6 +3603,8 @@ window.nxInitChatExtras = function () {
                     '</div>'
                 ].join('');
                 document.body.appendChild(tour);
+                // Seeing the guide counts as seen, even if the page is refreshed now.
+                try { localStorage.setItem(chatTourKey, '1'); } catch (e) { /* ignore */ }
 
                 function closeTour(back) {
                     try { localStorage.setItem(chatTourKey, '1'); } catch (e) { /* ignore */ }
