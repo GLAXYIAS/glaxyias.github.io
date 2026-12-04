@@ -543,8 +543,13 @@ window.initProfileSystem = async () => {
     }
 
     nextEl.onclick = function () {
+      // On the last step "Done" means save, not close and lose what the
+      // guide just asked the person to add. A save success closes the guide.
+      if (index === steps.length - 1 && saveBtn) {
+        saveBtn.click();
+        return;
+      }
       index += 1;
-      if (index >= steps.length) { finish(); return; }
       paint();
     };
     overlay.querySelector('.nx-tour-skip').onclick = finish;

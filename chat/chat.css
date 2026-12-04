@@ -788,7 +788,8 @@ body.nx-veil .message-wrapper:hover .chat-username-link, body.nx-veil .message-w
 .nx-chat-tour {
   position: fixed;
   inset: 0;
-  z-index: 9998;
+  /* Above the floating voice button (2147483500) so its buttons stay clickable. */
+  z-index: 2147483605;
   display: flex;
   align-items: flex-end;
   justify-content: center;
