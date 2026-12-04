@@ -897,34 +897,60 @@
     }
 
     /* ---- emulator ----------------------------------------------------- */
-    async function probeBios(url) {
-      var timed = null;
-      try {
-        timed = await fetchWithTimeout(url, { cache: 'no-store' }, 8000);
-        var response = timed.response;
-        if (!response.ok) return false;
-        try { if (response.body && response.body.cancel) response.body.cancel(); } catch (e) { /* done with it */ }
-        return true;
-      } catch (e) {
-        return false;
-      } finally {
-        if (timed) timed.clear();
+    /* The emulator trusts any 200 reply as the BIOS. A school filter that
+       blocks .bin files and sends its own page would become a fake BIOS, and
+       the game would open to a black screen with no error. Download it once
+       here, check the size and the Sony text, then let the emulator use that
+       same address. */
+    var verifiedBios = '';
+
+    function looksLikeBios(bytes) {
+      if (!bytes || bytes.length < 512) return false;
+      var text = '';
+      for (var i = 0; i < 512; i++) {
+        var c = bytes[i];
+        text += c >= 32 && c < 127 ? String.fromCharCode(c) : ' ';
       }
+      return text.indexOf('Sony Computer Entertainment') !== -1;
     }
 
-    async function pickBios() {
+    async function loadBios() {
+      if (verifiedBios) return verifiedBios;
       for (var i = 0; i < BIOS_URLS.length; i++) {
-        if (await probeBios(BIOS_URLS[i])) {
-          addLog('BIOS mirror ' + (i + 1) + '/' + BIOS_URLS.length + ' answered.');
-          return BIOS_URLS[i];
+        setStatus('Checking the PlayStation BIOS…');
+        var timed = null;
+        try {
+          timed = await fetchWithTimeout(BIOS_URLS[i], { cache: 'no-store' }, 30000);
+          var response = timed.response;
+          if (!response.ok) {
+            timed.clear();
+            addLog('BIOS mirror ' + (i + 1) + ' returned error ' + response.status + '.', true);
+            continue;
+          }
+          var blob = await readBody(response, 30000);
+          timed.clear();
+          if (blob.size !== 524288) {
+            addLog('BIOS mirror ' + (i + 1) + ' sent ' + blob.size +
+              ' bytes instead of 524288 — not the BIOS file.', true);
+            continue;
+          }
+          var head = new Uint8Array(await blob.slice(0, 512).arrayBuffer());
+          if (!looksLikeBios(head)) {
+            addLog('BIOS mirror ' + (i + 1) + ' sent a file that is not a PlayStation BIOS.', true);
+            continue;
+          }
+          verifiedBios = BIOS_URLS[i];
+          addLog('BIOS checked: ' + blob.size + ' bytes from mirror ' + (i + 1) + '.');
+          return verifiedBios;
+        } catch (e) {
+          if (timed) timed.clear();
+          addLog('BIOS mirror ' + (i + 1) + ' failed: ' + (e && e.message ? e.message : e), true);
         }
-        addLog('BIOS mirror ' + (i + 1) + '/' + BIOS_URLS.length + ' did not answer.');
       }
-      /* The probe can fail while the emulator's own request still works, so
-         let it try the first mirror. failedToStart below reports a real
-         failure with a Try again button instead of a silent black screen. */
-      addLog('No BIOS mirror answered the check; the emulator will try anyway.', true);
-      return BIOS_URLS[0];
+      throw new Error(
+        'The PlayStation BIOS file could not be downloaded. The network sent something else instead of the file. ' +
+        'Check your internet connection, then tap Try again.'
+      );
     }
 
     function loadScript(src) {
@@ -976,7 +1002,13 @@
       setProgress(97);
       addLog('Launching the emulator.');
 
-      var bios = await pickBios();
+      var bios;
+      try {
+        bios = await loadBios();
+      } catch (biosError) {
+        showError(biosError.message);
+        return;
+      }
       addLog('Using BIOS: ' + bios.split('/').pop() + '.');
 
       window.EJS_player = '#game';
