@@ -320,7 +320,11 @@
       ]
     };
 
+    /* The disc parts live in this site's own storage first, so a school
+       network that blocks file services cannot stop the download. The public
+       mirrors stay as a backup if the own copy is missing. */
     var MIRRORS = [
+      'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/',
       'https://fastly.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
       'https://cdn.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
       'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/'
