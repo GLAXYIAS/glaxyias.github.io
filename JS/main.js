@@ -9573,7 +9573,7 @@ var NX_BANNED_REDIRECTS = ["../Games/fragen/", "../Games/17-and-0/"];
    only went back to the home page, so they stay in the catalogue data but are
    kept out of the library until a working build is added for them. */
 var NX_DEAD_GAME_IDS = [
-  "astrawasm", "dragonx-gui", "dragonx-v2", "dragonx-v3", "eb-nextgen",
+  "astrawasm", "dragonx-gui", "dragonx-v2", "dragonx-v3", "eb-nextgen", "modernclient",
   "eclient-1.5.2", "eclipse", "flame", "ghost-1.12", "kone", "larpc-1.12",
   "larpc-1.14", "moonlight", "myven", "official-1.8.8-wasm", "premium-dragon",
   "reflex", "resent-5", "shadow-2.5", "solar-3.5", "starlike", "stratus",

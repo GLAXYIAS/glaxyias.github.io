@@ -273,6 +273,7 @@ window.NX_DOWN_GAME_TITLES = [
   "Biker Street",
   "Stickman Go",
   "Astrawasm",
+  "Modernclient",
   "Dragonx Gui",
   "Dragonx V2",
   "Dragonx V3",

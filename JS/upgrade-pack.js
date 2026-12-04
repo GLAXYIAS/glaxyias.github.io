@@ -588,6 +588,26 @@
     return value !== '' && !/^(null|undefined|nan)$/i.test(value);
   }
 
+  /* A saved history entry can point at a game that is no longer playable (a
+   * down game or one taken out of the library). Those entries are left out of
+   * the continue-playing rail and the palette instead of showing a card that
+   * only goes back to the home page. */
+  function availableGameId(id) {
+    if (!validGameId(id)) return false;
+    try {
+      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {
+        for (var i = 0; i < _0xData.length; i++) {
+          var g = _0xData[i];
+          if (!g || String(g.id) !== String(id)) continue;
+          if (typeof nxGameOutOfOrder === 'function' && nxGameOutOfOrder(g)) return false;
+          return !!(g.url || g.jsbin || g.isEmbedCode);
+        }
+        return false;
+      }
+    } catch (e) { /* fall through to the cache */ }
+    return !!gameById(id);
+  }
+
   function recordLaunch(id) {
     if (!validGameId(id)) return;
     id = String(id);
@@ -871,7 +891,7 @@
 
     // Older builds could persist a launch with a null/undefined id. Drop those
     // entries instead of rendering a broken "Play null" card.
-    var clean = history.filter(function (item) { return item && validGameId(item.id); });
+    var clean = history.filter(function (item) { return item && availableGameId(item.id); });
     if (clean.length !== history.length) {
       state.stats.history = clean;
       saveStats();
@@ -926,7 +946,7 @@
   function updateRailVisibility() {
     if (!railEl) return;
     var history = Array.isArray(state.stats.history) ? state.stats.history : [];
-    history = history.filter(function (item) { return item && validGameId(item.id); });
+    history = history.filter(function (item) { return item && availableGameId(item.id); });
     var hero = document.getElementById('heroSection');
     var random = document.querySelector('.random-section');
     var homeVisible = !hero || hero.style.display !== 'none';
@@ -1327,9 +1347,12 @@
     gameHits.sort(function (a, b) { return b.score - a.score; });
 
     if (!q) {
-      var recent = (Array.isArray(state.stats.history) ? state.stats.history : []).slice(0, 4).map(function (h) {
-        return { kind: 'game', score: 1, game: gameById(h.id) || { id: h.id, title: h.title, image: h.image, desc: '' } };
-      });
+      var recent = (Array.isArray(state.stats.history) ? state.stats.history : [])
+        .filter(function (h) { return h && availableGameId(h.id); })
+        .slice(0, 4)
+        .map(function (h) {
+          return { kind: 'game', score: 1, game: gameById(h.id) || { id: h.id, title: h.title, image: h.image, desc: '' } };
+        });
       results = recent.concat(results);
     } else {
       results = gameHits.slice(0, 10).concat(results);
