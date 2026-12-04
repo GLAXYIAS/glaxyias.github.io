@@ -147,6 +147,71 @@
       box-shadow: 0 8px 22px rgba(0,150,255,0.25);
     }
     #err a { color: #8b5cf6; font-size: 14px; }
+    #err .err-actions .ghost {
+      background: transparent; color: #9fd0ff;
+      border: 1px solid rgba(0,160,255,0.45);
+      box-shadow: none; font-weight: 400;
+    }
+    #err .err-actions .ghost:hover { background: rgba(0,160,255,0.12); }
+    #err-open-tab { display: none; }
+
+    /* ---- on-page console ------------------------------------------------ */
+    #log-btn {
+      position: fixed; left: 10px; bottom: 10px; z-index: 1200;
+      font-family: 'Share Tech Mono', monospace; font-size: 11px;
+      letter-spacing: 0.08em; color: #9fd0ff;
+      background: rgba(6,16,30,0.84);
+      border: 1px solid rgba(0,160,255,0.45); border-radius: 8px;
+      padding: 7px 10px; cursor: pointer; opacity: 0.82;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    }
+    #log-btn:hover, #log-btn:focus-visible {
+      opacity: 1; border-color: #00c8ff; outline: none;
+    }
+    #log {
+      display: none; position: fixed; left: 10px; bottom: 54px; z-index: 1202;
+      width: min(620px, calc(100vw - 20px)); max-height: min(62vh, 540px);
+      flex-direction: column;
+      background: rgba(5,11,20,0.97); color: #cfe6ff;
+      border: 1px solid rgba(0,160,255,0.45); border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.7);
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+    }
+    #log.show { display: flex; }
+    .log-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 10px 12px;
+      border-bottom: 1px solid rgba(0,160,255,0.25);
+      font-family: 'Share Tech Mono', monospace;
+    }
+    .log-head b {
+      font-weight: 400; letter-spacing: 0.12em; color: #7ec8ff;
+      text-transform: uppercase; font-size: 11px;
+    }
+    .log-btns { display: flex; gap: 6px; }
+    .log-btns button {
+      font-family: 'Share Tech Mono', monospace; font-size: 11px;
+      color: #bfe2ff; background: rgba(0,120,255,0.15);
+      border: 1px solid rgba(0,160,255,0.4); border-radius: 6px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    .log-btns button:hover { background: rgba(0,160,255,0.25); }
+    #log-summary {
+      padding: 8px 12px; color: #8fd0a0;
+      border-bottom: 1px solid rgba(0,160,255,0.15);
+      font-family: system-ui, sans-serif; font-size: 12px;
+    }
+    #log-summary.bad { color: #ffb3b3; }
+    #log-text {
+      margin: 0; padding: 10px 12px; overflow: auto;
+      white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+      flex: 1; min-height: 120px; user-select: text;
+    }
+    .log-foot {
+      padding: 8px 12px; border-top: 1px solid rgba(0,160,255,0.15);
+      color: #5f86ad; font-family: system-ui, sans-serif; font-size: 11px;
+    }
+    .log-foot a { color: #8b5cf6; }
     .noscript {
       position: fixed; inset: 0; z-index: 1000; display: flex; flex-wrap: wrap;
       gap: 10px; align-items: center; justify-content: center; padding: 24px;
@@ -158,6 +223,8 @@
       .radar { width: 96px; height: 96px; margin-bottom: 20px; }
       .fact-box { margin-top: 20px; min-height: 64px; }
       .status { font-size: 13px; }
+      #log { left: 6px; right: 6px; bottom: 50px; width: auto; max-height: 72vh; }
+      #log-btn { left: 6px; bottom: 6px; padding: 6px 8px; }
     }
   </style>
 </head>
@@ -171,7 +238,10 @@
     <code id="err-msg"></code>
     <div class="err-actions">
       <button type="button" id="err-retry">Try again</button>
+      <button type="button" id="err-details" class="ghost">Show details</button>
+      <button type="button" id="err-skip" class="ghost" style="display:none">Show the game screen anyway</button>
       <a href="/">← Back to games</a>
+      <a href="#" id="err-open-tab" target="_blank" rel="noopener">Open in its own tab ↗</a>
     </div>
   </div>
 
@@ -193,6 +263,22 @@
   </div>
 
   <div id="wrap"><div id="game"></div></div>
+
+  <button type="button" id="log-btn" aria-controls="log" aria-expanded="false"
+    title="Show what the game is doing: steps, errors and the browser it is running in">▤ CONSOLE</button>
+  <div id="log" role="dialog" aria-label="Game console" aria-hidden="true">
+    <div class="log-head">
+      <b>Game console</b>
+      <div class="log-btns">
+        <button type="button" id="log-copy">Copy</button>
+        <button type="button" id="log-close">Close</button>
+      </div>
+    </div>
+    <div id="log-summary">Starting up…</div>
+    <pre id="log-text"></pre>
+    <div class="log-foot">Copy this and send it to me. Nothing here leaves your device by itself.
+      <a href="#" id="log-open-tab" target="_blank" rel="noopener" style="display:none">Open in its own tab ↗</a></div>
+  </div>
 
   <script>
   (function () {
@@ -248,6 +334,8 @@
     var romFile = null;
     var busy = false;
     var emulatorLoading = false;
+    var startWatchTimer = null;
+    var afterStartTimer = null;
 
     var loaderEl = document.getElementById('loader');
     var statusEl = document.getElementById('status');
@@ -260,7 +348,147 @@
     var errMsg = document.getElementById('err-msg');
     var retryBtn = document.getElementById('err-retry');
 
-    function setStatus(text) { statusEl.textContent = text; }
+    /* ---- on-page console ------------------------------------------------
+       The game runs on this page, so every error the browser, the download
+       or the emulator reports can be shown right here. Nothing is sent
+       anywhere: the log stays on this screen until it is copied. */
+    var LOG = [];
+    var MAX_LOG = 400;
+    var problems = 0;
+    var startedOK = false;
+    var logBtn = document.getElementById('log-btn');
+    var logPanel = document.getElementById('log');
+    var logText = document.getElementById('log-text');
+    var logSummary = document.getElementById('log-summary');
+    var errDetails = document.getElementById('err-details');
+    var errSkip = document.getElementById('err-skip');
+    var errOpenTab = document.getElementById('err-open-tab');
+
+    function two(n) { return n < 10 ? '0' + n : String(n); }
+    function clockNow() {
+      var d = new Date();
+      return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
+    }
+    function argText(value) {
+      try {
+        if (value instanceof Error) return value.name + ': ' + value.message;
+        if (typeof value === 'string') return value;
+        if (value === null || typeof value !== 'object') return String(value);
+        return JSON.stringify(value).slice(0, 300);
+      } catch (e) { return '[unprintable]'; }
+    }
+    function addLog(message, isProblem) {
+      if (isProblem) problems += 1;
+      var line = '[' + clockNow() + '] ' +
+        String(message === undefined ? '' : message).replace(/\s+/g, ' ').slice(0, 500);
+      LOG.push(line);
+      if (LOG.length > MAX_LOG) LOG.splice(0, LOG.length - MAX_LOG);
+      if (logText) logText.textContent = LOG.join('\n');
+      refreshSummary();
+    }
+    function refreshSummary() {
+      if (!logSummary) return;
+      var text;
+      if (problems > 0) {
+        text = problems + (problems === 1 ? ' problem' : ' problems') +
+          ' found. Tap Copy and send it to me.';
+      } else if (startedOK) {
+        text = 'Game is running. No errors recorded.';
+      } else if (!navigator.onLine) {
+        text = 'This device says it is offline. Reconnect, then tap Try again.';
+      } else if (window.top !== window.self) {
+        text = 'No errors yet. This game is running inside another page.';
+      } else {
+        text = 'No errors yet.';
+      }
+      logSummary.textContent = text;
+      logSummary.className = problems > 0 ? 'bad' : '';
+    }
+    function openLog() {
+      if (!logPanel) return;
+      logPanel.classList.add('show');
+      logPanel.setAttribute('aria-hidden', 'false');
+      if (logBtn) logBtn.setAttribute('aria-expanded', 'true');
+      if (logText) logText.scrollTop = logText.scrollHeight;
+    }
+    function closeLog() {
+      if (!logPanel) return;
+      logPanel.classList.remove('show');
+      logPanel.setAttribute('aria-hidden', 'true');
+      if (logBtn) logBtn.setAttribute('aria-expanded', 'false');
+    }
+    function copyLog() {
+      var copyBtn = document.getElementById('log-copy');
+      function done(ok) {
+        if (!copyBtn) return;
+        copyBtn.textContent = ok ? 'Copied' : 'Selected';
+        setTimeout(function () { copyBtn.textContent = 'Copy'; }, 2500);
+      }
+      function selectIt() {
+        try {
+          var range = document.createRange();
+          range.selectNodeContents(logText);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          if (document.execCommand) document.execCommand('copy');
+          done(false);
+        } catch (e) { done(false); }
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(LOG.join('\n')).then(function () { done(true); }, selectIt);
+          return;
+        }
+      } catch (e) { /* fall through to selecting the text */ }
+      selectIt();
+    }
+
+    /* Keep the browser's own reports and add them to the console. */
+    var nativeError = console.error;
+    var nativeWarn = console.warn;
+    var nativeLog = console.log;
+    console.error = function () {
+      try { addLog('console.error: ' + Array.prototype.map.call(arguments, argText).join(' '), true); } catch (e) {}
+      return nativeError.apply(console, arguments);
+    };
+    console.warn = function () {
+      try { addLog('console.warn: ' + Array.prototype.map.call(arguments, argText).join(' ')); } catch (e) {}
+      return nativeWarn.apply(console, arguments);
+    };
+    console.log = function () {
+      try {
+        var text = Array.prototype.map.call(arguments, argText).join(' ');
+        if (/error|fail|unable|cannot|refused|blocked|denied|invalid|not found/i.test(text)) {
+          addLog('console.log: ' + text);
+        }
+      } catch (e) {}
+      return nativeLog.apply(console, arguments);
+    };
+
+    window.addEventListener('error', function (event) {
+      if (event && event.target && event.target !== window && (event.target.src || event.target.href)) {
+        var tag = (event.target.tagName || 'resource').toLowerCase();
+        addLog('Could not load ' + tag + ': ' + (event.target.src || event.target.href));
+        return;
+      }
+      if (event && event.message) {
+        addLog('Uncaught error: ' + event.message, true);
+        if (emulatorLoading) openLog();
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function (event) {
+      addLog('Unhandled promise error: ' + argText(event && event.reason), true);
+      if (emulatorLoading) openLog();
+    });
+    window.addEventListener('offline', function () { addLog('The device went offline.', true); });
+    window.addEventListener('online', function () { addLog('The device is back online.'); });
+
+    var lastStatus = '';
+    function setStatus(text) {
+      statusEl.textContent = text;
+      if (text !== lastStatus) { lastStatus = text; addLog('Status: ' + text); }
+    }
     function setMeta(text) { metaEl.textContent = text; }
     function setProgress(pct) { barEl.style.width = Math.max(0, Math.min(100, pct)) + '%'; }
     function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
@@ -272,6 +500,17 @@
       loaderEl.classList.add('hide');
       busy = false;
       emulatorLoading = false;
+      addLog('ERROR: ' + (message || 'something went wrong'), true);
+      if (errDetails) errDetails.style.display = 'inline-block';
+      if (errSkip) errSkip.style.display = 'none';
+      if (errOpenTab) {
+        if (window.top !== window.self) {
+          try { errOpenTab.href = window.location.href.split('#')[0]; } catch (e) {}
+          errOpenTab.style.display = 'inline-block';
+        } else {
+          errOpenTab.style.display = 'none';
+        }
+      }
     }
 
     /* ---- fun facts ---------------------------------------------------- */
@@ -613,6 +852,7 @@
           nextPart = index + 1;
           setProgress(Math.min(90, (loadedBytes / GAME.totalBytes) * 90));
           setMeta(megabytes(loadedBytes) + ' MB · part ' + nextPart + '/' + TOTAL_PARTS);
+          addLog('Part ' + nextPart + '/' + TOTAL_PARTS + ' saved (' + megabytes(loadedBytes) + ' MB)');
         }
 
         setStatus('Assembling the disc image…');
@@ -634,6 +874,7 @@
         var magic = '';
         for (var i = 0; i < head.length; i++) magic += String.fromCharCode(head[i]);
         if (magic.indexOf('MComprHD') !== 0) {
+          addLog('The disc header was "' + magic.replace(/[^ -~]/g, '?') + '" instead of MComprHD.', true);
           resetDownload();
           throw new Error('The downloaded disc image is damaged. Tap Try again to download it again.');
         }
@@ -651,6 +892,7 @@
         setMeta(megabytes(romBlob.size) + ' MB ready');
         setProgress(100);
         startNote.textContent = megabytes(romBlob.size) + ' MB ready — click to launch the emulator';
+        addLog('Disc ready: ' + romBlob.size + ' bytes, header ' + magic + '.');
         startBtn.style.display = 'block';
         busy = false;
       } catch (e) {
@@ -676,11 +918,16 @@
 
     async function pickBios() {
       for (var i = 0; i < BIOS_URLS.length; i++) {
-        if (await probeBios(BIOS_URLS[i])) return BIOS_URLS[i];
+        if (await probeBios(BIOS_URLS[i])) {
+          addLog('BIOS mirror ' + (i + 1) + '/' + BIOS_URLS.length + ' answered.');
+          return BIOS_URLS[i];
+        }
+        addLog('BIOS mirror ' + (i + 1) + '/' + BIOS_URLS.length + ' did not answer.');
       }
       /* The probe can fail while the emulator's own request still works, so
          let it try the first mirror. failedToStart below reports a real
          failure with a Try again button instead of a silent black screen. */
+      addLog('No BIOS mirror answered the check; the emulator will try anyway.', true);
       return BIOS_URLS[0];
     }
 
@@ -713,18 +960,28 @@
 
     function hideLoaderSoon() {
       clearInterval(factTimer);
+      factTimer = null;
       setTimeout(function () { loaderEl.classList.add('hide'); }, 1200);
+    }
+
+    function stopWatches() {
+      if (startWatchTimer) { clearInterval(startWatchTimer); startWatchTimer = null; }
+      if (afterStartTimer) { clearInterval(afterStartTimer); afterStartTimer = null; }
     }
 
     async function startEmulator() {
       if (!romFile || emulatorLoading) return;
+      stopWatches();
       emulatorLoading = true;
       startBtn.style.display = 'none';
       loaderEl.classList.remove('hide');
+      if (!factTimer) factTimer = setInterval(rotateFact, 5000);
       setStatus('Arming the emulator…');
       setProgress(97);
+      addLog('Launching the emulator.');
 
       var bios = await pickBios();
+      addLog('Using BIOS: ' + bios.split('/').pop() + '.');
 
       window.EJS_player = '#game';
       window.EJS_core = 'psx';
@@ -741,6 +998,7 @@
       window.EJS_ready = function () {
         setStatus('Loading the game core…');
         setProgress(96);
+        addLog('The emulator is ready; loading the game core. On a slow connection this can take a minute.');
       };
 
       var lastError = null;
@@ -749,10 +1007,12 @@
           window.EJS_pathtodata = EMULATORS[i].data;
           setStatus('Loading the emulator (' + (i + 1) + ' of ' + EMULATORS.length + ')…');
           await loadScript(EMULATORS[i].loader);
-          watchForFirstFrame();
+          addLog('Emulator script loaded from ' + EMULATORS[i].loader);
+          watchForStart();
           return;
         } catch (e) {
           lastError = e;
+          addLog('Emulator mirror ' + (i + 1) + ' failed: ' + (e && e.message ? e.message : e), true);
         }
       }
       showError(
@@ -762,44 +1022,106 @@
       );
     }
 
-    /* If the emulator's own ready event is missed, the first canvas it adds
-       is enough to know the game is running, so the loader does not stay up. */
-    function watchForFirstFrame() {
+    /* The loader must stay up until the emulator says the game is really
+       running. It used to hide as soon as the emulator made its (still black)
+       screen, which left a black page with no message on a slow connection
+       while the core was still downloading. */
+    function emulatorProblem(detail) {
+      var text = 'The game engine could not start.';
+      if (detail) text += ' The emulator said: “' + detail + '”.';
+      text += ' Tap Try again — the disc is already downloaded.';
+      addLog('Emulator failure: ' + (detail || 'no message from the emulator'), true);
+      showError(text);
+      /* If a screen exists, let the player look at it even when the start
+         signal never came. */
+      var canvas = document.querySelector('#game canvas');
+      if (errSkip) errSkip.style.display = (canvas && canvas.width > 0) ? 'inline-block' : 'none';
+    }
+
+    function watchForStart() {
+      var began = Date.now();
       var tries = 0;
-      var timer = setInterval(function () {
+      startWatchTimer = setInterval(function () {
         tries += 1;
-        if (loaderEl.classList.contains('hide')) { clearInterval(timer); return; }
         var emulator = window.EJS_emulator;
-        var canvas = document.querySelector('#game canvas');
-        /* The emulator flags a bad BIOS, core or disc instead of drawing.
-           Show the retry panel rather than leaving a black screen. */
-        if (emulator && emulator.failedToStart) {
-          clearInterval(timer);
-          showError('The game could not start. Tap Try again — the disc is already downloaded.');
+        var errorText = document.querySelector('#game .ejs_error_text');
+        var detail = errorText && (errorText.innerText || '').trim();
+        if (detail) {
+          stopWatches();
+          emulatorProblem(detail.split('\n')[0]);
           return;
         }
-        /* The emulator sets started when the core is really running. The
-           canvas fallback only covers a future version that renames it. */
-        if ((emulator && emulator.started) || (canvas && tries > 10)) {
-          clearInterval(timer);
+        if (emulator && emulator.failedToStart) {
+          stopWatches();
+          emulatorProblem('');
+          return;
+        }
+        if (emulator && emulator.started) {
+          stopWatches();
+          startedOK = true;
           setStatus('Core online — booting…');
           setProgress(100);
+          addLog('The game started after ' + Math.round((Date.now() - began) / 1000) + 's.');
           hideLoaderSoon();
+          refreshSummary();
+          watchAfterStart();
           return;
         }
-        if (tries > 300) {
-          clearInterval(timer);
-          showError('The emulator is taking too long to start. Tap Try again — the disc is already downloaded.');
+        if (tries % 10 === 0) {
+          setStatus('Loading the game core… ' + Math.round((Date.now() - began) / 1000) + 's');
+        }
+        /* The loader script failed to bring in the emulator itself. Without
+           this check the page would wait five minutes on a black screen. */
+        if (tries === 180 && !window.EJS_emulator) {
+          stopWatches();
+          emulatorProblem('the emulator files did not load');
+          return;
+        }
+        if (tries > 600) {
+          stopWatches();
+          emulatorProblem('it was still loading after 5 minutes');
         }
       }, 500);
     }
 
+    /* Catches an error the emulator reports just after the game starts. */
+    function watchAfterStart() {
+      var ticks = 0;
+      afterStartTimer = setInterval(function () {
+        ticks += 1;
+        var emulator = window.EJS_emulator;
+        var errorText = document.querySelector('#game .ejs_error_text');
+        var detail = errorText && (errorText.innerText || '').trim();
+        if (detail) {
+          stopWatches();
+          emulatorProblem(detail.split('\n')[0]);
+          return;
+        }
+        if (emulator && emulator.failedToStart) {
+          stopWatches();
+          emulatorProblem('');
+          return;
+        }
+        if (ticks === 20) {
+          stopWatches();
+          var canvas = document.querySelector('#game canvas');
+          addLog('After 20s: screen ' + (canvas ? canvas.width + '×' + canvas.height : 'missing') +
+            ', started ' + !!(emulator && emulator.started) +
+            ', paused ' + !!(emulator && emulator.paused) + '.');
+          if (!canvas) emulatorProblem('no game screen was created');
+        }
+      }, 1000);
+    }
+
     document.getElementById('start-click').addEventListener('click', function () {
+      addLog('ENGAGE tapped.');
       startEmulator();
     });
 
     retryBtn.addEventListener('click', function () {
       errEl.style.display = 'none';
+      if (errSkip) errSkip.style.display = 'none';
+      addLog('Try again tapped.');
       if (romFile) {
         document.getElementById('game').innerHTML = '';
         window.EJS_emulator = null;
@@ -810,6 +1132,37 @@
         mergeAll();
       }
     });
+
+    if (errDetails) errDetails.addEventListener('click', openLog);
+    if (errSkip) errSkip.addEventListener('click', function () {
+      errEl.style.display = 'none';
+      loaderEl.classList.add('hide');
+      addLog('Showing the game screen without a start signal, as asked.');
+    });
+    if (logBtn) logBtn.addEventListener('click', function () {
+      if (logPanel.classList.contains('show')) closeLog(); else openLog();
+    });
+    document.getElementById('log-close').addEventListener('click', closeLog);
+    document.getElementById('log-copy').addEventListener('click', copyLog);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && logPanel.classList.contains('show')) closeLog();
+    });
+
+    /* ---- first lines of the log ---------------------------------------- */
+    addLog('Game: ' + GAME.title + ' (' + TOTAL_PARTS + ' parts, ' + Math.round(GAME.totalBytes / 1048576) + ' MB).');
+    addLog('Page: ' + window.location.href);
+    addLog('Inside another page: ' + (window.top !== window.self ? 'yes' : 'no') + '.');
+    addLog('Browser: ' + navigator.userAgent);
+    addLog('Screen: ' + screen.width + '×' + screen.height + ' at ' + (window.devicePixelRatio || 1) + 'x.');
+    addLog('Online: ' + (navigator.onLine ? 'yes' : 'no') + '.');
+    if (window.top !== window.self) {
+      var logOpenTab = document.getElementById('log-open-tab');
+      if (logOpenTab) {
+        logOpenTab.href = window.location.href.split('#')[0];
+        logOpenTab.style.display = 'inline';
+      }
+    }
+    refreshSummary();
 
     mergeAll();
   })();
