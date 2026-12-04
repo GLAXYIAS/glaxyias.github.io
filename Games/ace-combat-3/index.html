@@ -22,6 +22,10 @@
       width: 100%; height: 100%;
       background: #000;
     }
+    /* Keep the 4:3 picture shape when the emulator's own fullscreen fills the
+       screen: the spare space stays black instead of stretching the game. */
+    #game canvas { object-fit: contain; }
+    #game:fullscreen { background: #000; }
     #loader {
       position: fixed; inset: 0; z-index: 50;
       display: flex; flex-direction: column; align-items: center;
@@ -274,8 +278,7 @@
 
   <button type="button" id="log-btn" aria-controls="log" aria-expanded="false"
     title="Show what the game is doing: steps, errors and the browser it is running in">▤ CONSOLE</button>
-  <div id="hint" role="status"><b>Starting the game…</b> It can stay black for a few seconds.
-    Still black? Tap <b>CONSOLE</b>.</div>
+  <div id="hint" role="status"></div>
   <div id="log" role="dialog" aria-label="Game console" aria-hidden="true">
     <div class="log-head">
       <b>Game console</b>
@@ -319,18 +322,17 @@
       ]
     };
 
-    /* The mirror that delivered the whole game on the school Chromebook comes
-       first; this site's own copy is the backup. (Chunked requests to the
-       own copy stalled once in testing, so it is not the first choice.) */
+    /* The mirror that delivered the whole game on the school Chromebook, plus
+       two backups of the same service. This is the one outside file service
+       the page still uses: the disc data is far too large to store here. */
     var MIRRORS = [
       'https://fastly.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
       'https://cdn.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
-      'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/',
-      'https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/'
+      'https://gcore.jsdelivr.net/gh/bubbls/ugss@6ae566604fe7593c3cd8e4fbb5b595b284b0537d/'
     ];
 
-    /* The emulator is served from this site's own /emulator/ folder. The CDN
-       stays only as a last-resort fallback if those files are missing. */
+    /* The emulator is served from this site's own /emulator/ folder: no
+       outside code service is involved. */
     var EMULATORS = [
       { loader: '/emulator/loader.js', data: '/emulator/' }
     ];
