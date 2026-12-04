@@ -9589,6 +9589,13 @@ function nxGameOutOfOrder(game) {
     return url.indexOf(prefix.toLowerCase()) === 0;
   });
 }
+/* A game can only be featured or picked at random when it has somewhere to
+   launch. Down games and cards added without a link are skipped, so a dead
+   card can never become the big Play button on the home page. */
+function nxGameLaunchable(game) {
+  if (!game || nxGameOutOfOrder(game)) return false;
+  return !!(game.url || game.jsbin || game.isEmbedCode);
+}
 var NX_BAN_MODAL_ID = "nx-banned-modal";
 function nxInjectBannedModalStyles() {
   if (typeof document === "undefined") return;
@@ -10849,7 +10856,7 @@ function initFeaturedModule() {
   const heroDesc = document.getElementById('hero-desc');
   const playFeaturedBtn = document.getElementById('playFeatured');
 
-  const nxHeroPool = _0xData.filter(function (g) { return !nxGameOutOfOrder(g); });
+  const nxHeroPool = _0xData.filter(nxGameLaunchable);
   if (nxHeroPool.length > 0 && heroTitle) {
     const randomGameSelection = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
     heroTitle.textContent = randomGameSelection.title;
@@ -11203,7 +11210,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const randomBtn = document.getElementById('randomBtn');
   if (randomBtn) {
     randomBtn.onclick = () => {
-      const nxRandomPool = _0xData.filter(function (g) { return !nxGameOutOfOrder(g); });
+      const nxRandomPool = _0xData.filter(nxGameLaunchable);
       if (!nxRandomPool.length) return;
       const idx = Math.floor(Math.random() * nxRandomPool.length);
       launchGame(nxRandomPool[idx].id);
