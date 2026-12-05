@@ -66,3 +66,13 @@ jobs:
             if [ ! -s "$f" ]; then echo "::error::Missing or empty: $f"; missing=1; fi
           done
           [ "$missing" -eq 0 ] && echo "Site entry points present."
+
+      - name: Check the Favorites down-list matches the catalogue
+        run: |
+          node scripts/build-hidden-games.cjs
+          if ! git diff --quiet -- JS/nx-hidden-games.js; then
+            echo "::error file=JS/nx-hidden-games.js::Out of date with JS/main.js. Run node scripts/build-hidden-games.cjs and commit the result."
+            git --no-pager diff -- JS/nx-hidden-games.js | head -60
+            exit 1
+          fi
+          echo "Favorites down-list matches the catalogue."

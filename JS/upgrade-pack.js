@@ -696,12 +696,6 @@
         return true;
       } catch (e) {}
     }
-    var hidden = (window.NX_HIDDEN_GAMES || []).filter(function (g) { return String(g && g.id) === id; })[0];
-    if (hidden && typeof window.nxShowBannedGameNotice === 'function') {
-      window.__nxLoadingGame = hidden;
-      window.nxShowBannedGameNotice();
-      return true;
-    }
     var card = document.querySelector('.game-card[data-game-id="' + id.replace(/"/g, '\\"') + '"]');
     if (card) {
       card.click();

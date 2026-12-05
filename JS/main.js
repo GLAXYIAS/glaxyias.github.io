@@ -9602,7 +9602,7 @@ var NX_DEAD_GAME_IDS = [
   "eclient-1.5.2", "eclipse", "flame", "ghost-1.12", "kone", "larpc-1.12",
   "larpc-1.14", "moonlight", "myven", "official-1.8.8-wasm", "premium-dragon",
   "reflex", "resent-5", "shadow-2.5", "solar-3.5", "starlike", "stratus",
-  "via", "voltan"
+  "via", "voltan", "veck-io"
 ];
 /* Why a card cannot be played, or "" when it can. "deleted-host" means the
    game used to live on the deleted whatchamacallitexe account, "redirect"
@@ -9689,7 +9689,7 @@ function nxCloseBannedGameNotice() {
   overlay.classList.add("nx-banm-closing");
   window.setTimeout(finish, 160);
 }
-function nxShowBannedGameNotice() {
+function nxShowBannedGameNotice(game) {
   if (typeof document === "undefined" || !document.body) return;
   nxInjectBannedModalStyles();
   var existing = document.getElementById(NX_BAN_MODAL_ID);
@@ -9727,7 +9727,7 @@ function nxShowBannedGameNotice() {
   var msg = document.createElement("p");
   msg.className = "nx-banm-msg";
   msg.id = "nx-banm-desc";
-  msg.textContent = (window.__nxLoadingGame && nxGameOutOfOrderReason(window.__nxLoadingGame) === "deleted-host")
+  msg.textContent = nxGameOutOfOrderReason(game) === "deleted-host"
     ? "The old site that hosted this game was deleted, so it can't load any more. Jake is working on bringing these games back."
     : "This game doesn't have a working copy yet. Jake is working on bringing it back.";
   var actions = document.createElement("div");
@@ -9783,9 +9783,8 @@ function launchGame(gameId) {
   if (!game && Array.isArray(window.NX_HIDDEN_GAMES)) {
     game = window.NX_HIDDEN_GAMES.find(g => g && g.id === gameId);
   }
-  if (!game) return;
-  if (nxGameOutOfOrder(game)) { window.__nxLoadingGame = game; nxShowBannedGameNotice(); return; }
-  window.__nxLoadingGame = null;
+  if (!game) { nxShowBannedGameNotice(null); return; }
+  if (nxGameOutOfOrder(game)) { nxShowBannedGameNotice(game); return; }
 
   const rootUrl = (typeof location !== "undefined" && location.origin)
     ? (location.origin.replace(/\/$/, "") + "/")

@@ -311,27 +311,3 @@
     evaluate();
   });
 })();
-
-/* ------------------------------------------- removed (dead) catalogue entries
-   Removed 2026-11-21 after the full catalogue verification: every URL below was
-   loaded in a real browser and stayed blank, and the files it needs are either
-   missing from the repo or the upstream asset it loads now returns 404, so there
-   is nothing to repair. They are dropped from _0xData before the grid renders. */
-(function () {
-  "use strict";
-  if (typeof _0xData === "undefined" || !Array.isArray(_0xData)) return;
-
-  var REMOVED_URLS = {
-    "https://glaxyias.github.io/veck.io/": true,
-  };
-
-  var removed = 0;
-  for (var i = _0xData.length - 1; i >= 0; i--) {
-    var game = _0xData[i];
-    if (game && REMOVED_URLS[String(game.url)]) {
-      _0xData.splice(i, 1);
-      removed++;
-    }
-  }
-  window.__nxRemovedGames = removed;
-})();

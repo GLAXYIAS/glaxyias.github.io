@@ -500,6 +500,7 @@ window.NX_DOWN_GAME_TITLES = [
   "Unity2020",
   "Unity2021",
   "Uwu",
+  "Veck.io",
   "Veloce",
   "Via",
   "Voltan",
