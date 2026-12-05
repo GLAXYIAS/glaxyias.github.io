@@ -6639,8 +6639,9 @@ let _0xData = [
   {
     id: "eagler-forge",
     title: "Eagler Forge",
-    url: "https://whatchamacallitexe.github.io/eagler/eagler-forge/index.html",
-    desc: "Play Eagler Forge online in your browser.",
+    url: "https://glaxyias.github.io/eagler-forge/",
+    desc: "Play EaglerForge 1.8, the modded Eaglercraft, in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/actual/eagler-forge.jpg" , tags: ["Casual"] },
   {
@@ -6657,6 +6658,22 @@ let _0xData = [
     popular: false,
     noIframe: true
   , image: "../Games/_covers/eaglercraft-wasm.svg" , tags: ["Survival", "Simulation"] },
+  {
+    id: "eaglercraft-1.8.8",
+    title: "Eaglercraft 1.8.8",
+    url: "https://glaxyias.github.io/eaglercraft-1-8-8/",
+    desc: "Play the classic EaglercraftX 1.8.8, the most stable version, in your browser.",
+    noIframe: true,
+    popular: false
+  , image: "../Games/_covers/actual/official-1_8_8.jpg" , tags: ["Survival", "Simulation"] },
+  {
+    id: "eaglercraft-1.5.2",
+    title: "Eaglercraft 1.5.2",
+    url: "https://glaxyias.github.io/eaglercraft-1-5-2/",
+    desc: "Play the original Eaglercraft 1.5.2 in your browser.",
+    noIframe: true,
+    popular: false
+  , image: "../Games/_covers/actual/official-1_5_2.jpg" , tags: ["Survival", "Simulation"] },
   {
     id: "eaglercraft-1.11.2",
     title: "Eaglercraft 1.11.2",
@@ -6678,8 +6695,9 @@ let _0xData = [
   {
     id: "eaglercraft-lite",
     title: "Eaglercraft Lite",
-    url: "https://whatchamacallitexe.github.io/eagler/eaglercraft-lite/index.html",
+    url: "https://glaxyias.github.io/eaglercraft-lite/",
     desc: "Play Eaglercraft Lite online in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/actual/eaglercraft-lite.jpg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -6701,8 +6719,9 @@ let _0xData = [
   {
     id: "eaglercraft-shadow",
     title: "Eaglercraft Shadow",
-    url: "https://whatchamacallitexe.github.io/eagler/eaglercraft-shadow/index.html",
-    desc: "Play Eaglercraft Shadow online in your browser.",
+    url: "https://glaxyias.github.io/eaglercraft-shadow/",
+    desc: "Play the Shadow Client, a modded Eaglercraft 1.8, in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/eaglercraft-shadow.svg" , tags: ["Idle", "Survival", "Simulation"] },
   {
@@ -6714,22 +6733,25 @@ let _0xData = [
   {
     id: "eaglercraft-winston-horror",
     title: "Eaglercraft Winston Horror",
-    url: "https://whatchamacallitexe.github.io/eagler/eaglercraft-winston-horror/index.html",
-    desc: "Play Eaglercraft Winston Horror online in your browser.",
+    url: "https://glaxyias.github.io/eaglercraft-winston-horror/",
+    desc: "Play the horror version of Eaglercraft in your browser.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/actual/eaglercraft-winston-horror.jpg" , tags: ["Horror", "Idle", "Survival", "Simulation"] },
   {
     id: "eaglercraftx-1-16",
-    title: "Eaglercraftx 1 16",
-    url: "https://whatchamacallitexe.github.io/eagler/eaglercraftx-1-16/index.html",
-    desc: "Play Eaglercraftx 1 16 online in your browser.",
+    title: "Eaglercraft 1.16",
+    url: "https://glaxyias.github.io/eaglercraft-1-16/",
+    desc: "Play Minecraft 1.16.5 in your browser with Eaglercraft 1.16.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/actual/eaglercraftx-1-16.jpg" , tags: ["Idle", "Survival", "Simulation"] },
   {
     id: "eaglercraftx-1-20-6",
-    title: "Eaglercraftx 1 20 6",
-    url: "https://whatchamacallitexe.github.io/eagler/eaglercraftx-1-20-6/index.html",
-    desc: "Play Eaglercraftx 1 20 6 online in your browser.",
+    title: "Eaglercraft 1.20.6",
+    url: "https://glaxyias.github.io/eaglercraft-1-20-6/",
+    desc: "Play Minecraft 1.20.6 in your browser with the fast WASM build.",
+    noIframe: true,
     popular: false
   , image: "../Games/_covers/actual/eaglercraftx-1-20-6.jpg" , tags: ["Idle", "Survival", "Simulation"] },
   {
