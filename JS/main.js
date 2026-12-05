@@ -990,6 +990,7 @@ let _0xData = [
   {
     id: "slope-plus",
     title: "Slope Plus",
+    url: "../Games/slope-plus/index.html",
     desc: "Play Slope Plus online in your browser.",
     popular: false
   , image: "../Games/_covers/slope-plus.svg" , tags: ["Action", "Platformer"] },
@@ -2634,6 +2635,7 @@ let _0xData = [
   {
     id: "supercold",
     title: "Supercold",
+    url: "../Games/supercold/index.html",
     desc: "Play Supercold online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/supercold.jpg" , tags: ["Casual"] },
@@ -3075,6 +3077,7 @@ let _0xData = [
   {
     id: "adatewithdeath",
     title: "Adatewithdeath",
+    url: "../Games/adatewithdeath/index.html",
     desc: "Play Adatewithdeath online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/adatewithdeath.jpg" , tags: ["Casual"] },
@@ -8844,7 +8847,7 @@ let _0xData = [
   {
     id: "bulletforce",
     title: "Bulletforce",
-    url: "https://whatchamacallitexe.github.io/pack-k/bulletforce/index.html",
+    url: "../Games/bulletforce/index.html",
     desc: "Play Bulletforce online in your browser.",
     popular: false
   , image: "../Games/_covers/actual/bulletforce.jpg" , tags: ["Shooter", "Action"] },
@@ -9601,15 +9604,30 @@ var NX_DEAD_GAME_IDS = [
   "reflex", "resent-5", "shadow-2.5", "solar-3.5", "starlike", "stratus",
   "via", "voltan"
 ];
-function nxGameOutOfOrder(game) {
-  if (!game) return false;
-  if (NX_DEAD_GAME_IDS.indexOf(String(game.id || "")) !== -1) return true;
-  var url = String(game.url || "").toLowerCase();
-  var jsbin = String(game.jsbin || "").toLowerCase();
-  if (url.indexOf(NX_BANNED_HOST) !== -1 || jsbin.indexOf(NX_BANNED_HOST) !== -1) return true;
-  return NX_BANNED_REDIRECTS.some(function (prefix) {
+/* Why a card cannot be played, or "" when it can. "deleted-host" means the
+   game used to live on the deleted whatchamacallitexe account, "redirect"
+   means the card only bounced back to the home page, and "no-build" means
+   the card was added before any working copy of the game was uploaded. */
+function nxGameOutOfOrderReason(game) {
+  if (!game) return "";
+  if (NX_DEAD_GAME_IDS.indexOf(String(game.id || "")) !== -1) return "no-build";
+  var url = String(game.url || "").trim().toLowerCase();
+  var jsbin = String(game.jsbin || "").trim().toLowerCase();
+  if (url.indexOf(NX_BANNED_HOST) !== -1 || jsbin.indexOf(NX_BANNED_HOST) !== -1) return "deleted-host";
+  if (NX_BANNED_REDIRECTS.some(function (prefix) {
     return url.indexOf(prefix.toLowerCase()) === 0;
-  });
+  })) return "redirect";
+  if (!url && !jsbin && !game.isEmbedCode) return "no-build";
+  return "";
+}
+function nxGameOutOfOrder(game) {
+  return nxGameOutOfOrderReason(game) !== "";
+}
+function nxGameOutOfOrderTitle(game) {
+  if (nxGameOutOfOrderReason(game) === "deleted-host") {
+    return "Out of order - the old site that hosted this game was deleted.";
+  }
+  return "Out of order - no working copy of this game yet.";
 }
 /* A game can only be featured or picked at random when it has somewhere to
    launch. Down games and cards added without a link are skipped, so a dead
@@ -9709,7 +9727,9 @@ function nxShowBannedGameNotice() {
   var msg = document.createElement("p");
   msg.className = "nx-banm-msg";
   msg.id = "nx-banm-desc";
-  msg.textContent = "whatchamacallitexe has been banned. These games are out of order and Jake is working on bringing them back up.";
+  msg.textContent = (window.__nxLoadingGame && nxGameOutOfOrderReason(window.__nxLoadingGame) === "deleted-host")
+    ? "The old site that hosted this game was deleted, so it can't load any more. Jake is working on bringing these games back."
+    : "This game doesn't have a working copy yet. Jake is working on bringing it back.";
   var actions = document.createElement("div");
   actions.className = "nx-banm-actions";
   var okBtn = document.createElement("button");
@@ -9761,7 +9781,8 @@ function nxShowBannedGameNotice() {
 function launchGame(gameId) {
   const game = _0xData.find(g => g.id === gameId);
   if (!game) return;
-  if (nxGameOutOfOrder(game)) { nxShowBannedGameNotice(); return; }
+  if (nxGameOutOfOrder(game)) { window.__nxLoadingGame = game; nxShowBannedGameNotice(); return; }
+  window.__nxLoadingGame = null;
 
   const rootUrl = (typeof location !== "undefined" && location.origin)
     ? (location.origin.replace(/\/$/, "") + "/")
@@ -10681,7 +10702,7 @@ function renderLibraryGrid(gamesArray) {
     if (nxGameOutOfOrder(game)) {
       card.classList.add("nx-game-out-of-order");
       card.setAttribute("aria-disabled", "true");
-      card.setAttribute("title", "Out of order - whatchamacallitexe has been banned.");
+      card.setAttribute("title", nxGameOutOfOrderTitle(game));
     }
     card.style.cssText = "position:absolute;box-sizing:border-box;margin:0;overflow:hidden;border-radius:14px;";
 
@@ -10853,7 +10874,7 @@ function renderFavoritesGrid() {
         if (nxGameOutOfOrder(game)) {
           card.classList.add('nx-game-out-of-order');
           card.setAttribute('aria-disabled', 'true');
-          card.setAttribute('title', 'Out of order - whatchamacallitexe has been banned.');
+          card.setAttribute('title', nxGameOutOfOrderTitle(game));
         }
 
         // Checks for image thumbnail inside favorites list too!
