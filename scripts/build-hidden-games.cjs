@@ -41,27 +41,15 @@ function readCatalogue(source) {
   return eval('(' + source.slice(arrayStart, i) + ')');
 }
 
-function readList(source, name) {
-  const start = source.indexOf('var ' + name + ' = [');
-  if (start === -1) throw new Error(name + ' not found in JS/main.js');
-  const arrayStart = source.indexOf('[', start);
-  const end = source.indexOf('];', arrayStart);
-  return eval('(' + source.slice(arrayStart, end + 1) + ')');
-}
-
 const source = fs.readFileSync(MAIN, 'utf8');
 const games = readCatalogue(source);
-const deadIds = readList(source, 'NX_DEAD_GAME_IDS');
-const redirects = readList(source, 'NX_BANNED_REDIRECTS');
 const bannedHost = /var NX_BANNED_HOST = "([^"]+)"/.exec(source)[1].toLowerCase();
 
 function reason(game) {
   if (!game) return '';
-  if (deadIds.indexOf(String(game.id || '')) !== -1) return 'no-build';
   const url = String(game.url || '').trim().toLowerCase();
   const jsbin = String(game.jsbin || '').trim().toLowerCase();
   if (url.indexOf(bannedHost) !== -1 || jsbin.indexOf(bannedHost) !== -1) return 'deleted-host';
-  if (redirects.some((prefix) => url.indexOf(String(prefix).toLowerCase()) === 0)) return 'redirect';
   if (!url && !jsbin && !game.isEmbedCode) return 'no-build';
   return '';
 }

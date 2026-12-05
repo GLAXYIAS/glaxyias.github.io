@@ -9593,30 +9593,16 @@ function launchStealthWindow(maskType, targetEnv) {
 // GAMES FROM THE BANNED WHATCHAMACALLITEXE ACCOUNT
 // ========================================================
 var NX_BANNED_HOST = "whatchamacallitexe.github.io";
-var NX_BANNED_REDIRECTS = ["../Games/fragen/", "../Games/17-and-0/"];
-/* Eagler client cards that were added without any working link. Clicking one
-   only went back to the home page, so they stay in the catalogue data but are
-   kept out of the library until a working build is added for them. */
-var NX_DEAD_GAME_IDS = [
-  "astrawasm", "dragonx-gui", "dragonx-v2", "dragonx-v3", "eb-nextgen", "modernclient",
-  "eclient-1.5.2", "eclipse", "flame", "ghost-1.12", "kone", "larpc-1.12",
-  "larpc-1.14", "moonlight", "myven", "official-1.8.8-wasm", "premium-dragon",
-  "reflex", "resent-5", "shadow-2.5", "solar-3.5", "starlike", "stratus",
-  "via", "voltan", "veck-io"
-];
 /* Why a card cannot be played, or "" when it can. "deleted-host" means the
-   game used to live on the deleted whatchamacallitexe account, "redirect"
-   means the card only bounced back to the home page, and "no-build" means
-   the card was added before any working copy of the game was uploaded. */
+   game used to live on the deleted whatchamacallitexe account and "no-build"
+   means the card was added before any working copy of the game was uploaded.
+   Both cases hide the card from the library; the catalogue data stays intact,
+   so a working copy can be dropped in later and the card comes back. */
 function nxGameOutOfOrderReason(game) {
   if (!game) return "";
-  if (NX_DEAD_GAME_IDS.indexOf(String(game.id || "")) !== -1) return "no-build";
   var url = String(game.url || "").trim().toLowerCase();
   var jsbin = String(game.jsbin || "").trim().toLowerCase();
   if (url.indexOf(NX_BANNED_HOST) !== -1 || jsbin.indexOf(NX_BANNED_HOST) !== -1) return "deleted-host";
-  if (NX_BANNED_REDIRECTS.some(function (prefix) {
-    return url.indexOf(prefix.toLowerCase()) === 0;
-  })) return "redirect";
   if (!url && !jsbin && !game.isEmbedCode) return "no-build";
   return "";
 }
