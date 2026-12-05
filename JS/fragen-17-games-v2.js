@@ -3,8 +3,6 @@
   "use strict";
 
   var directGames = {
-    fragen: "https://whatchamacallitexe.github.io/fragen/index.html",
-    "17-and-0": "https://whatchamacallitexe.github.io/17-and-0/index.html",
     "ragdoll-playground": "../Games/ragdoll-playground/index.html",
     "orbit-kick": "../Games/orbit-kick/index.html"
   };
@@ -325,36 +323,6 @@
 
   var REMOVED_URLS = {
     "https://glaxyias.github.io/veck.io/": true,
-    "https://whatchamacallitexe.github.io/fragen/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-a/geometry-dash/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-a/swingo/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-a/wordle-unlimited/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-ad/backyardsoccer/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-ai/elasticface/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-b/connect-3/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-b/waterworks/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-c/woodventure/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-d/blumgi-slime/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-e/bottle-flip/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-e/mario/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-f/save-the-doge/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-g/get-on-top/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-g/head-soccer/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-h/pou/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-i/biker-street/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-i/stickman-go/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-k/sm64land/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/ace-combat-2/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/ace-combat-3/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/achievementunlocked/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/adventneon/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/akoopasrevenge/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-m/angrybirdsshowdown/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-n/cut-the-rope/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-p/deadestate/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-t/gran-turismo-2/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-x/inclement-emerald/index.html": true,
-    "https://whatchamacallitexe.github.io/pack-z/lego-batman/index.html": true
   };
 
   var removed = 0;

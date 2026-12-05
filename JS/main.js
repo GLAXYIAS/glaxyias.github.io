@@ -9779,7 +9779,10 @@ function nxShowBannedGameNotice() {
 // CORE GAME LAUNCH ENGINE WITH STABILIZED CONTROLS
 // ========================================================
 function launchGame(gameId) {
-  const game = _0xData.find(g => g.id === gameId);
+  let game = _0xData.find(g => g.id === gameId);
+  if (!game && Array.isArray(window.NX_HIDDEN_GAMES)) {
+    game = window.NX_HIDDEN_GAMES.find(g => g && g.id === gameId);
+  }
   if (!game) return;
   if (nxGameOutOfOrder(game)) { window.__nxLoadingGame = game; nxShowBannedGameNotice(); return; }
   window.__nxLoadingGame = null;

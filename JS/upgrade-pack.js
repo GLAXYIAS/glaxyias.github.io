@@ -98,10 +98,18 @@
   /* ------------------------------------------------------------------ */
   var gameCache = { list: [], byId: {} };
 
+  /* The cache below can be filled before JS/adblock.js removes the down games
+     from _0xData, so every read checks availability against main.js as well. */
+  function gameUnavailable(g) {
+    try { return typeof nxGameOutOfOrder === 'function' && nxGameOutOfOrder(g); } catch (e) { return false; }
+  }
+
   function refreshGames() {
     var list = [];
     try {
-      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) list = _0xData.slice();
+      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {
+        list = _0xData.filter(function (g) { return !gameUnavailable(g); });
+      }
     } catch (e) { /* main.js not loaded yet */ }
 
     if (!list.length && Array.isArray(window.__nxGridSource)) {
@@ -687,6 +695,12 @@
         window.launchGame(id);
         return true;
       } catch (e) {}
+    }
+    var hidden = (window.NX_HIDDEN_GAMES || []).filter(function (g) { return String(g && g.id) === id; })[0];
+    if (hidden && typeof window.nxShowBannedGameNotice === 'function') {
+      window.__nxLoadingGame = hidden;
+      window.nxShowBannedGameNotice();
+      return true;
     }
     var card = document.querySelector('.game-card[data-game-id="' + id.replace(/"/g, '\\"') + '"]');
     if (card) {
