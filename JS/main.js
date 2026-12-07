@@ -9325,7 +9325,8 @@ let _0xData = [
     url: "../Games/cut-the-rope/index.html",
     desc: "Play Cut The Rope online in your browser.",
     popular: false
-  }
+  },
+  { id: "portal-2d", title: "Portal 2D", url: "https://www.crazygames.com/game/portal-2d", desc: "A free 2D Portal-style puzzle game with 25 levels. It is a fan game, not Valve's Portal 2.", image: "../Games/_covers/portal-2d.svg", tags: ["Puzzle", "Platformer"] },
 ];
 
 /* Hide legacy Eagler cards that were added without a working link. They used
