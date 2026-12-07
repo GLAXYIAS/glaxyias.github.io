@@ -243,7 +243,7 @@
       hintEl.textContent = '3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.';
     }
     if (userEl) {
-      userEl.maxLength = mode === 'signup' ? 22 : 30;
+      userEl.maxLength = mode === 'signup' ? 22 : 64;
       userEl.placeholder = mode === 'signup' ? 'Pick a username' : 'Your username';
     }
     if (passEl) {
@@ -506,15 +506,28 @@
 
   function resolveName(input) {
     var name = String(input || '').trim();
-    if (name.charAt(0) !== '@') return Promise.resolve(name);
+    if (!name) return Promise.resolve('');
 
-    return api('/users?handler=' + encodeURIComponent(name), 'GET')
+    if (name.charAt(0) === '@') {
+      return api('/users?handler=' + encodeURIComponent(name), 'GET')
+        .then(function (res) { return res.ok ? readJson(res) : null; })
+        .then(function (data) {
+          var user = unwrapUser(data);
+          return (user && user.username) || name.replace(/^@+/, '');
+        })
+        .catch(function () { return name.replace(/^@+/, ''); });
+    }
+
+    // Usernames keep the capitalisation they were created with, and the
+    // account table is case-insensitive here, so ask for the exact stored
+    // name before the password is checked against it.
+    return api('/users?username=' + encodeURIComponent(name), 'GET')
       .then(function (res) { return res.ok ? readJson(res) : null; })
       .then(function (data) {
         var user = unwrapUser(data);
-        return (user && user.username) || name.replace(/^@+/, '');
+        return (user && user.username) || name;
       })
-      .catch(function () { return name.replace(/^@+/, ''); });
+      .catch(function () { return name; });
   }
 
   function saveSession(data, passwordHash) {
@@ -563,8 +576,31 @@
     });
   }
 
+  function handlerFor(name) {
+    var slug = String(name || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 14);
+    if (!slug) slug = 'player';
+    return '@' + slug;
+  }
+
+  // The @handler lives beside the username in the same user row. Two free
+  // usernames can still want the same handler, so pick a free one before the
+  // insert instead of letting a taken handler block a new account.
+  function freeHandler(name) {
+    var base = handlerFor(name);
+    function check(candidate) {
+      return api('/users?handler=' + encodeURIComponent(candidate), 'GET')
+        .then(function (res) { return res.status === 404 ? candidate : ''; })
+        .catch(function () { return candidate; });
+    }
+    return check(base).then(function (free) {
+      if (free) return free;
+      var suffix = Date.now().toString(36).slice(-4);
+      var alternative = ('@' + base.replace(/^@/, '') + suffix).slice(0, 20);
+      return check(alternative).then(function (freeAlt) { return freeAlt || base; });
+    });
+  }
+
   function createAccount(name, password) {
-    var handler = '@' + name.slice(0, 19).toLowerCase();
     var newId = Date.now();
     var createdAt = new Date().toISOString();
 
@@ -576,6 +612,8 @@
             throw errorFrom(res, data, 'Could not check that username.');
           });
         }
+        return freeHandler(name);
+      }).then(function (handler) {
         return api('/users', 'POST', {
           id: newId,
           username: name,
@@ -709,12 +747,12 @@
       if (userEl) userEl.focus();
       return;
     }
-    if (mode !== 'signup' && name.length > 30) {
+    if (mode !== 'signup' && name.length > 64) {
       setError('That username is too long.');
       if (userEl) userEl.focus();
       return;
     }
-    if (!password && mode === 'signup') {
+    if (!password) {
       setError('Enter your password.');
       if (passEl) passEl.focus();
       return;
