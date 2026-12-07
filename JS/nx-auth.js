@@ -307,11 +307,11 @@
     if (/abort|timed out/i.test(message)) {
       return 'The sign-in server took too long. Try again.';
     }
-    if (/failed to fetch|network|load failed/i.test(message)) {
-      return 'Cannot reach the sign-in server. Check your internet and try again.';
-    }
     if (/blocked/i.test(message)) {
       return 'This network is blocked. You cannot sign in from here.';
+    }
+    if (/failed to fetch|network|load failed/i.test(message)) {
+      return 'Cannot reach the sign-in server. Check your internet and try again.';
     }
     if (/incorrect|invalid|credentials|unauthorized|not found/i.test(message)) {
       return 'That username and password do not match.';
@@ -549,11 +549,11 @@
       return resolveName(name).then(function (who) {
         return api('/login', 'POST', { username: who, password: hash }).then(function (res) {
           return readJson(res).then(function (data) {
+            if (data && data.needsPasswordReset) {
+              return { needsReset: true, data: data };
+            }
             if (!res.ok || !data || data.success !== true || !data.user) {
               throw errorFrom(res, data, 'Incorrect credentials.');
-            }
-            if (data.needsPasswordReset) {
-              return { needsReset: true, data: data };
             }
             saveSession(data, hash);
             return { username: data.user.username || who };
@@ -714,7 +714,7 @@
       if (userEl) userEl.focus();
       return;
     }
-    if (!password) {
+    if (!password && mode === 'signup') {
       setError('Enter your password.');
       if (passEl) passEl.focus();
       return;
