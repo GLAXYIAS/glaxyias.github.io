@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" role="img" aria-label="Portal 2 by Valve">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="28%" r="82%">
+      <stop offset="0" stop-color="#1b2a45"/>
+      <stop offset="1" stop-color="#05070c"/>
+    </radialGradient>
+    <radialGradient id="orange" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe7c2"/>
+      <stop offset="0.45" stop-color="#ff8a1e"/>
+      <stop offset="1" stop-color="#6d2900"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#d3f0ff"/>
+      <stop offset="0.45" stop-color="#3fa9ff"/>
+      <stop offset="1" stop-color="#062a55"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05070c" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05070c" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="480" height="270" fill="url(#bg)"/>
+
+  <g stroke="#6f9bd1" stroke-width="1" opacity="0.12">
+    <path d="M0 70h480M0 140h480M0 210h480M96 0v270M192 0v270M288 0v270M384 0v270"/>
+  </g>
+
+  <ellipse cx="132" cy="178" rx="54" ry="72" fill="url(#blue)"/>
+  <ellipse cx="348" cy="178" rx="54" ry="72" fill="url(#orange)"/>
+  <ellipse cx="132" cy="178" rx="33" ry="52" fill="#04070d" opacity="0.6"/>
+  <ellipse cx="348" cy="178" rx="33" ry="52" fill="#04070d" opacity="0.6"/>
+  <ellipse cx="132" cy="178" rx="9" ry="16" fill="#bfe6ff" opacity="0.5"/>
+  <ellipse cx="348" cy="178" rx="9" ry="16" fill="#ffd9a3" opacity="0.5"/>
+
+  <rect y="150" width="480" height="120" fill="url(#fade)"/>
+
+  <text x="240" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="1" fill="#f5f8ff">PORTAL 2</text>
+  <text x="240" y="88" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="3" fill="#8fb4dd">VALVE'S OFFICIAL GAME</text>
+
+  <g>
+    <rect x="176" y="232" width="128" height="24" rx="12" fill="#0d1523" stroke="#3c5a80" stroke-width="1"/>
+    <text x="240" y="248" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5" fill="#b9cde2">OPENS STEAM</text>
+  </g>
+</svg>
