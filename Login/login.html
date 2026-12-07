@@ -407,8 +407,7 @@
         }
     </style>
     <link rel="stylesheet" href="../CSS/nx-auth.css?v=20261207auth8">
-    <script src="supabase.js?v=20261207auth8"></script>
-    <script src="../JS/nx-auth.js?v=20261207auth8"></script>
+    <script src="../JS/nx-auth.js?v=20261207users1"></script>
 </head>
 <body>
 
@@ -428,21 +427,21 @@
         </div>
         <form id="nx-auth-form" novalidate>
           <div class="nx-auth-field">
-            <label for="nx-auth-email">Email</label>
-            <input id="nx-auth-email" type="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com" required>
+            <label for="nx-auth-user">Username</label>
+            <input id="nx-auth-user" type="text" name="username" autocomplete="username" spellcheck="false" placeholder="Your username" maxlength="30" required>
           </div>
           <div class="nx-auth-field">
             <label for="nx-auth-password">Password</label>
             <span class="nx-auth-pass">
-              <input id="nx-auth-password" type="password" name="password" autocomplete="current-password" placeholder="Your password" minlength="6" required>
+              <input id="nx-auth-password" type="password" name="password" autocomplete="current-password" placeholder="Your password" minlength="4" required>
               <button type="button" id="nx-auth-eye" aria-label="Show password">Show</button>
             </span>
           </div>
-          <p class="nx-auth-hint" id="nx-auth-hint" hidden>Use at least 6 characters.</p>
+          <p class="nx-auth-hint" id="nx-auth-hint" hidden>3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.</p>
           <p class="nx-auth-error" id="nx-auth-error" role="alert" hidden></p>
           <button type="submit" class="nx-auth-submit" id="nx-auth-submit">Sign in</button>
         </form>
-        <p class="nx-auth-foot">Your email is only used to sign you in. No spam, no posting.</p>
+        <p class="nx-auth-foot">Use the same username and password as chat. No email needed.</p>
       </div>
       <div class="nx-auth-retry" id="nx-auth-retry" hidden>
         <p id="nx-auth-retry-text">We could not reach the sign-in server.</p>

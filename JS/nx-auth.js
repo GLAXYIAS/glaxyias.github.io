@@ -1,20 +1,24 @@
 /*
  * NULL X account gate
  * --------------------------------------------------------------------------
- * Puts a real email/password account in front of the site. Accounts live in
- * the project's own Supabase auth instance; the browser only ever gets the
- * public publishable key.
+ * Username + password accounts checked by the site's own chat server.
+ * There is no email field and no email is sent.
  *
- * The gate is a convenience wall, not server security: GitHub Pages serves
- * static files, so someone who knows a direct game file URL can still open it.
- * The home page, chat, and every game launched from the site go through it.
+ * This is a front-door wall on a static host, not server security: someone
+ * who knows how to call the game files directly can still find a way around
+ * it. Normal visits, game buttons, shared links and chat go through it.
  */
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://sczkzwfcpmngwglbydmu.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_ijmYXVFicIatAu2DmHxQ0Q_eHtw6Dv-';
+  var API = 'https://apithingy.jlsniperelite4.workers.dev';
   var GATE_ID = 'nx-auth-gate';
+  var GAME_GUARD_CACHE = 'nx-auth-gate-v1';
+  var GAME_GUARD_MARKER = '/__nx_auth_marker__';
+  var SESSION_KEYS = [
+    'chatUser', 'nx_token', 'nxChatToken', 'nxChatTokenExp',
+    'nxChatTokenUser', 'nxChatLogin', 'nx_is_admin'
+  ];
 
   var gate = null;
   var loadingEl = null;
@@ -22,7 +26,7 @@
   var retryEl = null;
   var retryTextEl = null;
   var formEl = null;
-  var emailEl = null;
+  var userEl = null;
   var passEl = null;
   var eyeEl = null;
   var errorEl = null;
@@ -32,7 +36,6 @@
   var subEl = null;
   var tabEls = [];
 
-  var client = null;
   var currentUser = null;
   var mode = 'signin';
   var busy = false;
@@ -52,14 +55,25 @@
     document.documentElement.classList.toggle('nx-auth-locked', !!locked);
   }
 
-  // A door marker for the /Games/ guard in ad-sw.js. It is not the account
-  // itself; the real session stays with Supabase. Cache API is used because a
-  // worker cannot read localStorage and browsers hide cookies from its requests.
-  // A signed-in visitor gets a timestamp; a signed-out visitor gets "0", which
-  // keeps the cache present but tells the worker the door is still shut.
-  var GAME_GUARD_CACHE = 'nx-auth-gate-v1';
-  var GAME_GUARD_MARKER = '/__nx_auth_marker__';
+  function storageGet(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
 
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  function storageRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+
+  function clearSession() {
+    SESSION_KEYS.forEach(storageRemove);
+  }
+
+  // The door marker for the /Games/ guard in ad-sw.js. It is not the account
+  // itself; the real session stays in localStorage. Cache API is used because
+  // a worker cannot read localStorage and browsers hide cookies from it.
   function setGameMarker(on) {
     if (typeof caches === 'undefined') return Promise.resolve(false);
     var key = new URL(GAME_GUARD_MARKER, window.location.origin).href;
@@ -84,11 +98,60 @@
     }
   }
 
+  function loginPageDestination() {
+    var path = String(window.location.pathname || '');
+    if (/^\/Login\/login\.html$/i.test(path) || /^\/Login\/$/i.test(path)) {
+      return '/index.html';
+    }
+    return '';
+  }
+
+  function tokenPayload(token) {
+    try {
+      var part = String(token || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (part.length % 4) part += '=';
+      var binary = atob(part);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function tokenExp(token) {
+    return Number(tokenPayload(token).e || 0);
+  }
+
+  function tokenUser(token) {
+    return String(tokenPayload(token).u || '').trim();
+  }
+
+  function storedSession() {
+    var name = storageGet('chatUser').trim();
+    if (!name) return null;
+
+    var token = storageGet('nx_token') || storageGet('nxChatToken');
+    if (!token) return null;
+
+    var exp = Number(storageGet('nxChatTokenExp') || 0) || tokenExp(token);
+    if (!exp || Date.now() > exp - 60000) {
+      clearSession();
+      return null;
+    }
+
+    var who = tokenUser(token);
+    if (who && who.toLowerCase() !== name.toLowerCase()) {
+      clearSession();
+      return null;
+    }
+
+    return { username: name };
+  }
 
   // Keep the page behind the gate out of the tab order and away from screen
-  // readers, without clobbering aria-hidden values the site already uses.
-  // While the gate is up, keep site shortcuts and stray background clicks from
-  // starting a game behind it. Events inside the sign-in card still work.
+  // readers, and stop stray clicks and shortcuts from starting a game behind
+  // it. Events inside the sign-in card still work.
   function blockLockedEvent(event) {
     if (!document.documentElement.classList.contains('nx-auth-locked')) return;
     if (gate && event.target && gate.contains(event.target)) return;
@@ -141,7 +204,7 @@
         ? (mode === 'signup' ? 'Creating account…' : 'Signing in…')
         : (mode === 'signup' ? 'Create account' : 'Sign in');
     }
-    if (emailEl) emailEl.disabled = busy;
+    if (userEl) userEl.disabled = busy;
     if (passEl) passEl.disabled = busy;
     if (eyeEl) eyeEl.disabled = busy;
     tabEls.forEach(function (tab) { tab.disabled = busy; });
@@ -160,19 +223,24 @@
 
     setText(titleEl, mode === 'signup' ? 'Create your account' : 'Sign in to play');
     setText(subEl, mode === 'signup'
-      ? 'It takes a few seconds. Use an email and a password — no email confirmation needed.'
-      : 'Games and chat are for members only. Sign in to keep playing.');
-    if (hintEl) hintEl.hidden = mode !== 'signup';
-    if (passEl) passEl.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+      ? 'Pick a username and password. No email needed.'
+      : 'Games and chat are for members only. Sign in with your username.');
+
+    if (hintEl) {
+      hintEl.hidden = mode !== 'signup';
+      hintEl.textContent = '3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.';
+    }
+    if (userEl) {
+      userEl.maxLength = mode === 'signup' ? 22 : 30;
+      userEl.placeholder = mode === 'signup' ? 'Pick a username' : 'Your username';
+    }
+    if (passEl) {
+      passEl.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+      passEl.placeholder = mode === 'signup' ? 'Pick a password' : 'Your password';
+    }
+
     setError('');
     setBusy(false);
-  }
-
-  function showLoading() {
-    if (loadingEl) loadingEl.hidden = false;
-    if (panelEl) panelEl.hidden = true;
-    if (retryEl) retryEl.hidden = true;
-    setBackgroundInert(true);
   }
 
   function showForm() {
@@ -206,46 +274,33 @@
   }
 
   function friendlyError(err) {
-    var message = String(
-      (err && (err.message || err.error_description || err.msg)) || ''
-    );
-    var code = String((err && (err.code || err.error_code)) || '');
-
-    if (/invalid login credentials/i.test(message)) {
-      return 'That email and password do not match. Try again.';
+    var message = String((err && (err.message || err.error)) || '');
+    if (/abort|timed out/i.test(message)) {
+      return 'The sign-in server took too long. Try again.';
     }
-    if (/email not confirmed/i.test(message)) {
-      return 'This account still needs email confirmation.';
+    if (/failed to fetch|network|load failed/i.test(message)) {
+      return 'Cannot reach the sign-in server. Check your internet and try again.';
     }
-    if (/user already registered/i.test(message) || code === 'user_already_exists') {
-      return 'That email already has an account. Sign in instead.';
+    if (/incorrect|invalid|credentials|unauthorized|not found/i.test(message)) {
+      return 'That username and password do not match.';
     }
-    if (/password should be at least|password.*(length|characters)/i.test(message)) {
-      return 'Use a password with at least 6 characters.';
+    if (/already|taken|unique|duplicate|constraint/i.test(message)) {
+      return 'That username is already taken.';
     }
-    if (/rate limit|too many|over_email_send_rate_limit/i.test(message) || /rate_limit/i.test(code)) {
+    if (/rate|too many/i.test(message)) {
       return 'Too many tries. Wait a minute and try again.';
     }
-    if (/invalid email|email address.*invalid/i.test(message) || /email_address_invalid/i.test(code)) {
-      return 'That email address does not look right.';
-    }
-    if (/signup.*disabled|signups.*disabled/i.test(message)) {
-      return 'New accounts are turned off right now.';
-    }
-    if (/failed to fetch|network|fetch|load failed/i.test(message) || /network/i.test(code)) {
-      return 'No connection to the sign-in server. Check your internet and try again.';
-    }
+    if (/needs a new password/i.test(message)) return message;
     return message || 'Something went wrong. Try again.';
   }
 
-  function shortName(email) {
-    var name = String(email || '').split('@')[0].trim();
-    if (!name) name = 'Member';
-    if (name.length > 14) name = name.slice(0, 13) + '…';
-    return name;
+  function shortName(name) {
+    var value = String(name || '').trim() || 'Member';
+    if (value.length > 14) value = value.slice(0, 13) + '…';
+    return value;
   }
 
-  function injectAccountCard(email) {
+  function injectAccountCard(name) {
     var settings = byId('settings-view');
     if (!settings || byId('nx-auth-account-card')) return;
 
@@ -258,7 +313,7 @@
 
     var line = document.createElement('p');
     line.className = 'settings-desc';
-    line.textContent = 'Signed in as ' + email + '.';
+    line.textContent = 'Signed in as ' + name + '.';
 
     var button = document.createElement('button');
     button.type = 'button';
@@ -277,24 +332,24 @@
 
   function decorate(user) {
     if (!user) return;
-    var email = user.email || 'member';
+    var name = user.username || 'member';
 
     function paint() {
       var label = byId('signInBtnLabel');
       var button = byId('signInBtn');
-      if (label) label.textContent = shortName(email);
+      if (label) label.textContent = shortName(name);
       if (button) {
-        button.title = 'Signed in as ' + email + ' — click to sign out';
+        button.title = 'Signed in as ' + name + ' — click to sign out';
         button.setAttribute('data-nx-auth', 'in');
       }
       var welcome = byId('welcome-text');
       if (welcome) {
         var current = String(welcome.textContent || '').trim();
         if (/^hello,?(\s+guest)?$/i.test(current)) {
-          welcome.textContent = 'Hello, ' + shortName(email);
+          welcome.textContent = 'Hello, ' + shortName(name);
         }
       }
-      injectAccountCard(email);
+      injectAccountCard(name);
     }
 
     paint();
@@ -309,9 +364,10 @@
     currentUser = user;
     setLocked(false);
     setBackgroundInert(false);
+
+    var destination = nextGameTarget() || loginPageDestination();
     var markerReady = setGameMarker(true);
 
-    var nextGame = nextGameTarget();
     markerReady.then(function (markerOk) {
       if (!markerOk) {
         try {
@@ -319,8 +375,8 @@
         } catch (e) { /* ignore */ }
         return;
       }
-      if (nextGame) {
-        setTimeout(function () { window.location.replace(nextGame); }, quiet ? 20 : 300);
+      if (destination) {
+        setTimeout(function () { window.location.replace(destination); }, quiet ? 20 : 300);
       }
     });
 
@@ -349,97 +405,215 @@
     if (!ok) return;
 
     busy = true;
+    clearSession();
+    setGameMarker(false).then(function () {
+      window.location.reload();
+    });
+  }
 
-    function finish() {
-      currentUser = null;
-      setGameMarker(false).then(function () {
-        try {
-          ['chatUser', 'nx_token', 'nxChatToken', 'nxChatTokenExp', 'nxChatTokenUser', 'nxChatLogin'].forEach(function (key) {
-            localStorage.removeItem(key);
-          });
-        } catch (e) { /* ignore */ }
-        try {
-          Object.keys(localStorage).forEach(function (key) {
-            if (/^sb-.*-auth-token$/.test(key)) localStorage.removeItem(key);
-          });
-        } catch (e) { /* ignore */ }
-        window.location.reload();
+  function api(path, method, body) {
+    var options = { method: method || 'GET' };
+    if (body !== undefined) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+
+    var timer = 0;
+    if (window.AbortController) {
+      var controller = new AbortController();
+      options.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, 15000);
+    }
+
+    return fetch(API + path, options).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function readJson(res) {
+    return res.json().catch(function () { return {}; });
+  }
+
+  function errorFrom(res, data, fallback) {
+    var message = data && (data.error || data.message || data.details);
+    if (res && (res.status === 401 || res.status === 403)) message = 'Incorrect credentials.';
+    if (res && res.status === 429) message = 'Too many tries. Wait a minute and try again.';
+    return new Error(message || fallback);
+  }
+
+  function sha256Hex(text) {
+    if (!(window.crypto && window.crypto.subtle)) {
+      return Promise.reject(new Error('This browser cannot sign in securely. Try a newer browser.'));
+    }
+    return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+      .then(function (buffer) {
+        var bytes = new Uint8Array(buffer);
+        var out = '';
+        for (var i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+        return out;
       });
+  }
+
+  function unwrapUser(data) {
+    if (!data) return null;
+    if (Array.isArray(data)) return data[0] || null;
+    if (data.users && Array.isArray(data.users)) return data.users[0] || null;
+    if (data.user) return data.user;
+    if (data.username !== undefined || data.id !== undefined) return data;
+    return null;
+  }
+
+  function resolveName(input) {
+    var name = String(input || '').trim();
+    if (name.charAt(0) !== '@') return Promise.resolve(name);
+
+    return api('/users?handler=' + encodeURIComponent(name), 'GET')
+      .then(function (res) { return res.ok ? readJson(res) : null; })
+      .then(function (data) {
+        var user = unwrapUser(data);
+        return (user && user.username) || name.replace(/^@+/, '');
+      })
+      .catch(function () { return name.replace(/^@+/, ''); });
+  }
+
+  function saveSession(data, passwordHash) {
+    var name = data && data.user && data.user.username;
+    if (!name) throw new Error('The server did not return a username.');
+    if (!data.token) throw new Error('The server did not return a sign-in pass.');
+
+    var exp = tokenExp(data.token);
+    if (!exp) throw new Error('The sign-in pass was not valid. Try again.');
+
+    var who = tokenUser(data.token);
+    if (who && who.toLowerCase() !== name.toLowerCase()) {
+      throw new Error('The sign-in pass did not match that username. Try again.');
     }
 
-    if (!client) {
-      finish();
-      return;
-    }
-    client.auth.signOut({ scope: 'local' }).then(finish).catch(finish);
+    storageSet('chatUser', name);
+    storageSet('nx_token', data.token);
+    storageSet('nxChatToken', data.token);
+    storageSet('nxChatTokenExp', String(exp));
+    storageSet('nxChatTokenUser', name);
+    if (passwordHash) storageSet('nxChatLogin', JSON.stringify({ u: name, h: passwordHash }));
+
+    var admin = String(data.user.is_admin == null ? '' : data.user.is_admin).trim().toLowerCase();
+    if (admin === '1' || admin === 'true' || admin === 'yes') storageSet('nx_is_admin', '1');
+    else storageRemove('nx_is_admin');
+
+    return { username: name };
+  }
+
+  function login(name, password) {
+    return sha256Hex(password).then(function (hash) {
+      return resolveName(name).then(function (who) {
+        return api('/login', 'POST', { username: who, password: hash }).then(function (res) {
+          return readJson(res).then(function (data) {
+            if (!res.ok || !data || data.success !== true || !data.user) {
+              throw errorFrom(res, data, 'Incorrect credentials.');
+            }
+            if (data.needsPasswordReset) {
+              throw new Error('This account needs a new password. Ask an admin to reset it.');
+            }
+            saveSession(data, hash);
+            return { username: data.user.username || who };
+          });
+        });
+      });
+    });
+  }
+
+  function createAccount(name, password) {
+    var handler = '@' + name.slice(0, 19).toLowerCase();
+    var newId = Date.now();
+    var createdAt = new Date().toISOString();
+
+    return sha256Hex(password).then(function (hash) {
+      return api('/users?username=' + encodeURIComponent(name), 'GET').then(function (res) {
+        if (res.status === 200) throw new Error('That username is already taken.');
+        if (res.status !== 404) {
+          return readJson(res).then(function (data) {
+            throw errorFrom(res, data, 'Could not check that username.');
+          });
+        }
+        return api('/users', 'POST', {
+          id: newId,
+          username: name,
+          password: hash,
+          handler: handler,
+          created_at: createdAt
+        });
+      }).then(function (res) {
+        return readJson(res).then(function (data) {
+          if (!res.ok) {
+            throw errorFrom(res, data, 'Registration failed. That name may be taken.');
+          }
+          return api('/user-roles', 'POST', {
+            id: newId,
+            username: name,
+            role_tag: 'User',
+            is_admin: 0,
+            is_banned: 0
+          }).catch(function () { return null; }).then(function () {
+            return login(name, password).catch(function () {
+              throw new Error('Account created, but sign-in failed. Try signing in.');
+            });
+          });
+        });
+      });
+    });
   }
 
   function submit() {
     if (busy) return;
     setError('');
 
-    var email = String((emailEl && emailEl.value) || '').trim();
+    var name = String((userEl && userEl.value) || '').trim();
     var password = String((passEl && passEl.value) || '');
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Enter a valid email address.');
-      if (emailEl) emailEl.focus();
+    if (!name) {
+      setError('Enter your username.');
+      if (userEl) userEl.focus();
       return;
     }
-    if (password.length < 6) {
-      setError('Use a password with at least 6 characters.');
+    if (mode === 'signup' && !/^[A-Za-z0-9._-]{3,22}$/.test(name)) {
+      setError('Use 3 to 22 letters, numbers, dots, dashes or underscores.');
+      if (userEl) userEl.focus();
+      return;
+    }
+    if (mode !== 'signup' && name.length > 30) {
+      setError('That username is too long.');
+      if (userEl) userEl.focus();
+      return;
+    }
+    if (!password) {
+      setError('Enter your password.');
       if (passEl) passEl.focus();
       return;
     }
-    if (!client) {
-      showRetry('The sign-in service is not ready.');
+    if (mode === 'signup' && password.length < 4) {
+      setError('Use a password with at least 4 characters.');
+      if (passEl) passEl.focus();
       return;
     }
 
     setBusy(true);
 
-    var request = mode === 'signup'
-      ? client.auth.signUp({ email: email, password: password })
-      : client.auth.signInWithPassword({ email: email, password: password });
-
-    request.then(function (res) {
-      if (res && res.error) {
-        setBusy(false);
-        setError(friendlyError(res.error));
-        return;
-      }
-
-      var data = (res && res.data) || {};
-
-      if (mode === 'signup' && !data.session) {
-        setBusy(false);
-        var alreadyThere = data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0;
-        setMode('signin');
-        if (alreadyThere) {
-          setError('That email already has an account. Sign in instead.');
-        } else {
-          setError('Account created. Sign in with your new password.', true);
-        }
-        return;
-      }
-
-      if (data.session && data.user) {
-        unlock(data.user);
-        return;
-      }
-
+    var work = mode === 'signup' ? createAccount(name, password) : login(name, password);
+    work.then(function (user) {
+      unlock(user);
+    }).catch(function (err) {
       setBusy(false);
-      setMode('signin');
-      setError('The account was created, but sign-in did not finish. Try signing in.');
-    }).catch(function () {
-      setBusy(false);
-      setError('No connection to the sign-in server. Check your internet and try again.');
+      setError(friendlyError(err));
     });
   }
 
   function bind() {
     formEl = byId('nx-auth-form');
-    emailEl = byId('nx-auth-email');
+    userEl = byId('nx-auth-user');
     passEl = byId('nx-auth-password');
     eyeEl = byId('nx-auth-eye');
     errorEl = byId('nx-auth-error');
@@ -483,8 +657,8 @@
       });
     }
 
-    if (emailEl && passEl) {
-      emailEl.addEventListener('keydown', function (event) {
+    if (userEl && passEl) {
+      userEl.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
           event.preventDefault();
           passEl.focus();
@@ -501,95 +675,18 @@
     if (!gate) return;
 
     bind();
-    showLoading();
     setLocked(true);
     ['click', 'mousedown', 'touchstart', 'keydown', 'keypress'].forEach(function (type) {
       document.addEventListener(type, blockLockedEvent, true);
     });
 
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-      showRetry('The sign-in library did not load. Check your connection and try again.');
+    var session = storedSession();
+    if (session) {
+      unlock(session, true);
       return;
     }
 
-    try {
-      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: false
-        }
-      });
-    } catch (e) {
-      showRetry('The sign-in library could not start. Refresh the page and try again.');
-      return;
-    }
-
-    var slowTimer = setTimeout(function () {
-      if (!currentUser) {
-        showRetry('Sign-in is taking too long. Check your internet and try again.');
-      }
-    }, 12000);
-
-    client.auth.getSession().then(function (res) {
-      if (res && res.error) {
-        clearTimeout(slowTimer);
-        showRetry('We could not check your sign-in. Try again.');
-        return;
-      }
-      var session = res && res.data && res.data.session;
-      if (!session || !session.user) {
-        clearTimeout(slowTimer);
-        if (!currentUser) showForm();
-        return;
-      }
-      // getSession trusts the token saved in this browser, even if the account
-      // was deleted or the token was revoked. getUser asks the server, so an
-      // old browser copy cannot keep a removed account inside the gate.
-      return client.auth.getUser().then(function (check) {
-        clearTimeout(slowTimer);
-        if (check && check.error) {
-          var status = Number(check.error.status || 0);
-          if (status === 401 || status === 403) {
-            return client.auth.signOut({ scope: 'local' }).then(function () {
-              currentUser = null;
-              showForm();
-            }).catch(function () {
-              currentUser = null;
-              showForm();
-            });
-          }
-          showRetry('We could not check your sign-in. Check your internet and try again.');
-          return;
-        }
-        if (check && check.data && check.data.user) {
-          unlock(check.data.user, true);
-          return;
-        }
-        showForm();
-      }).catch(function () {
-        clearTimeout(slowTimer);
-        showRetry('We could not check your sign-in. Check your internet and try again.');
-      });
-    }).catch(function () {
-      clearTimeout(slowTimer);
-      showRetry('We could not reach the sign-in server. Check your internet and try again.');
-    });
-
-    client.auth.onAuthStateChange(function (event, session) {
-      if (event === 'SIGNED_OUT') {
-        currentUser = null;
-        mode = 'signin';
-        showForm();
-        return;
-      }
-      // The first session is checked with getUser in the getSession chain
-      // above; unlocking here would skip that server check.
-      if (event === 'INITIAL_SESSION') return;
-      if (session && session.user) {
-        unlock(session.user, false);
-      }
-    });
+    showForm();
   }
 
   function openGate(message) {
@@ -605,7 +702,7 @@
 
     if (window.innerWidth > 720) {
       setTimeout(function () {
-        try { if (emailEl) emailEl.focus(); } catch (e) { /* ignore */ }
+        try { if (userEl) userEl.focus(); } catch (e) { /* ignore */ }
       }, 60);
     }
     return false;
@@ -617,7 +714,8 @@
     signOut: signOut,
     isSignedIn: function () { return !!currentUser; },
     getUser: function () { return currentUser; },
-    isReady: function () { return booted; }
+    isReady: function () { return booted; },
+    showError: function (message) { showRetry(message); }
   };
 
   if (document.readyState === 'loading') {
