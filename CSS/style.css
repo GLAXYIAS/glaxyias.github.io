@@ -1323,7 +1323,7 @@ nav {
   overscroll-behavior: contain;
   padding: 20px 34px 30px;
   background: #fffdf9;
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
 }
 
 .edu-doc {
@@ -1379,6 +1379,30 @@ nav {
   }
 }
 
+/* The site's default theme paints every h1/h2/p/span orange with
+   !important. These id-scoped rules keep the brief's ink palette. */
+#educational-cloak .educational-header h1,
+#educational-cloak .edu-copy h2,
+#educational-cloak .edu-brand-name,
+#educational-cloak .edu-facts dd {
+  color: #1d1710 !important;
+}
+#educational-cloak .edu-standfirst,
+#educational-cloak .edu-copy p {
+  color: #4a4034 !important;
+}
+#educational-cloak .edu-brand-sub {
+  color: #8d8170 !important;
+}
+#educational-cloak .edu-status-label {
+  color: #6b5f4e !important;
+}
+#educational-cloak .edu-kicker,
+#educational-cloak .edu-num,
+#educational-cloak #cloak-timer {
+  color: #a35a10 !important;
+}
+
 /* Wide screens: journal-style columns — number, heading, text. */
 @media (min-width: 900px) {
   .edu-section {
@@ -1401,6 +1425,7 @@ nav {
 
 /* ---------- footer ---------- */
 .timer-subtext-sticky {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -1411,6 +1436,18 @@ nav {
   font-style: normal;
   font-size: 0.8rem;
   color: #6b5f4e !important;
+}
+
+/* Soft fade above the status bar hints that the brief continues. */
+.timer-subtext-sticky::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 38px;
+  background: linear-gradient(to bottom, rgba(255, 253, 249, 0), #fffdf9 88%);
+  pointer-events: none;
 }
 
 #cloak-timer {
@@ -1465,20 +1502,9 @@ nav {
 }
 
 .educational-scroll-body::-webkit-scrollbar {
-  width: 10px;
-}
-.educational-scroll-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-.educational-scroll-body::-webkit-scrollbar-thumb {
-  background: #d8ccb6;
-  border: 3px solid #fffdf9;
-  border-radius: 99px;
-}
-.educational-scroll-body::-webkit-scrollbar-button {
-  display: none;
   width: 0;
   height: 0;
+  display: none;
 }
 
 /* ---------- small screens ---------- */

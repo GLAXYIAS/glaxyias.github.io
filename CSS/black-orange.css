@@ -222,21 +222,10 @@
   box-shadow: none !important;
 }
 
-/* The academic cover page is a white document: its text must stay black. */
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak,
+/* The academic cover page carries its own light palette (see CSS/style.css). */
+:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak {
+  color-scheme: light;
+}
 :is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak * {
-  color: #000000 !important;
   text-shadow: none !important;
-}
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak .educational-content-card,
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak .educational-header,
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak .timer-subtext-sticky {
-  background: #ffffff !important;
-  border-color: #000000 !important;
-}
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak button,
-:is(html[data-nxup-theme="purple"], html:not([data-nxup-theme])[data-theme="default"]) #educational-cloak .cloak-btn {
-  background: #ffffff !important;
-  color: #000000 !important;
-  border: 1px solid #000000 !important;
 }
