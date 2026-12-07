@@ -1,10 +1,6 @@
 name: Apply prepared changes
 on:
   workflow_dispatch:
-    inputs:
-      patch:
-        description: Base64 gzip patch
-        required: true
 permissions:
   contents: write
 jobs:
@@ -15,13 +11,12 @@ jobs:
         with:
           fetch-depth: 0
       - name: Apply patch
-        env:
-          PATCH: ${{ inputs.patch }}
         run: |
           set -euo pipefail
-          printf '%s' "$PATCH" | base64 -d | gunzip > /tmp/changes.patch
-          echo "patch sha: $(sha256sum /tmp/changes.patch | cut -d' ' -f1)"
+          cat .patch/part* | base64 -d | gunzip > /tmp/changes.patch
+          test "$(sha256sum /tmp/changes.patch | cut -d' ' -f1)" = "027fa18fd533386693767cc49000695d8a3c56d0ff6859913a797fe0746d54da"
           git apply --index /tmp/changes.patch
+          rm -rf .patch
           git config user.name "GLAXYIAS"
           git config user.email "GLAXYIAS@users.noreply.github.com"
           git add -A
