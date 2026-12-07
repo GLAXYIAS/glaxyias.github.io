@@ -1,0 +1,25 @@
+name: Gate the remaining pages and fix sign-in edge cases
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply final gate update
+        run: |
+          set -e
+          tr -d '\n' < .patch/users6.b64 | base64 -d > /tmp/users6.patch
+          git apply --check /tmp/users6.patch
+          git apply /tmp/users6.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add JS/nx-auth.js index.html chat/chat.html Login/login.html Settings/settings.html Settings/newsettings.html calculator/index.html
+          git commit -m "Gate Settings and calculator, fix reset entry and blocked message"
+          git push
+          git rm .github/workflows/users6.yml .patch/users6.b64
+          git commit -m "Remove temporary final gate workflow"
+          git push
