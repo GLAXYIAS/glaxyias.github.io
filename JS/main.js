@@ -9803,11 +9803,15 @@ function launchGame(gameId) {
   const safeSrc = gameSrc.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const safeSrcJs = gameSrc.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-  try {
-    const recent = JSON.parse(localStorage.getItem("nx_recent_games") || "[]");
-    const next = [gameId].concat(recent.filter(function (id) { return id !== gameId; })).slice(0, 20);
-    localStorage.setItem("nx_recent_games", JSON.stringify(next));
-  } catch (e) {}
+  /* Link-only cards leave the site for a shop page, so they are not "played"
+     and must not sit in Recently played or Continue. */
+  if (!game.linkOnly) {
+    try {
+      const recent = JSON.parse(localStorage.getItem("nx_recent_games") || "[]");
+      const next = [gameId].concat(recent.filter(function (id) { return id !== gameId; })).slice(0, 20);
+      localStorage.setItem("nx_recent_games", JSON.stringify(next));
+    } catch (e) {}
+  }
 
   // Games open as normal pages by default. The player iframe is opt-in from
   // Settings; the old nx_use_iframe key is ignored on purpose so a stale
@@ -10708,7 +10712,7 @@ function renderLibraryGrid(gamesArray) {
     const title = String(game.title || "Game");
     card.tabIndex = 0;
     card.setAttribute("role", "button");
-    card.setAttribute("aria-label", "Play " + title);
+    card.setAttribute("aria-label", (game.linkOnly ? "Open " : "Play ") + title);
     const imageSrc = game.image || "../Games/_covers/_fallback.svg";
     if (imageSrc) {
       const img = document.createElement("img");
@@ -12194,7 +12198,7 @@ if (stealthBtn) {
 const GAME_GENRE_OVERRIDES = { "portal-2": "Puzzle & Word" };
 // Device support is not in the game data. Fill in ids with "Mobile-friendly" or "Desktop only".
 // Untagged games count as "Unknown".
-const GAME_DEVICE_OVERRIDES = {};
+const GAME_DEVICE_OVERRIDES = { "portal-2": "Desktop only" };
 
 const NX_GENRE_RULES = [
   ["Racing & Driving", /moto|drive|truck|car crash|escape road|racing|race|drift|speed trial|eggy car/i],

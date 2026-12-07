@@ -101,7 +101,12 @@
   /* The cache below can be filled before JS/adblock.js removes the down games
      from _0xData, so every read checks availability against main.js as well. */
   function gameUnavailable(g) {
-    try { return typeof nxGameOutOfOrder === 'function' && nxGameOutOfOrder(g); } catch (e) { return false; }
+    try {
+      /* Link-only cards open a shop page. They are not games, so they never
+         enter the daily pick, the random pick or these search results. */
+      if (g && g.linkOnly) return true;
+      return typeof nxGameOutOfOrder === 'function' && nxGameOutOfOrder(g);
+    } catch (e) { return false; }
   }
 
   function refreshGames() {
@@ -607,6 +612,7 @@
         for (var i = 0; i < _0xData.length; i++) {
           var g = _0xData[i];
           if (!g || String(g.id) !== String(id)) continue;
+          if (g.linkOnly) return false;
           if (typeof nxGameOutOfOrder === 'function' && nxGameOutOfOrder(g)) return false;
           return !!(g.url || g.jsbin || g.isEmbedCode);
         }
