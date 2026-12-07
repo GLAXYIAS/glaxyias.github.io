@@ -559,6 +559,16 @@
         return;
       }
 
+      var entry = null;
+      try {
+        if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {
+          entry = _0xData.find(function (g) { return g && String(g.id) === String(gameId); });
+        }
+      } catch (e) {}
+      /* Games that must open in the same tab skip the iframe shell, so no
+         empty popup flashes before the page changes. */
+      if (entry && entry.noIframe) return original.apply(this, arguments);
+
       var useIframe = true;
       try {
         useIframe = window.localStorage.getItem('nx_use_iframe') !== 'false';

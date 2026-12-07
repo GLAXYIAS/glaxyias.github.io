@@ -9326,7 +9326,7 @@ let _0xData = [
     desc: "Play Cut The Rope online in your browser.",
     popular: false
   },
-  { id: "portal-2", title: "Portal 2", url: "https://store.steampowered.com/app/620/Portal_2/", desc: "Valve's own Portal 2. This card opens the official Steam page, because the real game cannot be played inside a web page.", image: "../Games/_covers/portal-2.svg", noIframe: true, tags: ["Puzzle"] },
+  { id: "portal-2", title: "Portal 2", url: "https://store.steampowered.com/app/620/Portal_2/", desc: "Valve's own Portal 2. This card opens the official Steam page, because the real game cannot be played inside a web page.", image: "../Games/_covers/portal-2.svg", noIframe: true, linkOnly: true, tags: ["Puzzle"] },
 ];
 
 /* Hide legacy Eagler cards that were added without a working link. They used
@@ -9621,6 +9621,10 @@ function nxGameOutOfOrderTitle(game) {
    card can never become the big Play button on the home page. */
 function nxGameLaunchable(game) {
   if (!game || nxGameOutOfOrder(game)) return false;
+  /* A link-only card opens a shop page, not a game. It stays in the library
+     and in search, but it must never become the home page Play button or the
+     Random pick, because both promise a game you can play right here. */
+  if (game.linkOnly) return false;
   return !!(game.url || game.jsbin || game.isEmbedCode);
 }
 var NX_BAN_MODAL_ID = "nx-banned-modal";
@@ -12187,7 +12191,7 @@ if (stealthBtn) {
 // LIBRARY UX: filters, recently played, keyboard access, reduced motion
 // =========================================================================
 // Genre is auto-tagged from title/description keywords. Add a game id here to override.
-const GAME_GENRE_OVERRIDES = {};
+const GAME_GENRE_OVERRIDES = { "portal-2": "Puzzle & Word" };
 // Device support is not in the game data. Fill in ids with "Mobile-friendly" or "Desktop only".
 // Untagged games count as "Unknown".
 const GAME_DEVICE_OVERRIDES = {};
