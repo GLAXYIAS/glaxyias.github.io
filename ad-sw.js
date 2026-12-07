@@ -67,6 +67,50 @@ function isGameUrl(url) {
   }
 }
 
+/* ---- Account wall for game pages -----------------------------------------
+ * The site's sign-in gate writes a timestamp into this Cache API marker only
+ * after Supabase confirms a real session. A worker cannot read localStorage,
+ * and browsers hide cookies from its requests, so Cache API is the shared
+ * signal. Cache missing means this browser has no gate data (or storage is
+ * blocked), and games keep working; an existing cache with no fresh marker
+ * means the visitor has not signed in, so the game page is sent to the gate.
+ */
+var AUTH_CACHE = 'nx-auth-gate-v1';
+var AUTH_MARKER = '/__nx_auth_marker__';
+var AUTH_MAX_AGE = 2 * 60 * 60 * 1000;
+
+function hasFreshAccountMarker() {
+  if (typeof caches === 'undefined') return Promise.resolve(true);
+  var key = new URL(AUTH_MARKER, self.location.origin).href;
+  return caches.has(AUTH_CACHE).then(function (exists) {
+    if (!exists) return true;
+    return caches.open(AUTH_CACHE).then(function (cache) {
+      return cache.match(key);
+    }).then(function (hit) {
+      if (!hit) return false;
+      return hit.text().then(function (value) {
+        var written = Number(value);
+        if (!isFinite(written) || written <= 0) return false;
+        var age = Date.now() - written;
+        return age >= 0 && age < AUTH_MAX_AGE;
+      });
+    });
+  }).catch(function () { return true; });
+}
+
+function guardGameAccount(request) {
+  return hasFreshAccountMarker().then(function (allowed) {
+    if (allowed) return guardGamePage(request);
+    var url = new URL(request.url);
+    var next = url.pathname + url.search;
+    var target = new URL(
+      '/?nxauth=required&next=' + encodeURIComponent(next),
+      self.location.origin
+    ).href;
+    return Response.redirect(target, 302);
+  });
+}
+
 /* R2 stores objects by exact key and does not turn a directory into index.html,
  * so a game opened as /Games/<folder>/ is asked for as <folder>/index.html here.
  */
@@ -280,7 +324,7 @@ function guardGamePage(request) {
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method === 'GET' && request.mode === 'navigate' && isGameUrl(request.url)) {
-    event.respondWith(guardGamePage(request));
+    event.respondWith(guardGameAccount(request));
     return;
   }
   if ((request.method === 'GET' || request.method === 'HEAD') && isGameUrl(request.url)) {

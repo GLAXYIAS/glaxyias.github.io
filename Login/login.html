@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/JS/adblock.js"></script>
+<head><script src="/JS/adblock.js?v=20261207auth8"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NULL GEOGRAPHY</title>
@@ -406,8 +406,52 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="../CSS/nx-auth.css?v=20261207auth8">
+    <script src="supabase.js?v=20261207auth8"></script>
+    <script src="../JS/nx-auth.js?v=20261207auth8"></script>
 </head>
 <body>
+
+  <div id="nx-auth-gate" role="dialog" aria-modal="true" aria-labelledby="nx-auth-title">
+    <div class="nx-auth-card">
+      <div class="nx-auth-brand"><span class="nx-auth-mark" aria-hidden="true">NX</span> Null X</div>
+      <div class="nx-auth-loading" id="nx-auth-loading">
+        <span class="nx-auth-spinner" aria-hidden="true"></span>
+        <span>Checking your account…</span>
+      </div>
+      <div class="nx-auth-panel" id="nx-auth-panel" hidden>
+        <h1 id="nx-auth-title">Sign in to play</h1>
+        <p class="nx-auth-sub" id="nx-auth-sub">Games and chat are for members only. Sign in to keep playing.</p>
+        <div class="nx-auth-tabs" role="tablist" aria-label="Sign in or create an account">
+          <button type="button" role="tab" aria-selected="true" class="is-active" data-mode="signin">Sign in</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="signup">Create account</button>
+        </div>
+        <form id="nx-auth-form" novalidate>
+          <div class="nx-auth-field">
+            <label for="nx-auth-email">Email</label>
+            <input id="nx-auth-email" type="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com" required>
+          </div>
+          <div class="nx-auth-field">
+            <label for="nx-auth-password">Password</label>
+            <span class="nx-auth-pass">
+              <input id="nx-auth-password" type="password" name="password" autocomplete="current-password" placeholder="Your password" minlength="6" required>
+              <button type="button" id="nx-auth-eye" aria-label="Show password">Show</button>
+            </span>
+          </div>
+          <p class="nx-auth-hint" id="nx-auth-hint" hidden>Use at least 6 characters.</p>
+          <p class="nx-auth-error" id="nx-auth-error" role="alert" hidden></p>
+          <button type="submit" class="nx-auth-submit" id="nx-auth-submit">Sign in</button>
+        </form>
+        <p class="nx-auth-foot">Your email is only used to sign you in. No spam, no posting.</p>
+      </div>
+      <div class="nx-auth-retry" id="nx-auth-retry" hidden>
+        <p id="nx-auth-retry-text">We could not reach the sign-in server.</p>
+        <button type="button" id="nx-auth-retry-btn">Try again</button>
+      </div>
+      <noscript><p class="nx-auth-noscript">Turn on JavaScript to sign in.</p></noscript>
+    </div>
+  </div>
+
     <div class="auth-wrapper">
         <div class="login-container">
             <h1>Null_X</h1>

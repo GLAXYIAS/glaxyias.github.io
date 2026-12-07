@@ -1,0 +1,417 @@
+/* ==========================================================================
+   NULL X account gate
+   Full-screen sign-in wall used by the home page and chat.
+   ========================================================================== */
+
+html.nx-auth-locked,
+html.nx-auth-locked body {
+  overflow: hidden !important;
+}
+
+#nx-auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(900px 520px at 50% -10%, rgba(255, 138, 0, 0.16), transparent 62%),
+    #050505;
+  color: #f5f5f5;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#nx-auth-gate[hidden],
+#nx-auth-gate [hidden] {
+  display: none !important;
+}
+
+#nx-auth-gate.is-done {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.28s ease, visibility 0s linear 0.28s;
+}
+
+.nx-auth-card {
+  position: relative;
+  width: min(430px, 100%);
+  padding: 30px 28px 24px;
+  border: 1px solid rgba(255, 138, 0, 0.28);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #111111 0%, #0a0a0a 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+
+.nx-auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(90deg, transparent, #ff8a00, transparent);
+  opacity: 0.85;
+}
+
+.nx-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  color: #ff9d2e;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.nx-auth-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #ff8a00;
+  box-shadow: 0 0 20px rgba(255, 138, 0, 0.35);
+  color: #0a0a0a;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.nx-auth-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 0 18px;
+  color: #a3a3a3;
+  font-size: 14px;
+}
+
+.nx-auth-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 138, 0, 0.18);
+  border-top-color: #ff8a00;
+  border-radius: 50%;
+  animation: nx-auth-spin 0.8s linear infinite;
+}
+
+@keyframes nx-auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+.nx-auth-panel h1 {
+  margin: 0 0 6px;
+  color: #ffffff;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.nx-auth-sub {
+  margin: 0 0 18px;
+  color: #a3a3a3;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.nx-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid #232323;
+  border-radius: 10px;
+  background: #080808;
+}
+
+.nx-auth-tabs button {
+  appearance: none;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #8a8a8a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nx-auth-tabs button.is-active {
+  background: #1d1d1d;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  color: #ffffff;
+}
+
+.nx-auth-tabs button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.nx-auth-field {
+  margin-bottom: 12px;
+}
+
+.nx-auth-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: #8f8f8f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nx-auth-field input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #2a2a2a;
+  border-radius: 9px;
+  background: #070707;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nx-auth-field input:focus {
+  outline: none;
+  border-color: #ff8a00;
+  box-shadow: 0 0 0 3px rgba(255, 138, 0, 0.13);
+}
+
+.nx-auth-field input:disabled {
+  opacity: 0.65;
+}
+
+.nx-auth-pass {
+  position: relative;
+  display: block;
+}
+
+.nx-auth-pass input {
+  padding-right: 64px;
+}
+
+#nx-auth-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: #ff9d2e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nx-auth-tabs button:focus-visible,
+.nx-auth-submit:focus-visible,
+#nx-auth-eye:focus-visible,
+#nx-auth-retry-btn:focus-visible {
+  outline: 2px solid #ff8a00;
+  outline-offset: 2px;
+}
+
+.nx-auth-hint {
+  margin: 0 0 12px;
+  color: #6f6f6f;
+  font-size: 12px;
+}
+
+.nx-auth-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 60, 60, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 60, 60, 0.09);
+  color: #ff9c9c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.nx-auth-error.is-ok {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.08);
+  color: #86efac;
+}
+
+.nx-auth-submit {
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #ff8a00;
+  color: #0a0a0a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+
+.nx-auth-submit:hover {
+  background: #ffa033;
+}
+
+.nx-auth-submit:active {
+  transform: translateY(1px);
+}
+
+.nx-auth-submit:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.nx-auth-foot {
+  margin: 16px 0 0;
+  color: #666666;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.nx-auth-retry {
+  padding: 10px 0 4px;
+  text-align: center;
+}
+
+.nx-auth-retry p {
+  margin: 0;
+  color: #cccccc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.nx-auth-retry button {
+  margin-top: 12px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #ff8a00;
+  color: #0a0a0a;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nx-auth-noscript {
+  margin: 14px 0 0;
+  color: #ff9c9c;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Keep the gate's own palette even when a site theme recolours buttons,
+   headings and form controls. The id prefix outranks the theme selectors. */
+#nx-auth-gate .nx-auth-panel h1 {
+  color: #ffffff !important;
+  background: none !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-clip: border-box !important;
+  text-transform: none !important;
+  letter-spacing: -0.02em !important;
+}
+
+#nx-auth-gate .nx-auth-sub {
+  color: #a3a3a3 !important;
+}
+
+#nx-auth-gate .nx-auth-field label {
+  color: #8f8f8f !important;
+}
+
+#nx-auth-gate .nx-auth-field input {
+  background: #070707 !important;
+  color: #ffffff !important;
+  border-color: #2a2a2a !important;
+}
+
+#nx-auth-gate .nx-auth-field input::placeholder {
+  color: #5f5f5f !important;
+  opacity: 1;
+}
+
+#nx-auth-gate .nx-auth-tabs button {
+  background: transparent !important;
+  color: #8a8a8a !important;
+  border: 0 !important;
+}
+
+#nx-auth-gate .nx-auth-tabs button.is-active {
+  background: #1d1d1d !important;
+  color: #ffffff !important;
+}
+
+#nx-auth-gate .nx-auth-submit,
+#nx-auth-gate .nx-auth-retry button {
+  background: #ff8a00 !important;
+  color: #0a0a0a !important;
+  border: 0 !important;
+}
+
+#nx-auth-gate .nx-auth-submit:hover {
+  background: #ffa033 !important;
+}
+
+#nx-auth-gate #nx-auth-eye {
+  background: transparent !important;
+  color: #ff9d2e !important;
+  border: 0 !important;
+}
+
+#nx-auth-gate .nx-auth-hint {
+  color: #6f6f6f !important;
+}
+
+#nx-auth-gate .nx-auth-foot {
+  color: #666666 !important;
+}
+
+#nx-auth-gate .nx-auth-error {
+  color: #ff9c9c !important;
+}
+
+#nx-auth-gate .nx-auth-error.is-ok {
+  color: #86efac !important;
+}
+
+@media (max-width: 420px) {
+  #nx-auth-gate {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .nx-auth-card {
+    margin-top: max(12px, 6vh);
+    padding: 24px 18px 20px;
+    border-radius: 14px;
+  }
+
+  .nx-auth-panel h1 {
+    font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nx-auth-gate.is-done {
+    transition: none;
+  }
+
+  .nx-auth-spinner {
+    animation-duration: 2s;
+  }
+}

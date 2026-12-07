@@ -146,6 +146,9 @@
             text = text.slice(m[0].length);
         }
         var html = escapeHtml(text).replace(MENTION_RE, function (all, lead, name) {
+            if (name.toLowerCase() === 'all') {
+                return lead + '<span class="nx-mention nx-mention-all" data-nx-all="1" title="Everyone in chat">@all</span>';
+            }
             return lead + '<span class="nx-mention" data-nx-user="' + escapeAttr(name) + '">@' + name + '</span>';
         });
         return quote ? quote + '<br>' + html : html;
@@ -213,6 +216,9 @@
 
             '.nx-mention{color:var(--accent);font-weight:600;cursor:pointer;}',
             '.nx-mention:hover{text-decoration:underline;}',
+            '.nx-mention-all{color:#ffb057;background:rgba(255,138,0,.14);border:1px solid rgba(255,138,0,.38);border-radius:999px;padding:1px 7px;font-weight:800;letter-spacing:.02em;}',
+            '.nx-mention-all:hover{text-decoration:none;background:rgba(255,138,0,.24);}',
+            '.nx-all-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#ff8a00;color:#080808;font-size:8px;font-weight:900;letter-spacing:.02em;flex:0 0 22px;}',
             '.nx-quote{display:flex;align-items:baseline;gap:8px;max-width:100%;box-sizing:border-box;',
             'font-size:12px;color:var(--text-muted);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;',
             'background:rgba(255,255,255,.055);padding:5px 9px;margin:0 0 6px;cursor:pointer;overflow:hidden;}',
@@ -707,6 +713,10 @@
             return A - B || a.username.localeCompare(b.username);
         });
         list = list.slice(0, 7);
+        if ('all'.indexOf(q) === 0) {
+            list.unshift({ username: 'all', pfp_url: '', role_tag: 'Everyone', isAll: true });
+            list = list.slice(0, 8);
+        }
 
         mention.open = true;
         mention.items = list;
@@ -726,13 +736,21 @@
                 row.className = 'nx-mention-item' + (i === 0 ? ' active' : '');
                 row.setAttribute('role', 'option');
                 row.dataset.nxIndex = String(i);
-                var img = document.createElement('img');
-                img.src = u.pfp_url || 'https://glaxyias.github.io/imgs/newpfp.png';
-                img.alt = '';
+                var avatar;
+                if (u.isAll) {
+                    avatar = document.createElement('span');
+                    avatar.className = 'nx-all-badge';
+                    avatar.textContent = 'ALL';
+                    avatar.setAttribute('aria-hidden', 'true');
+                } else {
+                    avatar = document.createElement('img');
+                    avatar.src = u.pfp_url || 'https://glaxyias.github.io/imgs/newpfp.png';
+                    avatar.alt = '';
+                }
                 var name = document.createElement('span');
                 name.className = 'nx-name';
                 name.textContent = u.username;
-                row.appendChild(img);
+                row.appendChild(avatar);
                 row.appendChild(name);
                 if (u.role_tag && u.role_tag.toLowerCase() !== 'user') {
                     var tag = document.createElement('span');
@@ -1020,8 +1038,12 @@
                 return;
             }
             var mentionChip = e.target.closest && e.target.closest('.nx-mention');
-            if (mentionChip && window.openUserMenu) {
-                window.openUserMenu(e, mentionChip.dataset.nxUser);
+            if (mentionChip) {
+                if (mentionChip.getAttribute('data-nx-all') === '1') {
+                    toast('This mentions everyone in chat');
+                } else if (window.openUserMenu) {
+                    window.openUserMenu(e, mentionChip.dataset.nxUser);
+                }
             }
         });
     }

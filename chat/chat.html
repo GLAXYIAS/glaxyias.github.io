@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261204ad11"></script><script src="../JS/tos-gate.js" defer></script>
+<head><script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth8"></script><script src="../JS/tos-gate.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="page-title">NULL Grades</title>
@@ -82,13 +82,178 @@
   font-size: 15px;
   letter-spacing: 0.3px;
 }
+.mention-all-btn {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 138, 0, 0.5);
+  border-radius: 7px;
+  background: rgba(255, 138, 0, 0.12);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.mention-all-btn:hover {
+  background: rgba(255, 138, 0, 0.24);
+}
+.mention-all-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#nx-mention-all-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 138, 0, 0.55);
+  border-radius: 10px;
+  background: #120b03;
+  color: #ffd7a6;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.6);
+  font: 600 13px/1.35 "Segoe UI", system-ui, sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -140%);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+#nx-mention-all-banner.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+#nx-mention-all-banner button {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 0;
+  background: transparent;
+  color: #ffb057;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Narrow screens: put the message box on its own row and keep attach, @all
+   and Send inside the visible chat column. */
+@media (max-width: 700px) {
+  .input-area {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 8px;
+    padding: 12px;
+    align-items: center;
+  }
+  #message-input {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  #attach-image-btn {
+    grid-column: 1;
+    grid-row: 2;
+    width: 38px;
+    padding: 0 10px;
+  }
+  #mention-all-btn {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    padding: 0 8px;
+  }
+  .input-area button[type="submit"] {
+    grid-column: 3;
+    grid-row: 2;
+    min-width: 0;
+    padding: 0 14px;
+  }
+  #char-counter {
+    display: none;
+  }
+  #image-preview-bar {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 360px) {
+  .input-area {
+    gap: 6px;
+    padding: 10px;
+  }
+  #attach-image-btn {
+    width: 34px;
+    padding: 0 6px;
+  }
+  #mention-all-btn {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .input-area button[type="submit"] {
+    width: 52px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
 .message-text-bubble { white-space: pre-wrap; }
 .message-text-bubble audio.nx-media-audio { display: block; width: 280px; max-width: 100%; }
 .message-text-bubble video.nx-media-video { display: block; max-width: 260px; max-height: 260px; border-radius: 10px; }
 </style>
 
+  <link rel="stylesheet" href="../CSS/nx-auth.css?v=20261207auth8">
+  <script src="../Login/supabase.js?v=20261207auth8"></script>
+  <script src="../JS/nx-auth.js?v=20261207auth8"></script>
 </head>
 <body>
+
+  <div id="nx-auth-gate" role="dialog" aria-modal="true" aria-labelledby="nx-auth-title">
+    <div class="nx-auth-card">
+      <div class="nx-auth-brand"><span class="nx-auth-mark" aria-hidden="true">NX</span> Null X</div>
+      <div class="nx-auth-loading" id="nx-auth-loading">
+        <span class="nx-auth-spinner" aria-hidden="true"></span>
+        <span>Checking your account…</span>
+      </div>
+      <div class="nx-auth-panel" id="nx-auth-panel" hidden>
+        <h1 id="nx-auth-title">Sign in to play</h1>
+        <p class="nx-auth-sub" id="nx-auth-sub">Games and chat are for members only. Sign in to keep playing.</p>
+        <div class="nx-auth-tabs" role="tablist" aria-label="Sign in or create an account">
+          <button type="button" role="tab" aria-selected="true" class="is-active" data-mode="signin">Sign in</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="signup">Create account</button>
+        </div>
+        <form id="nx-auth-form" novalidate>
+          <div class="nx-auth-field">
+            <label for="nx-auth-email">Email</label>
+            <input id="nx-auth-email" type="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" placeholder="you@example.com" required>
+          </div>
+          <div class="nx-auth-field">
+            <label for="nx-auth-password">Password</label>
+            <span class="nx-auth-pass">
+              <input id="nx-auth-password" type="password" name="password" autocomplete="current-password" placeholder="Your password" minlength="6" required>
+              <button type="button" id="nx-auth-eye" aria-label="Show password">Show</button>
+            </span>
+          </div>
+          <p class="nx-auth-hint" id="nx-auth-hint" hidden>Use at least 6 characters.</p>
+          <p class="nx-auth-error" id="nx-auth-error" role="alert" hidden></p>
+          <button type="submit" class="nx-auth-submit" id="nx-auth-submit">Sign in</button>
+        </form>
+        <p class="nx-auth-foot">Your email is only used to sign you in. No spam, no posting.</p>
+      </div>
+      <div class="nx-auth-retry" id="nx-auth-retry" hidden>
+        <p id="nx-auth-retry-text">We could not reach the sign-in server.</p>
+        <button type="button" id="nx-auth-retry-btn">Try again</button>
+      </div>
+      <noscript><p class="nx-auth-noscript">Turn on JavaScript to sign in.</p></noscript>
+    </div>
+  </div>
 
 
 <datalist id="admin-user-suggestions"></datalist>
@@ -134,6 +299,7 @@
                 <button type="button" id="attach-image-btn" class="attach-btn" title="Attach an image, audio or video"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4ce/emoji.svg" alt="attach"></button>
                 <input type="file" id="attach-image-input" accept="image/*,audio/*,video/*" style="display:none;">
                 <textarea id="message-input" rows="1" placeholder="Type a message..." autocomplete="off" maxlength="1200" title="Enter sends · Shift+Enter starts a new line"></textarea>
+                <button type="button" id="mention-all-btn" class="mention-all-btn" title="Mention everyone in chat">@all</button>
                 <button type="submit">Send</button>
                 <span id="char-counter" style="font-size: 11px; color: var(--text-muted); margin-left: 10px; min-width: 50px; text-align: right;">0 / 1200</span>
                 <div id="image-preview-bar" class="image-preview-bar hidden">
@@ -527,9 +693,9 @@
 <script src="https://cdn.jsdelivr.net/gh/glaeesas/badwordfilter@main/badword.js"></script>
 <script src="avatar-safe.js"></script>
 <script src="../BAN/guard.js"></script>
-<script src="chat.js?v=20261204tour4"></script>
+<script src="chat.js?v=20261207all3"></script>
 <script src="lightbox.js"></script>
-<script src="chat-actions.js?v=20261204reply3"></script>
+<script src="chat-actions.js?v=20261207all3"></script>
 <script src="nx-chat-media.js?v=20261129media1"></script>
 <script src="nx-image-filter.js?v=20261130nudefilter1"></script>
 <script src="nx-voice.js?v=20261204vc1"></script>

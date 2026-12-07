@@ -341,6 +341,7 @@ async function showNotificationViaSW(title, body, tag) {
 }
 
 let knownMessageIds = new Set();
+let notificationsArmed = false;
 let knownPmIds = new Set();
 let notificationsReady = false;
 
@@ -511,6 +512,30 @@ function isMentionOfMe(content) {
         if (!clean) return false;
         return new RegExp('(^|[^\\w])@' + escapeRegExp(clean) + '(?![\\w])', 'i').test(text);
     });
+}
+
+function isMentionAll(content) {
+    const text = stripReplyMarker(stripBubbleMarkers(content));
+    return /(^|[^\w])@all(?![\w])/i.test(text);
+}
+
+// A small in-page banner so @all is visible even when the browser has
+// notifications blocked or the chat tab is sitting on another channel.
+function showMentionAllBanner(username) {
+    let el = document.getElementById('nx-mention-all-banner');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'nx-mention-all-banner';
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="nx-all-banner-text"></span><button type="button" aria-label="Dismiss">×</button>';
+        document.body.appendChild(el);
+        el.querySelector('button').addEventListener('click', () => el.classList.remove('show'));
+    }
+    const label = el.querySelector('.nx-all-banner-text');
+    if (label) label.textContent = '📣 ' + (username || 'Someone') + ' mentioned everyone';
+    el.classList.add('show');
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => el.classList.remove('show'), 9000);
 }
 
 function moderationSignature(profile) {
@@ -1784,6 +1809,9 @@ window.initializeChatEngine = async function() {
     if (heartbeatInterval) clearInterval(heartbeatInterval);
     if (pmPollingInterval) clearInterval(pmPollingInterval);
     if (userActivityTrackingInterval) clearInterval(userActivityTrackingInterval);
+    knownMessageIds = new Set();
+    notificationsArmed = false;
+    lastFetchedMessagesHash = null;
 
     try {
         const verifyRes = await fetch(`${TURSO_API_BASE}/users`, {
@@ -2734,14 +2762,17 @@ window.initializeChatEngine = async function() {
                 return; // No new messages, skip re-render
             }
             // Notify about brand-new messages from other people
-            if (knownMessageIds.size > 0) {
+            const blockedUsers = JSON.parse(localStorage.getItem('blockedUsers') || '[]');
+            if (notificationsArmed) {
                 messages.forEach(msg => {
                     if (!msg || !msg.id) return;
                     if (knownMessageIds.has(msg.id)) return;
+                    if (blockedUsers.includes(msg.username)) return;
                     const fromMe = msg.username && msg.username.trim().toLowerCase() === myUsernameGlobal.trim().toLowerCase();
                     if (!fromMe && msg.content !== "Message Was Deleted By Owner") {
                         const announcement = isAnnouncementMessage(msg.content, msg.username);
-                        const mentioned = !announcement && isMentionOfMe(msg.content);
+                        const mentionedAll = !announcement && isMentionAll(msg.content);
+                        const mentioned = !announcement && (mentionedAll || isMentionOfMe(msg.content));
                         const cleanContent = stripReplyMarker(stripBubbleMarkers(msg.content));
                         const preview = cleanContent
                             .replace(/^\s*\[ANNOUNCEMENT\]\s*/i, '')
@@ -2750,7 +2781,9 @@ window.initializeChatEngine = async function() {
                         let category = announcement ? 'announcement' : (mentioned ? 'mention' : 'general');
                         let title = announcement
                             ? '📢 Announcement'
-                            : (mentioned ? (msg.username || 'Someone') + ' mentioned you' : (msg.username || 'Someone'));
+                            : (mentionedAll
+                                ? '📣 ' + (msg.username || 'Someone') + ' mentioned everyone'
+                                : (mentioned ? (msg.username || 'Someone') + ' mentioned you' : (msg.username || 'Someone')));
                         // A normal general alert still covers a mention when the
                         // mention-specific channel is off.
                         if (mentioned && !getNotifMentions() && getNotifGeneral()) {
@@ -2759,14 +2792,18 @@ window.initializeChatEngine = async function() {
                         }
                         const fallbackBody = announcement
                             ? 'New announcement'
-                            : (mentioned ? 'You were mentioned in general chat' : 'New message in general chat');
+                            : (mentionedAll
+                                ? 'You were mentioned with @all in general chat'
+                                : (mentioned ? 'You were mentioned in general chat' : 'New message in general chat'));
                         showChatNotification(title, preview || fallbackBody, category + '-' + msg.id, { category });
+                        if (mentionedAll) showMentionAllBanner(msg.username);
                     }
                 });
             }
             // Seed / update known ids from the full fetch so messages moving
             // into the newest 200 later are not treated as brand-new.
             allMessages.forEach(msg => { if (msg && msg.id) knownMessageIds.add(msg.id); });
+            notificationsArmed = true;
 
             lastFetchedMessagesHash = currentHash;
 
@@ -2780,7 +2817,6 @@ window.initializeChatEngine = async function() {
             }
 
             const isAtBottom = msgContainer.scrollHeight - msgContainer.scrollTop <= msgContainer.clientHeight + 100;
-            const blockedUsers = JSON.parse(localStorage.getItem('blockedUsers') || '[]');
             const myBubbleStyle = getSavedBubbleStyle();
 
             msgContainer.innerHTML = '';
@@ -3168,47 +3204,26 @@ window.nxInitUpcomingFeatures = function () {
         });
     }
 
-    // @ mention autocomplete
-    const input = document.getElementById('message-input');
-    if (input && !input.dataset.mentionBound) {
-        input.dataset.mentionBound = '1';
-        let drop = document.getElementById('mention-dropdown');
-        if (!drop) {
-            drop = document.createElement('div');
-            drop.id = 'mention-dropdown';
-            drop.className = 'mention-dropdown hidden';
-            if (input.parentElement) {
-                input.parentElement.style.position = input.parentElement.style.position || 'relative';
-                input.parentElement.appendChild(drop);
-            }
-        }
-        const hideDrop = () => { drop.classList.add('hidden'); drop.innerHTML = ''; };
-        input.addEventListener('input', () => {
-            const val = input.value;
-            const caret = input.selectionStart || val.length;
-            const before = val.slice(0, caret);
-            const m = before.match(/@([a-zA-Z0-9_]{0,24})$/);
-            if (!m) { hideDrop(); return; }
-            const q = m[1].toLowerCase();
-            const users = (allUsers || []).filter(u => {
-                const n = String(u.username || '').toLowerCase();
-                return n && n.includes(q) && n !== String(myUsernameGlobal || '').toLowerCase();
-            }).slice(0, 8);
-            if (!users.length) { hideDrop(); return; }
-            drop.innerHTML = users.map(u => '<div class="mention-item" data-name="' + String(u.username).replace(/"/g, '&quot;') + '">@' + u.username + '</div>').join('');
-            drop.classList.remove('hidden');
-            drop.querySelectorAll('.mention-item').forEach(item => {
-                item.onclick = () => {
-                    const name = item.getAttribute('data-name');
-                    const newBefore = before.replace(/@([a-zA-Z0-9_]{0,24})$/, '@' + name + ' ');
-                    input.value = newBefore + val.slice(caret);
-                    input.focus();
-                    hideDrop();
-                };
-            });
-        });
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('#mention-dropdown') && e.target !== input) hideDrop();
+    // @ mention autocomplete lives in chat-actions.js so there is only ever
+    // one mention menu open at a time.
+
+    // One-tap @all in the composer: notify everyone who has chat open.
+    const mentionAllBtn = document.getElementById('mention-all-btn');
+    if (mentionAllBtn && !mentionAllBtn.dataset.bound) {
+        mentionAllBtn.dataset.bound = '1';
+        mentionAllBtn.addEventListener('click', () => {
+            const inputEl = document.getElementById('message-input');
+            if (!inputEl) return;
+            const start = inputEl.selectionStart == null ? inputEl.value.length : inputEl.selectionStart;
+            const end = inputEl.selectionEnd == null ? start : inputEl.selectionEnd;
+            const before = inputEl.value.slice(0, start);
+            const after = inputEl.value.slice(end);
+            const token = (before && !/\s$/.test(before) ? ' ' : '') + '@all ';
+            inputEl.value = before + token + after;
+            const caret = start + token.length;
+            inputEl.focus();
+            inputEl.setSelectionRange(caret, caret);
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
         });
     }
 

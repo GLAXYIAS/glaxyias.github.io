@@ -226,7 +226,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261204cdn4", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-sw.js?v=20261207auth8", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

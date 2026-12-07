@@ -67,6 +67,10 @@
 
     var orig = window.launchGame;
     window.launchGame = function (gameId) {
+      if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
+        if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
+        return;
+      }
       var game = null;
       try {
         if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {

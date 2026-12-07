@@ -550,6 +550,10 @@
     var original = window.launchGame;
 
     window.launchGame = function (gameId) {
+      if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
+        if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
+        return;
+      }
       if (DIRECT_GAMES[String(gameId)]) {
         window.location.href = (location.origin || 'https://glaxyias.github.io') + DIRECT_GAMES[String(gameId)];
         return;

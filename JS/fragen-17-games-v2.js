@@ -109,6 +109,11 @@
     if (!url) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
+      if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
+      else window.location.assign('/?nxauth=required&next=' + encodeURIComponent(url));
+      return;
+    }
     window.location.assign(url);
   }, true);
 

@@ -9765,6 +9765,12 @@ function nxShowBannedGameNotice(game) {
 // CORE GAME LAUNCH ENGINE WITH STABILIZED CONTROLS
 // ========================================================
 function launchGame(gameId) {
+  // Every game launch from the site needs a signed-in account. If the auth
+  // script failed to load, stay put instead of letting the game through.
+  if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
+    if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
+    return;
+  }
   let game = _0xData.find(g => g.id === gameId);
   if (!game && Array.isArray(window.NX_HIDDEN_GAMES)) {
     game = window.NX_HIDDEN_GAMES.find(g => g && g.id === gameId);
@@ -11263,6 +11269,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (document.getElementById('signInBtn')) {
     document.getElementById('signInBtn').onclick = () => {
+      if (window.NXAuth && window.NXAuth.isSignedIn()) {
+        window.NXAuth.signOut();
+        return;
+      }
+      if (window.NXAuth) {
+        window.NXAuth.open('Sign in to play');
+        return;
+      }
       if (localStorage.getItem('chatUser')) {
         localStorage.removeItem('chatUser');
         location.reload();
