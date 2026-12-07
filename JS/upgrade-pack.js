@@ -622,9 +622,25 @@
     return !!gameById(id);
   }
 
+  /* Link-only cards open a shop page, so they are not games the visitor
+     played. Check _0xData directly: the filtered cache no longer contains
+     these cards, so gameById() cannot see the flag. */
+  function isLinkOnlyId(id) {
+    try {
+      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {
+        for (var i = 0; i < _0xData.length; i++) {
+          var g = _0xData[i];
+          if (g && String(g.id) === String(id)) return !!g.linkOnly;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
   function recordLaunch(id) {
     if (!validGameId(id)) return;
     id = String(id);
+    if (isLinkOnlyId(id)) return;
     var game = gameById(id);
     var now = Date.now();
     var hour = new Date().getHours();

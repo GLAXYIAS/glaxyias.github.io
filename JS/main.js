@@ -12261,7 +12261,13 @@ function syncPlayerFilterUI() {
 function nxRecentIds() {
   try {
     const parsed = JSON.parse(localStorage.getItem("nx_recent_games") || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    /* Older builds saved link-only cards here; they were never played, so
+       never show them under Recently played. */
+    return parsed.filter(function (id) {
+      const game = _0xData.find(function (g) { return g && String(g.id) === String(id); });
+      return !(game && game.linkOnly);
+    });
   } catch (e) {
     return [];
   }
