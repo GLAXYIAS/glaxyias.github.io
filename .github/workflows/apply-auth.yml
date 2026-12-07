@@ -1,0 +1,29 @@
+name: Apply prepared changes
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: Base64 gzip patch
+        required: true
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PATCH" | base64 -d | gunzip > /tmp/changes.patch
+          echo "patch sha: $(sha256sum /tmp/changes.patch | cut -d' ' -f1)"
+          git apply --index /tmp/changes.patch
+          git config user.name "GLAXYIAS"
+          git config user.email "GLAXYIAS@users.noreply.github.com"
+          git add -A
+          git commit -m "Add account gate and @all chat mentions" -m "Require a confirmed account before games and chat, guard direct game pages through the existing game worker, and let chat mention everyone." -m "Generated with Codebuff" -m "Co-Authored-By: Codebuff <noreply@codebuff.com>"
+          git push origin HEAD:main
