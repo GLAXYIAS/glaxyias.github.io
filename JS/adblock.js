@@ -3,6 +3,38 @@
  * IMPORTANT: load this as the FIRST script in <head> on every page.
  * To block more ad companies, just add their domain to the BLOCKED_DOMAINS list.
  */
+
+/* Account door for a direct game link. The game worker covers later visits;
+ * this first script covers a brand-new visitor who has no worker installed
+ * yet. It reads the same timestamp the home-page sign-in writes.
+ */
+(function () {
+  try {
+    var path = location.pathname || '';
+    if (path.indexOf('/Games/') !== 0) return;
+    if (path.indexOf('/Games/GameSaveData/') === 0) return;
+    if (typeof caches === 'undefined') return;
+    var key = location.origin + '/__nx_auth_marker__';
+    var maxAge = 2 * 60 * 60 * 1000;
+    function sendToGate() {
+      var next = path + (location.search || '');
+      location.replace('/?nxauth=required&next=' + encodeURIComponent(next));
+    }
+    caches.open('nx-auth-gate-v1').then(function (cache) {
+      return cache.match(key);
+    }).then(function (hit) {
+      if (!hit) { sendToGate(); return; }
+      return hit.text().then(function (value) {
+        var written = Number(value);
+        if (!isFinite(written) || written <= 0 || Date.now() - written >= maxAge) sendToGate();
+      });
+    }).catch(function () {
+      /* Storage is blocked: keep the game playable instead of breaking it. */
+    });
+  } catch (e) {
+    /* Never break a game because of the door check. */
+  }
+})();
 (function () {
   'use strict';
   // Old console pages expect the page that opened them to provide this hook.
