@@ -120,7 +120,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Null X</title>
   <link rel="icon" type="image/png" href="https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png">
-  <link rel="stylesheet" href="CSS/style.css?v=20261125themes3">
+  <link rel="stylesheet" href="CSS/style.css?v=20261207academic1">
   <link rel="stylesheet" href="CSS/filters-modal.css?v=20261125filters1">
   <link rel="stylesheet" href="CSS/upgrade-pack.css?v=20261125themes3">
   <link rel="stylesheet" href="themes/themes.css?v=20261124darker3">
@@ -557,23 +557,78 @@
 </head>
 <body>
 
-  <div id="educational-cloak">
+  <div id="educational-cloak" role="dialog" aria-modal="true" aria-labelledby="academic-title">
     <div class="educational-content-card">
+      <div class="edu-brandbar">
+        <div class="edu-crest" aria-hidden="true">NX</div>
+        <div class="edu-brandtext">
+          <span class="edu-brand-name">Null_X</span>
+          <span class="edu-brand-sub">Research &amp; learning division</span>
+        </div>
+        <div class="edu-badge"><span class="edu-badge-dot" aria-hidden="true"></span>Public research brief</div>
+      </div>
+
       <div class="educational-header">
-        <h1>Null_X: Interactive Cognitive Development Environment</h1>
-        <div class="academic-subheading">Institutional Research Document & Terms of Engagement</div>
+        <div class="edu-kicker">Institutional research document <span class="edu-kicker-extra">&middot; Terms of engagement</span></div>
+        <h1 id="academic-title">Interactive Cognitive Development Environment</h1>
+        <p class="edu-standfirst">A research-informed brief on how interactive digital learning supports thinking skills, digital citizenship and student wellbeing.</p>
+        <dl class="edu-facts">
+          <div><dt>Reference</dt><dd>NX-EDU-26</dd></div>
+          <div><dt>Status</dt><dd>Current</dd></div>
+          <div><dt>Audience</dt><dd>Students &amp; educators</dd></div>
+          <div><dt>Reading time</dt><dd>About 2 minutes</dd></div>
+        </dl>
       </div>
-        
+
       <div class="educational-scroll-body">
-        <p>This platform is designed to support modern educational growth through interactive digital learning experiences and research-based technology integration. By encouraging cognitive development through problem-solving, pattern recognition, and critical thinking activities, students are able to strengthen important academic and real-world skills in an engaging environment.</p>
-        <p>Technological advancements in education have made it possible for learners to access information more efficiently than ever before, promoting creativity, adaptability, and digital literacy that are essential in today's rapidly evolving society.</p>
-        <p>Student safety and responsible online engagement remain a core priority. The platform promotes a structured and secure learning environment that emphasizes appropriate digital citizenship, safe browsing practices, and constructive educational interaction. Through carefully organized resources and age-conscious content presentation, learners can explore educational tools while maintaining awareness of online safety standards and healthy technology habits.</p>
-        <p>Research continues to demonstrate the importance of interactive learning in supporting memory retention, cognitive flexibility, and long-term academic success. Educational technology can help students develop collaboration skills, independent thinking, and curiosity-driven exploration while providing accessible opportunities for self-paced learning.</p>
-        <p>By combining innovation with educational responsibility, modern digital platforms can contribute positively to student engagement, intellectual growth, and future readiness in an increasingly technology-focused world.</p>
+        <div class="edu-doc">
+          <section class="edu-section">
+            <span class="edu-num">01</span>
+            <div class="edu-copy">
+              <h2>Learning through interaction</h2>
+              <p>This platform is designed to support modern educational growth through interactive digital learning experiences and research-based technology integration. By encouraging cognitive development through problem-solving, pattern recognition, and critical thinking activities, students are able to strengthen important academic and real-world skills in an engaging environment.</p>
+            </div>
+          </section>
+
+          <section class="edu-section">
+            <span class="edu-num">02</span>
+            <div class="edu-copy">
+              <h2>Digital literacy for a changing world</h2>
+              <p>Technological advancements in education have made it possible for learners to access information more efficiently than ever before, promoting creativity, adaptability, and digital literacy that are essential in today's rapidly evolving society.</p>
+            </div>
+          </section>
+
+          <section class="edu-section">
+            <span class="edu-num">03</span>
+            <div class="edu-copy">
+              <h2>Safety and digital citizenship</h2>
+              <p>Student safety and responsible online engagement remain a core priority. The platform promotes a structured and secure learning environment that emphasizes appropriate digital citizenship, safe browsing practices, and constructive educational interaction. Through carefully organized resources and age-conscious content presentation, learners can explore educational tools while maintaining awareness of online safety standards and healthy technology habits.</p>
+            </div>
+          </section>
+
+          <section class="edu-section">
+            <span class="edu-num">04</span>
+            <div class="edu-copy">
+              <h2>Evidence and outcomes</h2>
+              <p>Research continues to demonstrate the importance of interactive learning in supporting memory retention, cognitive flexibility, and long-term academic success. Educational technology can help students develop collaboration skills, independent thinking, and curiosity-driven exploration while providing accessible opportunities for self-paced learning.</p>
+            </div>
+          </section>
+
+          <section class="edu-section">
+            <span class="edu-num">05</span>
+            <div class="edu-copy">
+              <h2>Responsible innovation</h2>
+              <p>By combining innovation with educational responsibility, modern digital platforms can contribute positively to student engagement, intellectual growth, and future readiness in an increasingly technology-focused world.</p>
+            </div>
+          </section>
+        </div>
       </div>
-        
+
       <div class="timer-subtext-sticky">
-        Initializing secure environment... Please wait <span id="cloak-timer">2</span>
+        <span id="cloak-timer">2 seconds.</span>
+        <span class="edu-status-label edu-status-long">Preparing a secure learning environment</span>
+        <span class="edu-status-label edu-status-short">Preparing environment</span>
+        <div class="edu-progress" aria-hidden="true"><i></i></div>
       </div>
     </div>
   </div>

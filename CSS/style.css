@@ -1076,25 +1076,49 @@ nav {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Fullscreen Academic Overlay Shield */
+/* ==========================================================
+   FULL-SCREEN ACADEMIC BRIEF  (school-safe overlay)
+   A modern institutional document: warm paper, ink-serif
+   headings, hairline rules and a quiet status footer.
+   System fonts only — no CDN, no images.
+   ========================================================== */
 #educational-cloak {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  background-color: #ffffff !important;   
-  background: #ffffff !important;
-  z-index: 2147483647 !important;          
+  z-index: 2147483647 !important;
   display: flex;
-  justify-content: center;
   align-items: center;
-  font-family: 'Times New Roman', Times, serif;
-  padding: 16px;
+  justify-content: center;
+  padding: clamp(10px, 3vw, 32px);
   box-sizing: border-box;
-  transition: opacity 0.5s ease, visibility 0.5s ease;
   overflow: hidden;
+  color: #241d14;
+  color-scheme: light;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, Arial, sans-serif;
+  background:
+    radial-gradient(1100px 560px at 12% -12%, #fffdf7 0%, rgba(255, 253, 247, 0) 62%),
+    radial-gradient(900px 520px at 102% 112%, #ecdfc7 0%, rgba(236, 223, 199, 0) 62%),
+    repeating-linear-gradient(0deg, rgba(104, 82, 48, 0.05) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(90deg, rgba(104, 82, 48, 0.05) 0 1px, transparent 1px 30px),
+    #f4efe4 !important;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#educational-cloak *,
+#educational-cloak *::before,
+#educational-cloak *::after {
+  box-sizing: border-box;
+}
+
+#educational-cloak::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 95% at 50% 42%, transparent 52%, rgba(70, 53, 30, 0.14) 100%);
 }
 
 .hidden {
@@ -1102,81 +1126,470 @@ nav {
 }
 
 .educational-content-card {
-  background: #ffffff !important;
-  border: 2px solid #000000 !important;              
-  box-shadow: none;                                                        
-  width: 92%;
-  max-width: 950px;                                      
-  height: 85vh;
-  max-height: 85dvh;                                                           
+  position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 0px;                                     
+  width: min(100%, 980px);
+  height: min(88dvh, 840px);
+  max-height: 100%;
+  background: #fffdf9 !important;
+  border: 1px solid #e3d8c4 !important;
+  border-radius: 20px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 40px 80px -32px rgba(48, 35, 18, 0.45),
+    0 12px 28px -14px rgba(48, 35, 18, 0.28);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  animation: eduCardIn 0.5s cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 
+.educational-content-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #e07a00 0%, #f5a524 46%, #6d28d9 100%);
+  z-index: 2;
+}
+
+@keyframes eduCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- brand bar ---------- */
+.edu-brandbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 34px 18px;
+  border-bottom: 1px solid #ece2d0;
+  flex: 0 0 auto;
+}
+
+.edu-crest {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #1c1610;
+  color: #f7a83a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.edu-brandtext {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.edu-brand-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #1d1710;
+}
+
+.edu-brand-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8d8170;
+}
+
+.edu-badge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid #cfe4d5;
+  border-radius: 999px;
+  background: #eef6f0;
+  color: #2f5d3f;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.edu-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f8f57;
+  box-shadow: 0 0 0 3px rgba(47, 143, 87, 0.14);
+}
+
+/* ---------- title block ---------- */
 .educational-header {
-  padding: 20px 24px 12px;
-  border-bottom: 2px solid #000000;       
-  background: #ffffff;
+  padding: 22px 34px 18px;
+  border-bottom: 1px solid #ece2d0;
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.edu-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #a35a10;
+}
+
+.edu-kicker::before {
+  content: "";
+  width: 20px;
+  height: 1px;
+  background: #d9a15a;
+  flex: 0 0 auto;
 }
 
 .educational-header h1 {
-  font-size: clamp(1.1rem, 3vw, 1.65rem);
-  margin: 0 0 6px 0;
-  color: #000000 !important;              
-  font-weight: bold;
-  letter-spacing: -0.5px;
+  margin: 12px 0 10px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.45rem, 3.1vw, 2.1rem);
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  color: #1d1710 !important;
+  max-width: 24ch;
 }
 
-.academic-subheading {
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #000000 !important;              
-  font-weight: bold;
-}
-
-.educational-scroll-body {
-  padding: 20px 24px;
-  overflow-y: auto;                                      
-  flex-grow: 1;
-  text-align: justify;
+.edu-standfirst {
+  margin: 0 0 18px;
+  max-width: 64ch;
+  font-size: 0.96rem;
   line-height: 1.6;
+  color: #5b5145;
 }
 
-.educational-scroll-body p {
-  font-size: clamp(0.9rem, 2.5vw, 1.05rem);
-  margin: 0 0 16px 0;
-  color: #000000 !important;              
+.edu-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
 }
 
-.timer-subtext-sticky {
-  padding: 12px 24px;
-  background: #ffffff;                                    
-  border-top: 2px solid #000000;          
-  font-style: italic;
+.edu-facts > div {
+  padding: 0 20px;
+  border-left: 1px solid #e6dcc9;
+  min-width: 0;
+}
+
+.edu-facts > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.edu-facts dt {
+  margin: 0 0 3px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #948673;
+}
+
+.edu-facts dd {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #241d14;
+  white-space: nowrap;
+}
+
+/* ---------- document body ---------- */
+.educational-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 34px 30px;
+  background: #fffdf9;
+  scrollbar-gutter: stable;
+}
+
+.edu-doc {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.edu-section {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  padding: 16px 0 15px;
+  border-top: 1px solid #f0e8d9;
+}
+
+.edu-section:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.edu-num {
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 0.9rem;
-  color: #000000 !important;              
+  line-height: 1.5;
+  color: #b26a12;
+  letter-spacing: 0.04em;
+  padding-top: 2px;
+}
+
+.edu-copy h2 {
+  margin: 0 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.02rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: #241d14;
+}
+
+.edu-copy p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.72;
+  color: #4a4034;
+  text-align: left;
+}
+
+@media (min-width: 721px) and (max-width: 899px) {
+  .edu-doc {
+    max-width: 68ch;
+    margin: 0 auto;
+  }
+}
+
+/* Wide screens: journal-style columns — number, heading, text. */
+@media (min-width: 900px) {
+  .edu-section {
+    grid-template-columns: 30px 215px minmax(0, 1fr);
+    gap: 0 24px;
+    padding: 20px 0;
+    align-items: start;
+  }
+  .edu-section:first-child {
+    padding-top: 6px;
+  }
+  .edu-copy {
+    display: contents;
+  }
+  .edu-copy h2 {
+    margin: 0;
+    padding-top: 1px;
+  }
+}
+
+/* ---------- footer ---------- */
+.timer-subtext-sticky {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: flex-end;            
+  gap: 12px;
+  padding: 14px 34px;
+  background: #faf6ec !important;
+  border-top: 1px solid #ece2d0;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: #6b5f4e !important;
 }
 
-.timer-subtext-sticky span {
-  color: #000000 !important;              
-  font-weight: bold;
-  margin-left: 5px;
-  font-size: 1rem;
+#cloak-timer {
+  flex: 0 0 auto;
+  min-width: 82px;
+  padding: 5px 10px;
+  border: 1px solid #f0d9b0;
+  border-radius: 999px;
+  background: #fff3df;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #a35a10 !important;
+  text-align: center;
+}
+
+.edu-status-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #6b5f4e;
+}
+
+.edu-status-short {
+  display: none;
+}
+
+.edu-progress {
+  flex: 0 1 220px;
+  margin-left: auto;
+  height: 4px;
+  border-radius: 99px;
+  background: #e9dfcb;
+  overflow: hidden;
+}
+
+.edu-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e07a00, #f5a524);
+  transform-origin: left center;
+  animation: eduProgress 2.4s linear both;
+}
+
+@keyframes eduProgress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
 }
 
 .educational-scroll-body::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 .educational-scroll-body::-webkit-scrollbar-track {
-  background: #ffffff;
+  background: transparent;
 }
 .educational-scroll-body::-webkit-scrollbar-thumb {
-  background: #000000;                    
+  background: #d8ccb6;
+  border: 3px solid #fffdf9;
+  border-radius: 99px;
+}
+.educational-scroll-body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 720px) {
+  .edu-brandbar {
+    padding: 18px 20px 14px;
+    gap: 11px;
+  }
+  .edu-crest {
+    width: 38px;
+    height: 38px;
+    font-size: 0.92rem;
+  }
+  .edu-brand-sub {
+    display: none;
+  }
+  .edu-badge {
+    font-size: 0.62rem;
+    padding: 5px 9px;
+  }
+  .educational-header {
+    padding: 18px 20px 16px;
+  }
+  .educational-header h1 {
+    max-width: none;
+  }
+  .edu-kicker {
+    gap: 8px;
+    font-size: 0.63rem;
+    letter-spacing: 0.1em;
+  }
+  .edu-kicker::before {
+    width: 14px;
+  }
+  .edu-kicker-extra,
+  .edu-status-long {
+    display: none;
+  }
+  .edu-status-short {
+    display: inline;
+  }
+  .edu-standfirst {
+    font-size: 0.9rem;
+    margin-bottom: 14px;
+  }
+  .edu-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 0;
+  }
+  .edu-facts > div {
+    padding: 0 12px;
+  }
+  .edu-facts > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .edu-facts dd {
+    white-space: normal;
+  }
+  .educational-scroll-body {
+    padding: 16px 20px 22px;
+  }
+  .edu-section {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 14px 0;
+  }
+  .edu-num {
+    font-size: 0.72rem;
+    padding-top: 0;
+  }
+  .timer-subtext-sticky {
+    padding: 12px 20px;
+    gap: 10px;
+  }
+  .edu-progress {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
+  .educational-content-card {
+    height: 92dvh;
+  }
+  .edu-standfirst,
+  .edu-facts {
+    display: none;
+  }
+  .educational-header {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  .educational-header h1 {
+    margin-top: 8px;
+    margin-bottom: 0;
+  }
+  .educational-scroll-body {
+    padding-top: 14px;
+    padding-bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .educational-content-card {
+    animation: none;
+  }
+  .edu-progress i {
+    animation: none;
+    transform: scaleX(0.4);
+  }
 }
 
 /* Sidebar Embedded System Terminal Integration Styles */
