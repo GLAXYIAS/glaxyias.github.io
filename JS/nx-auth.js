@@ -307,11 +307,11 @@
     if (/abort|timed out/i.test(message)) {
       return 'The sign-in server took too long. Try again.';
     }
-    if (/blocked/i.test(message)) {
-      return 'This network is blocked. You cannot sign in from here.';
-    }
     if (/failed to fetch|network|load failed/i.test(message)) {
       return 'Cannot reach the sign-in server. Check your internet and try again.';
+    }
+    if (/blocked/i.test(message)) {
+      return 'This network is blocked. You cannot sign in from here.';
     }
     if (/incorrect|invalid|credentials|unauthorized|not found/i.test(message)) {
       return 'That username and password do not match.';
