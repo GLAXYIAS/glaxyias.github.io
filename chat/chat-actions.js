@@ -630,6 +630,10 @@
         input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    function nxHiddenTestAccount(name) {
+        return /^(buffytest_|buffy2_|resettest_|audit\d|__nx_)/i.test(String(name || '').trim());
+    }
+
     function loadUsers() {
         if (usersLoading) return usersLoading;
         usersLoading = Promise.all([
@@ -638,7 +642,7 @@
         ]).then(function (out) {
             var list = unwrap(out[0], 'users');
             var roles = unwrap(out[1], 'roles').filter(function (r) {
-                return r && r.username && String(r.username).indexOf('__nx_') !== 0;
+                return r && r.username && !nxHiddenTestAccount(r.username);
             });
             var byName = {};
             roles.forEach(function (r) { if (r && r.username) byName[r.username] = r; });
@@ -646,7 +650,7 @@
             var merged = [];
             list.concat(roles.map(function (r) { return { username: r && r.username }; })).forEach(function (entry) {
                 var name = entry && entry.username;
-                if (!name) return;
+                if (!name || nxHiddenTestAccount(name)) return;
                 var key = String(name).toLowerCase();
                 if (seen[key]) return;
                 seen[key] = true;

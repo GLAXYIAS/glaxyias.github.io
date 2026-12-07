@@ -38,6 +38,7 @@
 
   var currentUser = null;
   var mode = 'signin';
+  var pendingReset = null;
   var busy = false;
   var booted = false;
 
@@ -65,6 +66,16 @@
 
   function storageRemove(key) {
     try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+
+  function readCredentials() {
+    try {
+      var value = JSON.parse(storageGet('nxChatLogin') || 'null');
+      if (!value || !value.u || !value.h) return null;
+      return { u: String(value.u), h: String(value.h) };
+    } catch (e) {
+      return null;
+    }
   }
 
   function clearSession() {
@@ -201,17 +212,18 @@
     if (submitEl) {
       submitEl.disabled = busy;
       submitEl.textContent = busy
-        ? (mode === 'signup' ? 'Creating account…' : 'Signing in…')
-        : (mode === 'signup' ? 'Create account' : 'Sign in');
+        ? (mode === 'signup' ? 'Creating account…' : mode === 'reset' ? 'Saving…' : 'Signing in…')
+        : (mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Save password' : 'Sign in');
     }
-    if (userEl) userEl.disabled = busy;
+    if (userEl) userEl.disabled = busy || mode === 'reset';
     if (passEl) passEl.disabled = busy;
     if (eyeEl) eyeEl.disabled = busy;
-    tabEls.forEach(function (tab) { tab.disabled = busy; });
+    tabEls.forEach(function (tab) { tab.disabled = busy || mode === 'reset'; });
   }
 
   function setMode(next) {
     if (busy) return;
+    if (next === 'signin' || next === 'signup') pendingReset = null;
     mode = next === 'signup' ? 'signup' : 'signin';
 
     tabEls.forEach(function (tab) {
@@ -244,6 +256,10 @@
   }
 
   function showForm() {
+    if (mode === 'reset') {
+      mode = 'signin';
+      pendingReset = null;
+    }
     if (!currentUser) setGameMarker(false);
     if (loadingEl) loadingEl.hidden = true;
     if (panelEl) panelEl.hidden = false;
@@ -256,6 +272,19 @@
     }
     setMode(mode);
     setBusy(false);
+    setBackgroundInert(true);
+  }
+
+  function showLoading() {
+    if (loadingEl) loadingEl.hidden = false;
+    if (panelEl) panelEl.hidden = true;
+    if (retryEl) retryEl.hidden = true;
+    setLocked(true);
+    if (gate) {
+      gate.hidden = false;
+      gate.classList.remove('is-done');
+      gate.setAttribute('aria-hidden', 'false');
+    }
     setBackgroundInert(true);
   }
 
@@ -280,6 +309,9 @@
     }
     if (/failed to fetch|network|load failed/i.test(message)) {
       return 'Cannot reach the sign-in server. Check your internet and try again.';
+    }
+    if (/blocked/i.test(message)) {
+      return 'This network is blocked. You cannot sign in from here.';
     }
     if (/incorrect|invalid|credentials|unauthorized|not found/i.test(message)) {
       return 'That username and password do not match.';
@@ -405,18 +437,22 @@
     if (!ok) return;
 
     busy = true;
+    pendingReset = null;
     clearSession();
     setGameMarker(false).then(function () {
       window.location.reload();
     });
   }
 
-  function api(path, method, body) {
+  function api(path, method, body, token) {
     var options = { method: method || 'GET' };
+    var headers = {};
     if (body !== undefined) {
-      options.headers = { 'Content-Type': 'application/json' };
+      headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
     }
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (Object.keys(headers).length) options.headers = headers;
 
     var timer = 0;
     if (window.AbortController) {
@@ -440,7 +476,8 @@
 
   function errorFrom(res, data, fallback) {
     var message = data && (data.error || data.message || data.details);
-    if (res && (res.status === 401 || res.status === 403)) message = 'Incorrect credentials.';
+    if (res && res.status === 401) message = 'Incorrect credentials.';
+    if (res && res.status === 403) message = 'This network is blocked. You cannot sign in from here.';
     if (res && res.status === 429) message = 'Too many tries. Wait a minute and try again.';
     return new Error(message || fallback);
   }
@@ -516,7 +553,7 @@
               throw errorFrom(res, data, 'Incorrect credentials.');
             }
             if (data.needsPasswordReset) {
-              throw new Error('This account needs a new password. Ask an admin to reset it.');
+              return { needsReset: true, data: data };
             }
             saveSession(data, hash);
             return { username: data.user.username || who };
@@ -567,12 +604,100 @@
     });
   }
 
+  function startReset(result) {
+    var data = (result && result.data) || {};
+    var user = data.user || {};
+    if (!user.username || !data.token) {
+      setBusy(false);
+      setError('This account cannot be reset here. Ask an admin for help.');
+      return;
+    }
+
+    pendingReset = { id: user.id, username: user.username, token: data.token };
+    mode = 'reset';
+    setBusy(false);
+
+    if (userEl) {
+      userEl.value = user.username;
+      userEl.disabled = true;
+    }
+    if (passEl) {
+      passEl.value = '';
+      passEl.type = 'password';
+      passEl.disabled = false;
+      passEl.autocomplete = 'new-password';
+      passEl.placeholder = 'New password';
+    }
+    if (titleEl) titleEl.textContent = 'Choose a new password';
+    if (subEl) subEl.textContent = 'This account has no password yet. Pick one to finish signing in.';
+    if (hintEl) {
+      hintEl.hidden = false;
+      hintEl.textContent = 'At least 4 characters.';
+    }
+    if (submitEl) {
+      submitEl.disabled = false;
+      submitEl.textContent = 'Save password';
+    }
+    tabEls.forEach(function (tab) { tab.disabled = true; });
+    setError('');
+    setTimeout(function () {
+      try { if (passEl) passEl.focus(); } catch (e) { /* ignore */ }
+    }, 60);
+  }
+
   function submit() {
     if (busy) return;
     setError('');
 
     var name = String((userEl && userEl.value) || '').trim();
     var password = String((passEl && passEl.value) || '');
+
+    if (mode === 'reset') {
+      if (!pendingReset || !pendingReset.username || !pendingReset.token) {
+        setError('Sign in again to set a new password.');
+        return;
+      }
+      if (!password) {
+        setError('Enter your new password.');
+        if (passEl) passEl.focus();
+        return;
+      }
+      if (password.length < 4) {
+        setError('Use a password with at least 4 characters.');
+        if (passEl) passEl.focus();
+        return;
+      }
+
+      setBusy(true);
+      var resetSaved = false;
+      sha256Hex(password).then(function (hash) {
+        return api('/users', 'PATCH', {
+          id: pendingReset.id,
+          username: pendingReset.username,
+          password: hash
+        }, pendingReset.token).then(function (res) {
+          return readJson(res).then(function (data) {
+            if (!res.ok) throw errorFrom(res, data, 'Could not save that password.');
+            resetSaved = true;
+            var resetName = pendingReset.username;
+            pendingReset = null;
+            mode = 'signin';
+            return login(resetName, password);
+          });
+        });
+      }).then(function (user) {
+        if (user) unlock(user);
+      }).catch(function (err) {
+        setBusy(false);
+        if (resetSaved) {
+          showForm();
+          setError('Password saved. Sign in with your new password.', true);
+          return;
+        }
+        setError(friendlyError(err));
+      });
+      return;
+    }
 
     if (!name) {
       setError('Enter your username.');
@@ -603,8 +728,12 @@
     setBusy(true);
 
     var work = mode === 'signup' ? createAccount(name, password) : login(name, password);
-    work.then(function (user) {
-      unlock(user);
+    work.then(function (result) {
+      if (result && result.needsReset) {
+        startReset(result);
+        return;
+      }
+      unlock(result);
     }).catch(function (err) {
       setBusy(false);
       setError(friendlyError(err));
@@ -667,6 +796,45 @@
     }
   }
 
+  function validateSession(session) {
+    var cred = readCredentials();
+    if (!cred || cred.u.toLowerCase() !== session.username.toLowerCase()) {
+      clearSession();
+      showForm();
+      setError('Sign in again to continue.');
+      return;
+    }
+
+    api('/login', 'POST', { username: cred.u, password: cred.h }).then(function (res) {
+      return readJson(res).then(function (data) {
+        if (res.status === 403) {
+          showRetry('This network is blocked. You cannot sign in from here.');
+          return;
+        }
+        if (res.status >= 500) {
+          showRetry('We could not check your sign-in. Try again in a moment.');
+          return;
+        }
+        if (!res.ok || !data || data.success !== true || !data.user) {
+          clearSession();
+          showForm();
+          setError('Your sign-in expired. Sign in again.');
+          return;
+        }
+        if (data.needsPasswordReset) {
+          clearSession();
+          showForm();
+          setError('This account needs a new password. Sign in to set one.');
+          return;
+        }
+        saveSession(data, cred.h);
+        unlock({ username: data.user.username }, true);
+      });
+    }).catch(function () {
+      showRetry('We could not check your sign-in. Check your internet and try again.');
+    });
+  }
+
   function boot() {
     if (booted) return;
     booted = true;
@@ -681,10 +849,12 @@
     });
 
     var session = storedSession();
-    if (session) {
-      unlock(session, true);
+    if (session && readCredentials()) {
+      showLoading();
+      validateSession(session);
       return;
     }
+    if (session) clearSession();
 
     showForm();
   }

@@ -2515,6 +2515,12 @@ window.initializeChatEngine = async function() {
     }
 
     // --- USER DIRECTORY ---
+    // Temporary accounts made while testing the sign-in gate stay out of the
+    // public directory, autocomplete and admin lists.
+    function nxHiddenTestAccount(name) {
+        return /^(buffytest_|buffy2_|resettest_|audit\d|__nx_)/i.test(String(name || '').trim());
+    }
+
     async function fetchAllUsers() {
         try {
             const usersRes = await fetch(`${TURSO_API_BASE}/users`, {
@@ -2531,7 +2537,8 @@ window.initializeChatEngine = async function() {
                 ? unwrapList(rolesDataRaw, 'roles')
                 : (Array.isArray(rolesDataRaw) ? rolesDataRaw : (rolesDataRaw && rolesDataRaw.username ? [rolesDataRaw] : []));
 
-            const uniqueNames = [...new Set(usersData.map(u => u.username))].filter(name => name != null);
+            const uniqueNames = [...new Set(usersData.map(u => u.username))]
+                .filter(name => name != null && !nxHiddenTestAccount(name));
             
             allUsers = uniqueNames.map(name => {
                 const foundProfile = rolesData.find(r => r.username === name);
