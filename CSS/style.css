@@ -1125,6 +1125,12 @@ nav {
   display: none !important;
 }
 
+/* While the cover page is up, the page behind must not scroll — its
+   themed scrollbar would otherwise paint over the card on small screens. */
+html:has(#educational-cloak:not(.hidden)) {
+  overflow: hidden;
+}
+
 .educational-content-card {
   position: relative;
   display: flex;
@@ -1205,7 +1211,7 @@ nav {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8d8170;
+  color: #6b6050;
 }
 
 .edu-badge {
@@ -1304,7 +1310,7 @@ nav {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #948673;
+  color: #6b6050;
 }
 
 .edu-facts dd {
@@ -1392,7 +1398,7 @@ nav {
   color: #4a4034 !important;
 }
 #educational-cloak .edu-brand-sub {
-  color: #8d8170 !important;
+  color: #6b6050 !important;
 }
 #educational-cloak .edu-status-label {
   color: #6b5f4e !important;
@@ -1493,7 +1499,7 @@ nav {
   border-radius: inherit;
   background: linear-gradient(90deg, #e07a00, #f5a524);
   transform-origin: left center;
-  animation: eduProgress 2.4s linear both;
+  animation: eduProgress 2.2s linear both;
 }
 
 @keyframes eduProgress {

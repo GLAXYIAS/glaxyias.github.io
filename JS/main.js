@@ -11053,13 +11053,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const timerDisplay = document.querySelector(".timer-subtext-sticky span");
       let timeLeft = 2;
       if (timerDisplay) {
-        timerDisplay.textContent = `${timeLeft} seconds.`;
+        timerDisplay.textContent = `${timeLeft} second${timeLeft === 1 ? "" : "s"}.`;
       }
 
       const countdownInterval = setInterval(() => {
         timeLeft--;
         if (timeLeft > 0) {
-          if (timerDisplay) timerDisplay.textContent = `${timeLeft} seconds.`;
+          if (timerDisplay) timerDisplay.textContent = `${timeLeft} second${timeLeft === 1 ? "" : "s"}.`;
         } else {
           clearInterval(countdownInterval);
           cloakOverlay.classList.add("hidden");
