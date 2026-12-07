@@ -13,6 +13,17 @@ jobs:
       - name: Apply patch
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('.patch/part00')
+          b = bytearray(p.read_bytes())
+          if len(b) != 7000:
+              raise SystemExit('part00 is the wrong length')
+          b[521] = ord('R')
+          p.write_bytes(b)
+          q = Path('.patch/part05')
+          q.write_bytes(q.read_bytes()[:7000])
+          PY
           cat .patch/part* | base64 -d | gunzip > /tmp/changes.patch
           test "$(sha256sum /tmp/changes.patch | cut -d' ' -f1)" = "8f892675e1e5a4b32b6ef67e13a55805fe14b06283847c8342f8c521257e1a8f"
           git apply --index /tmp/changes.patch
