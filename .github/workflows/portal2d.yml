@@ -1,0 +1,31 @@
+name: Add Portal 2D
+on:
+  push:
+    paths:
+      - .github/workflows/portal2d.yml
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Add the game card
+        run: |
+          set -e
+          git apply --check .patch/portal2d.patch
+          git apply .patch/portal2d.patch
+          sed -i 's/main.js?v=20261207auth8/main.js?v=20261207portal1/' index.html
+          grep -q 'main.js?v=20261207portal1' index.html
+          grep -q 'id: "portal-2d"' JS/main.js
+          test -f Games/_covers/portal-2d.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add JS/main.js index.html Games/_covers/portal-2d.svg
+          git commit -m "Add Portal 2D to the game library"
+          git push
+          git rm .github/workflows/portal2d.yml .patch/portal2d.patch
+          git commit -m "Remove temporary Portal 2D workflow"
+          git push
