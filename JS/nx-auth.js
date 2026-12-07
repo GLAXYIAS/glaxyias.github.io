@@ -166,6 +166,8 @@
   function blockLockedEvent(event) {
     if (!document.documentElement.classList.contains('nx-auth-locked')) return;
     if (gate && event.target && gate.contains(event.target)) return;
+    var tosGate = document.getElementById('nx-tos-gate');
+    if (tosGate && event.target && tosGate.contains(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
     if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
@@ -174,6 +176,7 @@
   function setBackgroundInert(on) {
     Array.prototype.forEach.call(document.body.children, function (el) {
       if (!el || el === gate) return;
+      if (on && el.id === 'nx-tos-gate') return;
       if (on) {
         if (!el.hasAttribute('data-nx-inert')) {
           el.setAttribute('data-nx-inert', '1');

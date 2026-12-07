@@ -415,3 +415,8 @@ html.nx-auth-locked body {
     animation-duration: 2s;
   }
 }
+
+/* Keep the Terms of Service gate above the sign-in card and clickable. */
+#nx-tos-gate {
+  z-index: 2147483700 !important;
+}
