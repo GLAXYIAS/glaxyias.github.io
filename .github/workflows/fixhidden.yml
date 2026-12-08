@@ -1,0 +1,37 @@
+name: Refresh the favorites down-list
+on: push
+permissions:
+  contents: write
+  actions: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Rebuild the down-list
+        run: |
+          node scripts/build-hidden-games.cjs
+          if git diff --quiet -- JS/nx-hidden-games.js; then
+            echo "Already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add JS/nx-hidden-games.js
+            git commit -m "Drop the fixed Mortal Kombat card from the down-list"
+            git push
+          fi
+      - name: Remove the temporary workflow
+        run: |
+          git pull --rebase
+          git rm -q --ignore-unmatch .github/workflows/fixhidden.yml
+          git commit -m "Remove temporary down-list workflow"
+          git push
+      - name: Re-run the health check and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run code-lint.yml --ref main
+          gh workflow run static.yml --ref main
