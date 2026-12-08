@@ -337,7 +337,7 @@
   function openCropper(src) {
     var overlay = document.createElement('div');
     overlay.id = 'pfp-crop-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2000000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(4,4,6,0.92);';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483550;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(4,4,6,0.92);';
     overlay.innerHTML =
       '<div role="dialog" aria-modal="true" aria-label="Move your profile picture" style="width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#0f0f12;border:1px solid rgba(255,138,0,0.5);border-radius:14px;padding:20px;box-sizing:border-box;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,0.6);">' +
         '<h3 style="margin:0 0 6px;font-size:1.15rem;">Move your picture</h3>' +
