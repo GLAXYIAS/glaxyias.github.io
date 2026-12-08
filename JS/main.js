@@ -11086,187 +11086,103 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const settingsBtn = document.getElementById('settingsBtn');
   if (settingsBtn) {
-    settingsBtn.onclick = (e) => {
-      e.preventDefault();
+    const closeSettingsModal = () => {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.style.display = 'none';
+    };
+
+    const openSettingsModal = (e) => {
+      if (e) e.preventDefault();
 
       let modal = document.getElementById('settingsModal');
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'settingsModal';
-        modal.style = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10,10,10,0.95); z-index:999999; display:none; align-items:center; justify-content:center; font-family:sans-serif;";
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', 'Settings');
+        modal.style = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10,10,10,0.95); z-index:2147483600; display:none; align-items:center; justify-content:center; font-family:sans-serif; padding:18px; box-sizing:border-box;';
         document.body.appendChild(modal);
       }
 
       modal.innerHTML = `
-        <div style="background:#0d0d0d; border:2px solid #8b00ff; border-radius:16px; width:90%; max-width:900px; height:80vh; position:relative; box-shadow:0 0 30px rgba(139,0,255,0.3); display:flex; flex-direction:column;">
-          <div style="padding: 20px 30px; border-bottom: 1px solid rgba(139,0,255,0.2); display:flex; justify-content:space-between; align-items:center;">
-            <h2 style="color:#8b00ff; margin:0;">Control Panel Configuration</h2>
-            <button id="closeSettings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; margin-left:auto;">&times;</button>
+        <div style="background:#0d0d0d; border:2px solid #8b00ff; border-radius:16px; width:100%; max-width:900px; height:82vh; max-height:calc(100vh - 36px); position:relative; box-shadow:0 0 30px rgba(139,0,255,0.3); display:flex; flex-direction:column; overflow:hidden;">
+          <div style="padding:16px 22px; border-bottom:1px solid rgba(139,0,255,0.2); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <h2 style="color:#8b00ff; margin:0; font-size:1.35rem;">Control Panel Configuration</h2>
+            <div style="display:flex; align-items:center; gap:14px; margin-left:auto;">
+              <a href="/Settings/settings.html" style="color:#ffb25e; font-size:0.85rem; text-decoration:underline; white-space:nowrap;">Open full page</a>
+              <button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1;">&times;</button>
+            </div>
           </div>
-          <div id="modal-settings-content" style="flex:1; padding:30px; overflow-y:auto; color:#fff;">
-            <p style="color:#8b00ff; font-weight:bold;">Loading system template parameters...</p>
-          </div>
+          <div id="modal-settings-content" style="flex:1; min-height:0; overflow-y:auto; color:#ffb25e; padding:0;"></div>
         </div>
       `;
       modal.style.display = 'flex';
 
-      const contentDiv = document.getElementById('modal-settings-content');
-if (contentDiv) {
-  contentDiv.innerHTML = '';
-  contentDiv.style.padding = '0';
-  contentDiv.style.overflow = 'hidden';
-  const frame = document.createElement('iframe');
-  frame.addEventListener('load', () => {
-    try {
-      const doc = frame.contentDocument;
-      if (!doc) return;
-      Array.from(doc.querySelectorAll('a')).forEach((a) => {
-        if (/back to home/i.test(a.textContent || '') || a.getAttribute('href') === '../index.html') a.style.display = 'none';
-      });
-      doc.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') modal.style.display = 'none'; });
-    } catch (e) {}
-  });
-  frame.src = '../Settings/settings.html?v=20261208modal2';
-  frame.title = 'Settings';
-  frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#000;';
-  contentDiv.appendChild(frame);
-  const closeBtn = document.getElementById('closeSettings');
-  if (closeBtn) closeBtn.onclick = () => { modal.style.display = 'none'; };
-  modal.onclick = (ev) => { if (ev.target === modal) modal.style.display = 'none'; };
-  if (!modal._nxEsc) {
-    modal._nxEsc = (ev) => { if (ev.key === 'Escape') modal.style.display = 'none'; };
-    document.addEventListener('keydown', modal._nxEsc);
-  }
-  return;
-}
-fetch('../Settings/settings.html?v=20261124darker3', { cache: 'no-store' })
-        .then(res => {
-          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const box = document.getElementById('modal-settings-content');
+      if (!box) return;
+      box.innerHTML = '<p style="color:#8b00ff; font-weight:bold; padding:24px;">Loading settings...</p>';
+
+      const closeBtn = document.getElementById('closeSettings');
+      if (closeBtn) closeBtn.onclick = closeSettingsModal;
+
+      modal.onclick = (ev) => { if (ev.target === modal) closeSettingsModal(); };
+      if (!modal._nxEsc) {
+        modal._nxEsc = (ev) => { if (ev.key === 'Escape') closeSettingsModal(); };
+        document.addEventListener('keydown', modal._nxEsc);
+      }
+
+      const showFallback = () => {
+        box.innerHTML = '<div style="padding:26px; font-family:sans-serif;">' +
+          '<p style="color:#ffb25e; font-size:1rem; margin:0 0 16px;">The settings panel did not load. Use the full settings page instead.</p>' +
+          '<a href="/Settings/settings.html" style="display:inline-block; background:#8b00ff; color:#fff; padding:12px 18px; border-radius:8px; text-decoration:none; font-weight:bold;">Open the settings page</a>' +
+          '</div>';
+      };
+
+      fetch('/Settings/settings.html?nxmodal=1', { cache: 'no-store' })
+        .then((res) => {
+          if (!res.ok) throw new Error('Settings request failed: ' + res.status);
           return res.text();
         })
-        .then(html => {
-          const contentDiv = document.getElementById('modal-settings-content');
-          if (contentDiv) {
-            contentDiv.innerHTML = html;
+        .then((html) => {
+          if (!document.body.contains(modal) || modal.style.display === 'none') return;
 
-            const currentTheme = localStorage.getItem('selectedTheme') || 'default';
-            const themeCards = contentDiv.querySelectorAll('.theme-card');
-            themeCards.forEach(card => {
-              if (card.getAttribute('data-theme') === currentTheme) {
-                card.style.borderColor = "#8b00ff";
-                card.style.background = "rgba(139, 0, 255, 0.15)";
-              }
-              card.onclick = () => {
-                themeCards.forEach(c => {
-                  c.style.borderColor = "transparent";
-                  c.style.background = "rgba(255,255,255,0.03)";
-                });
-                card.style.borderColor = "#8b00ff";
-                card.style.background = "rgba(139, 0, 255, 0.15)";
-                const selected = card.getAttribute('data-theme');
-                localStorage.setItem('selectedTheme', selected);
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const wrap = document.createElement('div');
+          wrap.className = 'nx-settings-inline';
+          wrap.style.cssText = 'padding:20px 18px 40px; box-sizing:border-box; min-height:100%; background:#000; color:#ffb25e; font-family:sans-serif;';
 
-                if (typeof window.applyTheme === 'function') window.applyTheme(selected);
-              };
-            });
+          Array.from(doc.body.children).forEach((node) => {
+            if (node.tagName === 'SCRIPT' || node.tagName === 'LINK') return;
+            wrap.appendChild(document.importNode(node, true));
+          });
 
-            const splashCheckbox = document.getElementById('toggle-study-cloak');
-            if (splashCheckbox) {
-              splashCheckbox.checked = localStorage.getItem('disableStudyCloak') === 'true';
-              splashCheckbox.onchange = (e) => {
-                localStorage.setItem('disableStudyCloak', e.target.checked ? 'true' : 'false');
-              };
-            }
+          Array.from(wrap.querySelectorAll('a')).forEach((a) => {
+            const label = (a.textContent || '').replace(/\s+/g, ' ').trim();
+            if (/return home/i.test(label) || a.getAttribute('href') === '../index.html') a.style.display = 'none';
+          });
 
-            const iframeToggle = document.getElementById('toggle-use-iframe');
-            if (iframeToggle) {
-              // default OFF: games launch straight from the card, no iframe
-              iframeToggle.checked = localStorage.getItem('nx_use_iframe_v2') === 'true';
-              iframeToggle.onchange = (e) => {
-                localStorage.setItem('nx_use_iframe_v2', e.target.checked ? 'true' : 'false');
-              };
-            }
+          box.innerHTML = '';
+          box.appendChild(wrap);
 
-            const cloakSelector = document.getElementById('cloakSelector');
-            if (cloakSelector) {
-              const savedCloak = localStorage.getItem('savedCloak');
-              if (savedCloak) cloakSelector.value = savedCloak;
-              cloakSelector.onchange = (e) => {
-                if (e.target.value === "none") {
-                  localStorage.removeItem('savedCloak');
-                } else {
-                  localStorage.setItem('savedCloak', e.target.value);
-                }
-              };
-            }
-
-            const autoLaunchCheckbox = document.getElementById('toggle-auto-launch');
-            const autoLaunchOptionsDiv = document.getElementById('auto-launch-options');
-            const autoLaunchEnvSelect = document.getElementById('auto-launch-environment');
-
-            if (autoLaunchCheckbox && autoLaunchOptionsDiv && autoLaunchEnvSelect) {
-              const isAutoLaunchOn = localStorage.getItem('autoLaunchEnabled') === 'true';
-              autoLaunchCheckbox.checked = isAutoLaunchOn;
-              autoLaunchEnvSelect.value = localStorage.getItem('autoLaunchEnv') || 'about:blank';
-
-              if (isAutoLaunchOn) autoLaunchOptionsDiv.style.display = 'block';
-
-              autoLaunchCheckbox.onchange = (e) => {
-                localStorage.setItem('autoLaunchEnabled', e.target.checked ? 'true' : 'false');
-                autoLaunchOptionsDiv.style.display = e.target.checked ? 'block' : 'none';
-              };
-
-              autoLaunchEnvSelect.onchange = (e) => {
-                localStorage.setItem('autoLaunchEnv', e.target.value);
-              };
-            }
-
-            const shortcutInput = document.getElementById('panicShortcut');
-            const panicLinkInput = document.getElementById('panicLink');
-            const savePanicBtn = document.getElementById('savePanic');
-
-            if (shortcutInput && panicLinkInput && savePanicBtn) {
-              const savedPanicKey = localStorage.getItem('panicKey') || 'b';
-              const savedPanicBlocker = localStorage.getItem('panicBlocker') || 'goguardian';
-              const savedPanicUrl = localStorage.getItem('panicUrl') || 'https://classroom.google.com';
-
-              let tempKey = savedPanicKey;
-              shortcutInput.onkeydown = (e) => {
-                e.preventDefault();
-                if (["Control", "Shift", "Alt", "Meta", "Escape"].includes(e.key)) return;
-                tempKey = e.key.toLowerCase();
-                shortcutInput.value = `Key: ${e.key.toUpperCase()}`;
-              };
-
-              savePanicBtn.onclick = () => {
-                localStorage.setItem('panicKey', tempKey);
-                localStorage.setItem('panicUrl', panicLinkInput.value.trim());
-
-                savePanicBtn.textContent = "Saved Successfully!";
-                savePanicBtn.style.background = "#10b981";
-                setTimeout(() => {
-                  savePanicBtn.textContent = "Save Panic Settings";
-                  savePanicBtn.style.background = "#8b00ff";
-                }, 2000);
-              };
-            }
+          if (!document.getElementById('nx-settings-backgrounds-css')) {
+            const link = document.createElement('link');
+            link.id = 'nx-settings-backgrounds-css';
+            link.rel = 'stylesheet';
+            link.href = '/Settings/backgrounds.css?v=20261125bggrid';
+            document.head.appendChild(link);
           }
 
-          const modalCloseBtn = document.getElementById('closeSettings');
-          if (modalCloseBtn) {
-            modalCloseBtn.onclick = () => { modal.style.display = 'none'; };
-          }
+          const script = document.createElement('script');
+          script.src = '/Settings/standalone-settings.js?nxmodal=' + Date.now();
+          script.onerror = () => { /* the page still shows even if the controls do not start */ };
+          document.body.appendChild(script);
         })
-        .catch(err => {
-          console.error("Modal operational crash trace:", err);
-          const contentDiv = document.getElementById('modal-settings-content');
-          if (contentDiv) {
-            contentDiv.innerHTML = `<p style="color:#ff3333;">Failed parsing setup resources within current active viewport.</p>`;
-          }
-        });
+        .catch(showFallback);
     };
-  }
 
+    settingsBtn.onclick = openSettingsModal;
+  }
   function setSignInButton(signedIn) {
     const btn = document.getElementById('signInBtn');
     const label = document.getElementById('signInBtnLabel');
