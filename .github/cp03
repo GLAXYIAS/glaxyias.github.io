@@ -1,0 +1,60 @@
+diff --git a/chat/nx-chat-media.js b/chat/nx-chat-media.js
+index 2a4735a..344168e 100644
+--- a/chat/nx-chat-media.js
++++ b/chat/nx-chat-media.js
+@@ -254,17 +254,13 @@
+     var box = document.getElementById('chat-messages');
+     if (box) box.scrollTop = box.scrollHeight;
+ 
+-    fetch(API + '/push-test', {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json' },
+-      keepalive: true,
+-      body: JSON.stringify({
++    if (window.nxNotifyNewMessage) {
++      window.nxNotifyNewMessage({
+         title: currentUser(),
+         body: text ? text.slice(0, 120) : (media.marker === AUDIO ? '[Audio]' : '[Video]'),
+-        url: './chat.html',
+         tag: 'general-' + Date.now()
+-      })
+-    }).catch(function () {});
++      });
++    }
+   }
+ 
+   async function sendToPm(media) {
+@@ -293,6 +289,16 @@
+       });
+     }
+ 
++    if (window.nxNotifyNewMessage) {
++      window.nxNotifyNewMessage({
++        username: target.name,
++        title: 'New private message',
++        body: 'Open chat to read it.',
++        tag: 'pm-' + Date.now(),
++        category: 'pm'
++      });
++    }
++
+     clearComposer('pm');
+     // The conversation list refreshes on its own; this reopens the same thread.
+     if (target.handle && typeof window.openPmConversation === 'function') {
+diff --git a/chat/nx-chat-perf.js b/chat/nx-chat-perf.js
+index ad24f2c..d258713 100644
+--- a/chat/nx-chat-perf.js
++++ b/chat/nx-chat-perf.js
+@@ -74,6 +74,30 @@
+   var ROLES_TTL = 20000;
+   var messagePoll = { last: 0, delay: 1000 };
+   var dataGeneration = 0;
++  var pendingRefresh = { general: false, pm: false };
++
++  function forgetMessageCache(scope) {
++    var isPm = scope === 'pm';
++    for (var key in lastGood) {
++      if (isPm
++        ? key.indexOf('/private-messages') !== -1
++        : (key.indexOf('/messages') !== -1 && key.indexOf('/private-messages') === -1)) {
++        delete lastGood[key];
