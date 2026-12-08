@@ -1,0 +1,60 @@
+-        const reg = await navigator.serviceWorker.register('./sw.js?v=20261127-pushmsg1', { scope: './' });
++        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant2', { scope: './' });
+         await navigator.serviceWorker.ready;
+         return reg;
+     } catch (e) {
+@@ -780,6 +800,8 @@ let chatPollingInterval = null;
+ let heartbeatInterval = null;
+ let pmPollingInterval = null;
+ let lastFetchedMessagesHash = null; // Track message hash to prevent re-renders
++let messagesFetchSeq = 0;             // newest message load wins
++let pmFetchSeq = 0;                   // newest PM load wins
+ 
+ // Track active menu state
+ let selectedChatUser = { username: '', handler: '' };
+@@ -2183,6 +2205,7 @@ window.initializeChatEngine = async function() {
+     // ==========================================================================
+     async function fetchMyPrivateConversations() {
+         if (suppressPmRefresh) return;
++        const fetchSeq = ++pmFetchSeq;
+         try {
+             const isFirstPmSync = knownPmIds.size === 0;
+             const r = await fetch(`${TURSO_API_BASE}/private-messages`, { headers: TURSO_HEADERS });
+@@ -2199,6 +2222,7 @@ window.initializeChatEngine = async function() {
+                 return s === me || rec === me || sh === meHandle || rh === meHandle;
+             });
+             all.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
++            if (fetchSeq !== pmFetchSeq) return;
+ 
+             const freshConversations = {};
+             all.forEach(msg => {
+@@ -2460,6 +2484,13 @@ window.initializeChatEngine = async function() {
+                 console.error("PM API error:", res.status, errBody);
+                 throw new Error(errBody.error || ('HTTP ' + res.status));
+             }
++            window.nxNotifyNewMessage({
++                username: recipientUsername,
++                title: 'New private message',
++                body: 'Open chat to read it.',
++                tag: 'pm-' + id,
++                category: 'pm'
++            });
+             if (!pmConversations[activePmHandle]) {
+                 pmConversations[activePmHandle] = {
+                     otherHandle: activePmHandle,
+@@ -2693,11 +2724,18 @@ window.initializeChatEngine = async function() {
+         if (!text) return alert("Write an announcement message first.");
+ 
+         try {
+-            await fetch(`${TURSO_API_BASE}/messages`, {
++            const annRes = await fetch(`${TURSO_API_BASE}/messages`, {
+                 method: 'POST',
+                 headers: TURSO_HEADERS,
+                 body: JSON.stringify({ username: `📢 ${user}`, content: `[ANNOUNCEMENT] ${text}` })
+             });
++            if (!annRes.ok) throw new Error('Announcement HTTP ' + annRes.status);
++            window.nxNotifyNewMessage({
++                title: '📢 ' + user,
++                body: text.slice(0, 120),
++                tag: 'announcement-' + Date.now(),
++                category: 'announcement'
