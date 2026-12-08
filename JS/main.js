@@ -11121,7 +11121,7 @@ if (contentDiv) {
       const doc = frame.contentDocument;
       if (!doc) return;
       Array.from(doc.querySelectorAll('a')).forEach((a) => {
-        if (/back to home/i.test(a.textContent || '')) a.style.display = 'none';
+        if (/back to home/i.test(a.textContent || '') || a.getAttribute('href') === '../index.html') a.style.display = 'none';
       });
       doc.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') modal.style.display = 'none'; });
     } catch (e) {}
