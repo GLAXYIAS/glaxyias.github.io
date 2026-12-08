@@ -149,9 +149,11 @@
     // A real clip goes to the chat's video storage; the message only carries a
     // short link, so the chat stays quick and the video keeps full quality.
     if (marker === VIDEO && file.size > INLINE_MEDIA_BYTES) {
-      staged[which] = { file: file, marker: marker, bytes: file.size };
+      staged[which] = { file: file, marker: marker };
       if (p.thumb) p.thumb.src = VIDEO_ICON;
-      setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ') — press Send');
+      var formatHint = String(file.type || '').toLowerCase() === 'video/quicktime'
+        ? ' (may not play everywhere)' : '';
+      setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ')' + formatHint + ' — press Send');
       if (p.bar) {
         p.bar.dataset.nxMedia = marker;
         p.bar.classList.remove('hidden');
@@ -266,15 +268,6 @@
   }
 
   /* --------------------------------------------- sending the attachment */
-  function readDataUrl(file) {
-    return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
-      reader.onload = function (e) { resolve(e.target.result); };
-      reader.onerror = function () { reject(reader.error || new Error('Could not read that file.')); };
-      reader.readAsDataURL(file);
-    });
-  }
-
   function uploadVideo(file, onProgress) {
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
@@ -312,9 +305,6 @@
       return { marker: media.marker, src: url };
     } catch (err) {
       setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ') — press Send');
-      if (file.size <= INLINE_MEDIA_BYTES) {
-        return { marker: media.marker, src: await readDataUrl(file) };
-      }
       var problem = new Error('video upload failed');
       problem.userMessage = String((err && err.message) || '') || 'That video could not be uploaded. Please try again.';
       throw problem;
