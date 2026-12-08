@@ -20,7 +20,7 @@
   var MAX_AUDIO_BYTES = 3 * 1024 * 1024;
   var MAX_VIDEO_BYTES = 30 * 1024 * 1024;
   // Clips this small still ride inside the message itself, the old way.
-  var INLINE_MEDIA_BYTES = 2.5 * 1024 * 1024;
+  var INLINE_MEDIA_BYTES = 3 * 1024 * 1024;
   var staged = { main: null, pm: null };
   var sending = false;
 
@@ -279,6 +279,7 @@
     return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('POST', API + '/media?u=' + encodeURIComponent(currentUser()));
+      xhr.timeout = 600000;
       xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
       if (xhr.upload) {
         xhr.upload.onprogress = function (e) {
@@ -311,7 +312,7 @@
       return { marker: media.marker, src: url };
     } catch (err) {
       setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ') — press Send');
-      if (file.size <= MAX_AUDIO_BYTES) {
+      if (file.size <= INLINE_MEDIA_BYTES) {
         return { marker: media.marker, src: await readDataUrl(file) };
       }
       var problem = new Error('video upload failed');
@@ -396,6 +397,8 @@
     var which = form && form.id === 'chat-form' ? 'main'
       : (form && form.id === 'pm-thread-form' ? 'pm' : '');
     if (!which || !staged[which]) return;
+    // An edit or another handler has already taken this submit.
+    if (e.defaultPrevented) return;
 
     e.preventDefault();
     e.stopImmediatePropagation();
