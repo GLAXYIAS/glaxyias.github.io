@@ -1,0 +1,54 @@
+diff --git a/chat/chat.html b/chat/chat.html
+index 452fb91..9f4672b 100644
+--- a/chat/chat.html
++++ b/chat/chat.html
+@@ -1,6 +1,6 @@
+ <!DOCTYPE html>
+ <html lang="en">
+-<head><script src="/chat/nx-chat-perf.js?v=20261208instant2" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
++<head><script src="/chat/nx-chat-perf.js?v=20261208instant3" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title id="page-title">NULL Grades</title>
+@@ -692,7 +692,7 @@
+ <script src="https://cdn.jsdelivr.net/gh/glaeesas/badwordfilter@main/badword.js"></script>
+ <script src="avatar-safe.js"></script>
+ <script src="../BAN/guard.js"></script>
+-<script src="chat.js?v=20261208instant2"></script>
++<script src="chat.js?v=20261208instant3"></script>
+ <script src="lightbox.js"></script>
+ <script src="chat-actions.js?v=20261207users4"></script>
+ <script src="nx-chat-media.js?v=20261208instant2"></script>
+diff --git a/chat/chat.js b/chat/chat.js
+index a40bd38..6026814 100644
+--- a/chat/chat.js
++++ b/chat/chat.js
+@@ -260,7 +260,7 @@ function savePushUsername(username) {
+ async function ensureServiceWorker() {
+     if (!('serviceWorker' in navigator)) return null;
+     try {
+-        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant2', { scope: './' });
++        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant3', { scope: './' });
+         await navigator.serviceWorker.ready;
+         return reg;
+     } catch (e) {
+@@ -2991,7 +2991,15 @@ window.initializeChatEngine = async function() {
+         get input() { return document.getElementById('message-input'); },
+         get form() { return document.getElementById('chat-form'); },
+         forceRefresh: () => { lastFetchedMessagesHash = null; return fetchMessages(); },
+-        forceRefreshPm: () => { if (typeof fetchMyPrivateConversations === 'function') return fetchMyPrivateConversations(); }
++        forceRefreshPm: () => {
++            if (typeof fetchMyPrivateConversations !== 'function') return;
++            // A push can land while a new PM is opening, when the list is paused
++            // for 500ms. Retry once that pause ends instead of dropping it.
++            if (suppressPmRefresh) {
++                return new Promise((resolve) => setTimeout(() => resolve(fetchMyPrivateConversations()), 600));
++            }
++            return fetchMyPrivateConversations();
++        }
+     };
+ 
+     const msgInput = document.getElementById('message-input');
+diff --git a/chat/nx-chat-perf.js b/chat/nx-chat-perf.js
+index d258713..d8aa664 100644
+--- a/chat/nx-chat-perf.js
