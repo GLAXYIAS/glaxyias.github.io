@@ -11110,7 +11110,18 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       modal.style.display = 'flex';
 
-      fetch('../Settings/settings.html?v=20261124darker3', { cache: 'no-store' })
+      const contentDiv = document.getElementById('modal-settings-content');
+if (contentDiv) {
+  contentDiv.style.padding = '0';
+  contentDiv.style.overflow = 'hidden';
+  const frame = document.createElement('iframe');
+  frame.src = '../Settings/settings.html?v=20261208modal1';
+  frame.title = 'Settings';
+  frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#000;';
+  contentDiv.appendChild(frame);
+  return;
+}
+fetch('../Settings/settings.html?v=20261124darker3', { cache: 'no-store' })
         .then(res => {
           if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
           return res.text();
