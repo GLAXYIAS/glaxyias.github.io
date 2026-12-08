@@ -1,0 +1,30 @@
+diff --git a/chat/chat.html b/chat/chat.html
+index 9f4672b..8a39f52 100644
+--- a/chat/chat.html
++++ b/chat/chat.html
+@@ -1,6 +1,6 @@
+ <!DOCTYPE html>
+ <html lang="en">
+-<head><script src="/chat/nx-chat-perf.js?v=20261208instant3" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
++<head><script src="/chat/nx-chat-perf.js?v=20261208instant4" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title id="page-title">NULL Grades</title>
+diff --git a/chat/nx-chat-perf.js b/chat/nx-chat-perf.js
+index d8aa664..d5f5877 100644
+--- a/chat/nx-chat-perf.js
++++ b/chat/nx-chat-perf.js
+@@ -258,6 +258,13 @@
+     // Only hit the network when a push actually arrived while hidden. A plain
+     // tab switch must not throw away the cached list and re-download history.
+     if (needGeneral) refreshNow();
++    else if (!alertsReady) {
++      // No push subscription means no instant alert, so ask for a normal read
++      // when the tab comes back. The cache layer serves it cheaply when the
++      // last answer is still fresh, and never re-downloads the whole history.
++      var run = window.refreshChatMessages;
++      if (typeof run === 'function') { try { run(); } catch (e) {} }
++    }
+   });
+ 
+   /* ------------------------------------------- turn on alerts (data saver) */
