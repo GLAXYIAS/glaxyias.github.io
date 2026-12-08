@@ -503,6 +503,20 @@
     var parsed = new DOMParser().parseFromString(shell, 'text/html');
     popupDoc.title = parsed.title || 'Game';
 
+    /* This tab is not a game address, so its own guard has to be started
+       here. The tag is added first so a blocked or old home-page script
+       cannot leave the game tab without the warning. */
+    try {
+      popup.__nxCloseGuardTab = true;
+      var guardScript = popupDoc.createElement('script');
+      guardScript.src = '/JS/nx-close-guard.js?v=20261208all2';
+      guardScript.async = false;
+      guardScript.onload = function () {
+        try { popup.nxCloseGuard.attachPopup(popup); } catch (e) {}
+      };
+      popupDoc.head.appendChild(guardScript);
+    } catch (e) {}
+
     var i;
     for (i = 0; i < parsed.head.childNodes.length; i++) {
       var headNode = parsed.head.childNodes[i];

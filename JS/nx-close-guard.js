@@ -33,6 +33,10 @@
      address. /Games/GameSaveData/ belongs to the site, not to a game. */
   function isGamePath(path) {
     try {
+      /* A standalone game can mark its guard tag, so a newly added game page
+         does not need a matching name in this list before the warning works. */
+      var here = document.currentScript;
+      if (here && here.getAttribute && here.getAttribute('data-nx-close-guard') === 'root') return true;
       path = String(path || window.location.pathname || '');
       if (path.indexOf('/Games/') === 0) {
         return path.indexOf('/Games/GameSaveData/') !== 0;
@@ -147,7 +151,7 @@
   function attachPopup(w) {
     if (!w) return false;
     try {
-      if (w.__nxCloseGuardTab) return true;
+      if (w.__nxCloseGuardTab && w[TOP_KEY]) return true;
       w.__nxCloseGuardTab = true;
       var guard = topGuard(w);
       if (!guard) return false;
@@ -189,7 +193,11 @@
 
   /* ---- the page itself is a game --------------------------------------- */
 
-  if (isGamePath()) {
+  if (window.__nxCloseGuardTab) {
+    /* The guarded game tab has its own copy of this file. If the opener's
+       guard was missing, this copy still puts the warning on the tab. */
+    attachPopup(window);
+  } else if (isGamePath()) {
     if (window.top !== window.self) {
       guardFrame();
     } else {
@@ -216,6 +224,7 @@
         if (window.top !== window.self) {
           return !!(window.top[TOP_KEY] && window.top[TOP_KEY].armed);
         }
+        if (window[TOP_KEY] && window[TOP_KEY].armed) return true;
         return !!(window.__nxCloseGuardSelf && window.__nxCloseGuardSelf.armed);
       } catch (e) {
         return false;

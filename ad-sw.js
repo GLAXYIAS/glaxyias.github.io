@@ -127,14 +127,7 @@ function withSiteCache(response) {
   if (!response.ok || response.status === 206 || response.status === 304) return response;
   var headers = new Headers(response.headers);
   var type = headers.get('content-type') || '';
-  var path = '';
-  try { path = new URL(response.url).pathname; } catch (e) {}
-  /* The guard and the first-script loader change more often than a game
-     asset, so let a fix reach players in a minute instead of an hour. */
-  var short = /^\/JS\/(?:adblock|nx-close-guard|game-about-blank)\.js$/i.test(path);
-  headers.set('Cache-Control', short
-    ? 'public, max-age=60'
-    : (/text\/html/i.test(type) ? 'public, max-age=300' : 'public, max-age=3600'));
+  headers.set('Cache-Control', /text\/html/i.test(type) ? 'public, max-age=300' : 'public, max-age=3600');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -274,7 +267,7 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261208all1"></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261208all2"></script>';
 var TOS_GATE_TAG = '<script src="' + self.location.origin + '/JS/tos-gate.js?v=20261202gate1" defer></script>';
 
 function injectCloseGuard(html) {
