@@ -321,7 +321,17 @@
 
     var ready = await prepareMedia(media, 'main');
     await post('/messages', { username: currentUser(), content: ready.marker + ready.src });
-    if (text) await post('/messages', { username: currentUser(), content: text });
+    if (text) {
+      try {
+        await post('/messages', { username: currentUser(), content: text });
+      } catch (textErr) {
+        // The clip is already sent; keep the text so one more tap sends it,
+        // and drop the attachment so the video is not posted twice.
+        clearStaged('main', true);
+        alert('Your video was sent. The text did not go through — press Send to try it again.');
+        return;
+      }
+    }
 
     clearComposer('main');
     if (window.nxChatCtx && window.nxChatCtx.forceRefresh) await window.nxChatCtx.forceRefresh();
@@ -355,14 +365,20 @@
       created_at: new Date().toISOString()
     });
     if (text) {
-      await post('/private-messages', {
-        id: newId(),
-        sender_username: sender,
-        recipient_username: target.name,
-        content: text,
-        is_read: 0,
-        created_at: new Date().toISOString()
-      });
+      try {
+        await post('/private-messages', {
+          id: newId(),
+          sender_username: sender,
+          recipient_username: target.name,
+          content: text,
+          is_read: 0,
+          created_at: new Date().toISOString()
+        });
+      } catch (textErr) {
+        clearStaged('pm', true);
+        alert('Your video was sent. The text did not go through — press Send to try it again.');
+        return;
+      }
     }
 
     if (window.nxNotifyNewMessage) {
