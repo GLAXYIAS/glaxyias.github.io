@@ -17,7 +17,10 @@
   var VIDEO = '[[VIDEO]]';
   var AUDIO_ICON = 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b5/emoji.svg';
   var VIDEO_ICON = 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3ac/emoji.svg';
-  var MAX_BYTES = 3 * 1024 * 1024;
+  var MAX_AUDIO_BYTES = 3 * 1024 * 1024;
+  var MAX_VIDEO_BYTES = 30 * 1024 * 1024;
+  // Clips this small still ride inside the message itself, the old way.
+  var INLINE_MEDIA_BYTES = 2.5 * 1024 * 1024;
   var staged = { main: null, pm: null };
   var sending = false;
 
@@ -51,7 +54,9 @@
     if (document.getElementById('nx-chat-display-css')) return;
     var style = document.createElement('style');
     style.id = 'nx-chat-display-css';
-    style.textContent = '.message-text-bubble{white-space:pre-line;}';
+    style.textContent = '.message-text-bubble{white-space:pre-line;}'
+      + '.nx-media-video{display:block;max-width:100%;max-height:280px;border-radius:8px;background:#000;}'
+      + '.nx-media-audio{max-width:100%;}';
     (document.head || document.documentElement).appendChild(style);
   }
   addDisplayStyle();
@@ -108,6 +113,11 @@
     if (p.fileInput && hideBar) p.fileInput.value = '';
   }
 
+  function sizeLabel(bytes) {
+    var mb = Number(bytes || 0) / (1024 * 1024);
+    return (mb >= 9.95 ? Math.round(mb) : mb.toFixed(1)) + 'MB';
+  }
+
   function stage(which, file) {
     var type = String((file && file.type) || '');
     if (type.indexOf('image/') === 0) {
@@ -124,14 +134,31 @@
     if (!marker) return;
 
     var p = parts(which);
-    if (file.size > MAX_BYTES) {
-      alert('Please choose an audio or video file smaller than 3MB.');
+    var maxBytes = marker === VIDEO ? MAX_VIDEO_BYTES : MAX_AUDIO_BYTES;
+    if (file.size > maxBytes) {
+      alert(marker === VIDEO
+        ? 'Please choose a video smaller than 30MB.'
+        : 'Please choose an audio file smaller than 3MB.');
       if (p.fileInput) p.fileInput.value = '';
       return;
     }
 
     // Remove an image the chat had staged, so only one attachment goes out.
     if (p.cancel) p.cancel.click();
+
+    // A real clip goes to the chat's video storage; the message only carries a
+    // short link, so the chat stays quick and the video keeps full quality.
+    if (marker === VIDEO && file.size > INLINE_MEDIA_BYTES) {
+      staged[which] = { file: file, marker: marker, bytes: file.size };
+      if (p.thumb) p.thumb.src = VIDEO_ICON;
+      setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ') — press Send');
+      if (p.bar) {
+        p.bar.dataset.nxMedia = marker;
+        p.bar.classList.remove('hidden');
+      }
+      if (p.fileInput) p.fileInput.value = '';
+      return;
+    }
 
     var reader = new FileReader();
     reader.onload = function (evt) {
@@ -238,6 +265,61 @@
     return 'pm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
   }
 
+  /* --------------------------------------------- sending the attachment */
+  function readDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function (e) { resolve(e.target.result); };
+      reader.onerror = function () { reject(reader.error || new Error('Could not read that file.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function uploadVideo(file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', API + '/media?u=' + encodeURIComponent(currentUser()));
+      xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
+      if (xhr.upload) {
+        xhr.upload.onprogress = function (e) {
+          if (e.lengthComputable && typeof onProgress === 'function') onProgress(e.loaded / e.total);
+        };
+      }
+      xhr.onload = function () {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300 && data && data.url) resolve(data.url);
+        else reject(new Error((data && (data.message || data.error)) || ('Upload failed (' + xhr.status + ')')));
+      };
+      xhr.onerror = function () { reject(new Error('The upload could not reach the server.')); };
+      xhr.ontimeout = function () { reject(new Error('The upload took too long.')); };
+      xhr.send(file);
+    });
+  }
+
+  // Hands the message something it can show: a hosted link for a real clip,
+  // or the old inline copy for small files and as a last resort.
+  async function prepareMedia(media, which) {
+    if (!media || !media.file) return { marker: media.marker, src: media.dataUrl };
+    var p = parts(which);
+    var file = media.file;
+    setPreviewLabel(p.bar, 'Uploading video… 0%');
+    try {
+      var url = await uploadVideo(file, function (part) {
+        setPreviewLabel(p.bar, 'Uploading video… ' + Math.min(99, Math.round(part * 100)) + '%');
+      });
+      return { marker: media.marker, src: url };
+    } catch (err) {
+      setPreviewLabel(p.bar, 'Video attached (' + sizeLabel(file.size) + ') — press Send');
+      if (file.size <= MAX_AUDIO_BYTES) {
+        return { marker: media.marker, src: await readDataUrl(file) };
+      }
+      var problem = new Error('video upload failed');
+      problem.userMessage = String((err && err.message) || '') || 'That video could not be uploaded. Please try again.';
+      throw problem;
+    }
+  }
+
   async function sendToGeneral(media) {
     var p = parts('main');
     var text = p.input ? p.input.value.trim() : '';
@@ -246,7 +328,8 @@
       return;
     }
 
-    await post('/messages', { username: currentUser(), content: media.marker + media.dataUrl });
+    var ready = await prepareMedia(media, 'main');
+    await post('/messages', { username: currentUser(), content: ready.marker + ready.src });
     if (text) await post('/messages', { username: currentUser(), content: text });
 
     clearComposer('main');
@@ -271,11 +354,12 @@
     if (!target.name) { alert('Pick a conversation first.'); return; }
 
     var sender = currentUser();
+    var ready = await prepareMedia(media, 'pm');
     await post('/private-messages', {
       id: newId(),
       sender_username: sender,
       recipient_username: target.name,
-      content: media.marker + media.dataUrl,
+      content: ready.marker + ready.src,
       is_read: 0,
       created_at: new Date().toISOString()
     });
@@ -322,7 +406,7 @@
     var job = which === 'main' ? sendToGeneral(media) : sendToPm(media);
     job.catch(function (err) {
       console.error('Media send failed:', err);
-      alert('Could not send that message. Please try again.');
+      alert((err && err.userMessage) || 'Could not send that message. Please try again.');
     }).then(function () {
       sending = false;
     });
