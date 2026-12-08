@@ -199,10 +199,11 @@ self.addEventListener('push', (event) => {
 
     const [username, prefs] = await Promise.all([readPushUsername(), readPushPrefs()]);
     const category = classifyPush(data, username);
-    if (!shouldShowPush(category, prefs)) return;
-    // Tell any open chat tab that there is something new. The page then loads
-    // the list once, instead of the chat downloading it on a fast timer.
+    // Tell any open chat tab that there is something new even when this device
+    // has notification popups switched off for that channel. The notification
+    // itself still follows the user's preferences below.
     const visible = await notifyChatClients(data, category);
+    if (!shouldShowPush(category, prefs)) return;
     // A visible tab already shows the new message and handles its own alerts.
     // Test pushes deliberately show a notification too.
     if (category !== 'test' && visible) return;

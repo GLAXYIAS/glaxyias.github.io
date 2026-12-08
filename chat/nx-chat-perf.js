@@ -74,6 +74,30 @@
   var ROLES_TTL = 20000;
   var messagePoll = { last: 0, delay: 1000 };
   var dataGeneration = 0;
+  var pendingRefresh = { general: false, pm: false };
+
+  function forgetMessageCache(scope) {
+    var isPm = scope === 'pm';
+    for (var key in lastGood) {
+      if (isPm
+        ? key.indexOf('/private-messages') !== -1
+        : (key.indexOf('/messages') !== -1 && key.indexOf('/private-messages') === -1)) {
+        delete lastGood[key];
+      }
+    }
+    for (var key in inFlight) {
+      if (isPm
+        ? key.indexOf('/private-messages') !== -1
+        : (key.indexOf('/messages') !== -1 && key.indexOf('/private-messages') === -1)) {
+        delete inFlight[key];
+      }
+    }
+    dataGeneration += 1;
+    if (!isPm) {
+      messagePoll.last = 0;
+      messagePoll.delay = 0;
+    }
+  }
 
   function reply(text) {
     return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -132,17 +156,8 @@
     if ((method === 'POST' || method === 'PATCH' || method === 'DELETE') && url.indexOf(API) !== -1) {
       var isPmPost = url.indexOf('/private-messages') !== -1;
       var isMsgPost = !isPmPost && url.indexOf('/messages') !== -1;
-      if (isPmPost || isMsgPost) {
-        for (var key in lastGood) {
-          if (isPmPost
-            ? key.indexOf('/private-messages') !== -1
-            : (key.indexOf('/messages') !== -1 && key.indexOf('/private-messages') === -1)) {
-            delete lastGood[key];
-          }
-        }
-        dataGeneration += 1;
-        if (isMsgPost) { messagePoll.last = 0; messagePoll.delay = 0; }
-      }
+      if (isPmPost) forgetMessageCache('pm');
+      else if (isMsgPost) forgetMessageCache('general');
     }
 
     if (method !== 'GET' || url.indexOf(API) === -1) return nativeFetch.apply(window, arguments);
@@ -200,7 +215,29 @@
   };
 
   /* ------------------------------------- instant refresh on a message alert */
-  function refreshNow() {
+  function refreshNow(category) {
+    // A hidden tab does not need the whole list right now. Remember which list
+    // changed and load it once when the chat is looked at again.
+    if (document.hidden) {
+      if (category === 'pm') pendingRefresh.pm = true;
+      else pendingRefresh.general = true;
+      return;
+    }
+    // A push means the list changed. Drop cached and in-flight copies and force
+    // the next read to hit the network, otherwise the refresh can join an old
+    // download and the new message waits for the slow backup poll.
+    forgetMessageCache(category === 'pm' ? 'pm' : 'general');
+    var ctx = window.nxChatCtx;
+    if (category === 'pm') {
+      if (ctx && typeof ctx.forceRefreshPm === 'function') {
+        try { ctx.forceRefreshPm(); } catch (e) {}
+      }
+      return;
+    }
+    if (ctx && typeof ctx.forceRefresh === 'function') {
+      try { ctx.forceRefresh(); } catch (e) {}
+      return;
+    }
     var run = window.refreshChatMessages;
     if (typeof run !== 'function') return;
     try { run(); } catch (e) {}
@@ -208,11 +245,17 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
       var msg = event.data || {};
-      if (msg.type === 'nx-new-message') refreshNow();
+      if (msg.type === 'nx-new-message') refreshNow(msg.category);
     });
   }
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) refreshNow();
+    if (document.hidden) return;
+    var needPm = pendingRefresh.pm;
+    var needGeneral = pendingRefresh.general;
+    pendingRefresh.pm = false;
+    pendingRefresh.general = false;
+    if (needPm) refreshNow('pm');
+    if (needGeneral || !needPm) refreshNow();
   });
 
   /* ------------------------------------------- turn on alerts (data saver) */
@@ -230,7 +273,7 @@
   function enableAlerts() {
     return Notification.requestPermission().then(function (result) {
       if (result !== 'granted') throw new Error('not granted');
-      return navigator.serviceWorker.register('/chat/sw.js?v=20261129alerts1', { scope: '/chat/' });
+      return navigator.serviceWorker.register('/chat/sw.js?v=20261208instant2', { scope: '/chat/' });
     }).then(function (reg) {
       return navigator.serviceWorker.ready.then(function () { return reg; });
     }).then(function (reg) {

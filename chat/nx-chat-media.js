@@ -254,17 +254,13 @@
     var box = document.getElementById('chat-messages');
     if (box) box.scrollTop = box.scrollHeight;
 
-    fetch(API + '/push-test', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
+    if (window.nxNotifyNewMessage) {
+      window.nxNotifyNewMessage({
         title: currentUser(),
         body: text ? text.slice(0, 120) : (media.marker === AUDIO ? '[Audio]' : '[Video]'),
-        url: './chat.html',
         tag: 'general-' + Date.now()
-      })
-    }).catch(function () {});
+      });
+    }
   }
 
   async function sendToPm(media) {
@@ -290,6 +286,16 @@
         content: text,
         is_read: 0,
         created_at: new Date().toISOString()
+      });
+    }
+
+    if (window.nxNotifyNewMessage) {
+      window.nxNotifyNewMessage({
+        username: target.name,
+        title: 'New private message',
+        body: 'Open chat to read it.',
+        tag: 'pm-' + Date.now(),
+        category: 'pm'
       });
     }
 

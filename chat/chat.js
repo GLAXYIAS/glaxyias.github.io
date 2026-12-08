@@ -2,6 +2,26 @@
 const TURSO_API_BASE = 'https://apithingy.jlsniperelite4.workers.dev';
 const TURSO_HEADERS = { 'Content-Type': 'application/json' };
 
+// One place for every new-message alert. The service worker turns it into a
+// notification when needed and tells any open chat tab to load the new row.
+window.nxNotifyNewMessage = function (opts) {
+    if (!opts) return;
+    const payload = {
+        title: opts.title || 'Null X Chat',
+        body: opts.body || 'New message',
+        url: './chat.html',
+        tag: opts.tag || ('general-' + Date.now())
+    };
+    if (opts.username) payload.username = opts.username;
+    if (opts.category) payload.category = opts.category;
+    fetch(TURSO_API_BASE + '/push-test', {
+        method: 'POST',
+        headers: TURSO_HEADERS,
+        body: JSON.stringify(payload),
+        keepalive: true
+    }).catch(() => {});
+};
+
 /** Cloudflare may return { success, users/messages } or a raw array */
 function unwrapList(data, key) {
     if (Array.isArray(data)) return data;
@@ -240,7 +260,7 @@ function savePushUsername(username) {
 async function ensureServiceWorker() {
     if (!('serviceWorker' in navigator)) return null;
     try {
-        const reg = await navigator.serviceWorker.register('./sw.js?v=20261127-pushmsg1', { scope: './' });
+        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant2', { scope: './' });
         await navigator.serviceWorker.ready;
         return reg;
     } catch (e) {
@@ -780,6 +800,8 @@ let chatPollingInterval = null;
 let heartbeatInterval = null;
 let pmPollingInterval = null;
 let lastFetchedMessagesHash = null; // Track message hash to prevent re-renders
+let messagesFetchSeq = 0;             // newest message load wins
+let pmFetchSeq = 0;                   // newest PM load wins
 
 // Track active menu state
 let selectedChatUser = { username: '', handler: '' };
@@ -2183,6 +2205,7 @@ window.initializeChatEngine = async function() {
     // ==========================================================================
     async function fetchMyPrivateConversations() {
         if (suppressPmRefresh) return;
+        const fetchSeq = ++pmFetchSeq;
         try {
             const isFirstPmSync = knownPmIds.size === 0;
             const r = await fetch(`${TURSO_API_BASE}/private-messages`, { headers: TURSO_HEADERS });
@@ -2199,6 +2222,7 @@ window.initializeChatEngine = async function() {
                 return s === me || rec === me || sh === meHandle || rh === meHandle;
             });
             all.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            if (fetchSeq !== pmFetchSeq) return;
 
             const freshConversations = {};
             all.forEach(msg => {
@@ -2460,6 +2484,13 @@ window.initializeChatEngine = async function() {
                 console.error("PM API error:", res.status, errBody);
                 throw new Error(errBody.error || ('HTTP ' + res.status));
             }
+            window.nxNotifyNewMessage({
+                username: recipientUsername,
+                title: 'New private message',
+                body: 'Open chat to read it.',
+                tag: 'pm-' + id,
+                category: 'pm'
+            });
             if (!pmConversations[activePmHandle]) {
                 pmConversations[activePmHandle] = {
                     otherHandle: activePmHandle,
@@ -2693,10 +2724,17 @@ window.initializeChatEngine = async function() {
         if (!text) return alert("Write an announcement message first.");
 
         try {
-            await fetch(`${TURSO_API_BASE}/messages`, {
+            const annRes = await fetch(`${TURSO_API_BASE}/messages`, {
                 method: 'POST',
                 headers: TURSO_HEADERS,
                 body: JSON.stringify({ username: `📢 ${user}`, content: `[ANNOUNCEMENT] ${text}` })
+            });
+            if (!annRes.ok) throw new Error('Announcement HTTP ' + annRes.status);
+            window.nxNotifyNewMessage({
+                title: '📢 ' + user,
+                body: text.slice(0, 120),
+                tag: 'announcement-' + Date.now(),
+                category: 'announcement'
             });
             textEl.value = '';
             alert("Announcement posted to # general.");
@@ -2740,6 +2778,7 @@ window.initializeChatEngine = async function() {
 
     // --- MESSAGE ENGINE (MAIN CHAT) WITH ANTI-FLICKER OPTIMIZATION ---
     async function fetchMessages() {
+        const fetchSeq = ++messagesFetchSeq;
         if (!document.getElementById('chat-messages')) {
             clearInterval(chatPollingInterval);
             clearInterval(heartbeatInterval);
@@ -2761,6 +2800,7 @@ window.initializeChatEngine = async function() {
             const rolesRaw = await rRes.json();
             const roles = Array.isArray(rolesRaw) ? rolesRaw : (rolesRaw && Array.isArray(rolesRaw.roles) ? rolesRaw.roles : (rolesRaw ? [rolesRaw] : []));
             const myProfile = roles.find(r => r && r.username && r.username.trim().toLowerCase() === myUsernameGlobal.trim().toLowerCase());
+            if (fetchSeq !== messagesFetchSeq) return;
             checkModerationAlerts(myProfile);
 
             // Calculate a hash of current messages to avoid re-rendering if nothing changed
@@ -2950,7 +2990,8 @@ window.initializeChatEngine = async function() {
         get isAdmin() { return currentUserIsAdmin; },
         get input() { return document.getElementById('message-input'); },
         get form() { return document.getElementById('chat-form'); },
-        forceRefresh: () => { lastFetchedMessagesHash = null; return fetchMessages(); }
+        forceRefresh: () => { lastFetchedMessagesHash = null; return fetchMessages(); },
+        forceRefreshPm: () => { if (typeof fetchMyPrivateConversations === 'function') return fetchMyPrivateConversations(); }
     };
 
     const msgInput = document.getElementById('message-input');
@@ -2975,24 +3016,14 @@ window.initializeChatEngine = async function() {
         });
         if (!res.ok) return false;
 
-        // The message API stores the row but does not send a closed-tab push.
-        // Broadcast one from the sending client so subscribed devices get a
-        // real notification. The service worker applies channel preferences
-        // and suppresses it on a device that already has chat visible.
         const preview = stripReplyMarker(stripBubbleMarkers(content))
             .replace(/^\[\[IMG\]\].*/, '[Image]')
             .slice(0, 120);
-        fetch(`${TURSO_API_BASE}/push-test`, {
-            method: 'POST',
-            headers: TURSO_HEADERS,
-            body: JSON.stringify({
-                title: user,
-                body: preview || 'New message in general chat',
-                url: './chat.html',
-                tag: 'general-' + Date.now()
-            }),
-            keepalive: true
-        }).catch(() => {});
+        window.nxNotifyNewMessage({
+            title: user,
+            body: preview || 'New message in general chat',
+            tag: 'general-' + Date.now()
+        });
         return true;
     }
 
