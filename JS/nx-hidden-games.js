@@ -493,7 +493,6 @@ window.NX_DOWN_GAME_TITLES = [
   "Tuff",
   "Twitch Tetris",
   "Ultimate Mortal Kombat",
-  "Ultimate Mortal Kombat 3",
   "Undertale",
   "Unity",
   "Unity2019",
