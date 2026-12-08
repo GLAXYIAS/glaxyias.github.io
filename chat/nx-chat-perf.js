@@ -258,10 +258,11 @@
     // Only hit the network when a push actually arrived while hidden. A plain
     // tab switch must not throw away the cached list and re-download history.
     if (needGeneral) refreshNow();
-    else if (!alertsReady) {
-      // No push subscription means no instant alert, so ask for a normal read
-      // when the tab comes back. The cache layer serves it cheaply when the
-      // last answer is still fresh, and never re-downloads the whole history.
+    else if (!alertsReady && (Date.now() - messagePoll.last) > 5000) {
+      // No push subscription means no instant alert. Without a recent read, ask
+      // for a normal one when the tab comes back; the cache layer serves it
+      // cheaply and never re-downloads the whole history. Recent reads are
+      // skipped so quick tab flips do not keep pulling the same big list.
       var run = window.refreshChatMessages;
       if (typeof run === 'function') { try { run(); } catch (e) {} }
     }

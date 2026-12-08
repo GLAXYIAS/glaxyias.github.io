@@ -258,7 +258,8 @@
       window.nxNotifyNewMessage({
         title: currentUser(),
         body: text ? text.slice(0, 120) : (media.marker === AUDIO ? '[Audio]' : '[Video]'),
-        tag: 'general-' + Date.now()
+        tag: 'general-' + Date.now(),
+        category: 'general'
       });
     }
   }

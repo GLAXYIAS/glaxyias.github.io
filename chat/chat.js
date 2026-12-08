@@ -3030,7 +3030,8 @@ window.initializeChatEngine = async function() {
         window.nxNotifyNewMessage({
             title: user,
             body: preview || 'New message in general chat',
-            tag: 'general-' + Date.now()
+            tag: 'general-' + Date.now(),
+            category: 'general'
         });
         return true;
     }
