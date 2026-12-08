@@ -1,0 +1,57 @@
++      return;
++    }
++    if (ctx && typeof ctx.forceRefresh === 'function') {
++      try { ctx.forceRefresh(); } catch (e) {}
++      return;
++    }
+     var run = window.refreshChatMessages;
+     if (typeof run !== 'function') return;
+     try { run(); } catch (e) {}
+@@ -208,11 +245,17 @@
+   if ('serviceWorker' in navigator) {
+     navigator.serviceWorker.addEventListener('message', function (event) {
+       var msg = event.data || {};
+-      if (msg.type === 'nx-new-message') refreshNow();
++      if (msg.type === 'nx-new-message') refreshNow(msg.category);
+     });
+   }
+   document.addEventListener('visibilitychange', function () {
+-    if (!document.hidden) refreshNow();
++    if (document.hidden) return;
++    var needPm = pendingRefresh.pm;
++    var needGeneral = pendingRefresh.general;
++    pendingRefresh.pm = false;
++    pendingRefresh.general = false;
++    if (needPm) refreshNow('pm');
++    if (needGeneral || !needPm) refreshNow();
+   });
+ 
+   /* ------------------------------------------- turn on alerts (data saver) */
+@@ -230,7 +273,7 @@
+   function enableAlerts() {
+     return Notification.requestPermission().then(function (result) {
+       if (result !== 'granted') throw new Error('not granted');
+-      return navigator.serviceWorker.register('/chat/sw.js?v=20261129alerts1', { scope: '/chat/' });
++      return navigator.serviceWorker.register('/chat/sw.js?v=20261208instant2', { scope: '/chat/' });
+     }).then(function (reg) {
+       return navigator.serviceWorker.ready.then(function () { return reg; });
+     }).then(function (reg) {
+diff --git a/chat/sw.js b/chat/sw.js
+index d6616fa..ee8e883 100644
+--- a/chat/sw.js
++++ b/chat/sw.js
+@@ -199,10 +199,11 @@ self.addEventListener('push', (event) => {
+ 
+     const [username, prefs] = await Promise.all([readPushUsername(), readPushPrefs()]);
+     const category = classifyPush(data, username);
+-    if (!shouldShowPush(category, prefs)) return;
+-    // Tell any open chat tab that there is something new. The page then loads
+-    // the list once, instead of the chat downloading it on a fast timer.
++    // Tell any open chat tab that there is something new even when this device
++    // has notification popups switched off for that channel. The notification
++    // itself still follows the user's preferences below.
+     const visible = await notifyChatClients(data, category);
++    if (!shouldShowPush(category, prefs)) return;
+     // A visible tab already shows the new message and handles its own alerts.
+     // Test pushes deliberately show a notification too.
+     if (category !== 'test' && visible) return;
