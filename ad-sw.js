@@ -350,15 +350,18 @@ function injectGuardStream(body) {
   var reader = body.getReader();
   var encoder = new TextEncoder();
   var tag = encoder.encode(CLOSE_GUARD_TAG);
-  var marker = encoder.encode('</head>');
+  var head = encoder.encode('<head');
+  var close = encoder.encode('>');
   var pending = new Uint8Array(0);
   var seen = 0;
   var inserted = false;
+  var lastResort = false;
+  var headAt = -1;
 
-  function find(buf, needle) {
+  function find(buf, needle, from) {
     var last = buf.length - needle.length;
     outer:
-    for (var i = 0; i <= last; i++) {
+    for (var i = from || 0; i <= last; i++) {
       for (var j = 0; j < needle.length; j++) {
         if (buf[i + j] !== needle[j]) continue outer;
       }
@@ -367,56 +370,71 @@ function injectGuardStream(body) {
     return -1;
   }
 
+  /* Read only when the page is ready for more. The old version read as fast
+     as the network could send, which held a whole 70 MB game in memory. */
   return new ReadableStream({
-    start: function (controller) {
-      function pump() {
-        reader.read().then(function (step) {
-          if (step.done) {
-            if (!inserted) {
-              controller.enqueue(pending);
-              controller.enqueue(tag);
-              pending = new Uint8Array(0);
-              inserted = true;
-            }
-            controller.close();
-            return;
-          }
-          if (inserted) {
-            controller.enqueue(step.value);
-            pump();
-            return;
-          }
-          var chunk = step.value;
-          seen += chunk.length;
-          var merged = new Uint8Array(pending.length + chunk.length);
-          merged.set(pending, 0);
-          merged.set(chunk, pending.length);
-          var at = find(merged, marker);
-          if (at !== -1) {
-            controller.enqueue(merged.subarray(0, at));
+    pull: function (controller) {
+      return reader.read().then(function (step) {
+        if (step.done) {
+          if (!inserted) {
+            if (pending.length) controller.enqueue(pending);
             controller.enqueue(tag);
-            controller.enqueue(merged.subarray(at));
-            pending = new Uint8Array(0);
             inserted = true;
-            pump();
+          } else if (lastResort) {
+            controller.enqueue(tag);
+            lastResort = false;
+          }
+          controller.close();
+          return;
+        }
+        if (inserted) {
+          controller.enqueue(step.value);
+          return;
+        }
+        var chunk = step.value;
+        seen += chunk.length;
+        var merged = new Uint8Array(pending.length + chunk.length);
+        merged.set(pending, 0);
+        merged.set(chunk, pending.length);
+        pending = new Uint8Array(0);
+
+        if (headAt === -1) headAt = find(merged, head);
+        if (headAt !== -1) {
+          var at = find(merged, close, headAt + head.length);
+          if (at !== -1) {
+            /* Put the guard just after <head>, before a page's huge inline
+               game script, so it starts even on the 70 MB clients. */
+            controller.enqueue(merged.subarray(0, at + 1));
+            controller.enqueue(tag);
+            controller.enqueue(merged.subarray(at + 1));
+            inserted = true;
             return;
           }
-          /* Keep the possible start of a split marker, release the rest. */
-          var keep = Math.min(merged.length, marker.length - 1);
-          if (merged.length > keep) controller.enqueue(merged.subarray(0, merged.length - keep));
-          pending = merged.slice(merged.length - keep);
-          if (seen > 2 * 1024 * 1024) {
-            /* No head in the first 2 MB: give the page back as it came. */
+          /* Keep the opening tag until its closing '>' arrives. */
+          if (headAt > 0) controller.enqueue(merged.subarray(0, headAt));
+          pending = merged.slice(headAt);
+          headAt = 0;
+          if (pending.length > 64 * 1024) {
             controller.enqueue(pending);
             pending = new Uint8Array(0);
             inserted = true;
           }
-          pump();
-        }).catch(function (error) {
-          controller.error(error);
-        });
-      }
-      pump();
+          return;
+        }
+        /* Keep the possible start of a split <head, release the rest. */
+        var keep = Math.min(merged.length, head.length - 1);
+        if (merged.length > keep) controller.enqueue(merged.subarray(0, merged.length - keep));
+        pending = merged.slice(merged.length - keep);
+        if (seen > 2 * 1024 * 1024) {
+          /* No head in the first 2 MB: give the page back as it came. */
+          if (pending.length) controller.enqueue(pending);
+          pending = new Uint8Array(0);
+          inserted = true;
+          lastResort = true;
+        }
+      }).catch(function (error) {
+        controller.error(error);
+      });
     },
     cancel: function (reason) {
       try { reader.cancel(reason); } catch (e) {}
