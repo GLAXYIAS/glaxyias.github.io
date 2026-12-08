@@ -255,7 +255,9 @@
     pendingRefresh.pm = false;
     pendingRefresh.general = false;
     if (needPm) refreshNow('pm');
-    if (needGeneral || !needPm) refreshNow();
+    // Only hit the network when a push actually arrived while hidden. A plain
+    // tab switch must not throw away the cached list and re-download history.
+    if (needGeneral) refreshNow();
   });
 
   /* ------------------------------------------- turn on alerts (data saver) */
@@ -273,7 +275,7 @@
   function enableAlerts() {
     return Notification.requestPermission().then(function (result) {
       if (result !== 'granted') throw new Error('not granted');
-      return navigator.serviceWorker.register('/chat/sw.js?v=20261208instant2', { scope: '/chat/' });
+      return navigator.serviceWorker.register('/chat/sw.js?v=20261208instant3', { scope: '/chat/' });
     }).then(function (reg) {
       return navigator.serviceWorker.ready.then(function () { return reg; });
     }).then(function (reg) {

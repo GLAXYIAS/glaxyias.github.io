@@ -77,6 +77,19 @@ function isMentioned(text, username) {
   });
 }
 
+function normalizePushName(value) {
+  return String(value == null ? '' : value).trim().toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+// A PM push names its recipient. When this device clearly belongs to a
+// different person, a broadcast /push-test must not refresh or notify it.
+function isPmForAnotherUser(data, category, username) {
+  if (category !== 'pm') return false;
+  const target = normalizePushName(data.username);
+  const self = normalizePushName(username);
+  return !!target && !!self && target !== self;
+}
+
 function classifyPush(data, username) {
   const tag = String(data.tag || '');
   const title = String(data.title || '');
@@ -199,6 +212,7 @@ self.addEventListener('push', (event) => {
 
     const [username, prefs] = await Promise.all([readPushUsername(), readPushPrefs()]);
     const category = classifyPush(data, username);
+    if (isPmForAnotherUser(data, category, username)) return;
     // Tell any open chat tab that there is something new even when this device
     // has notification popups switched off for that channel. The notification
     // itself still follows the user's preferences below.

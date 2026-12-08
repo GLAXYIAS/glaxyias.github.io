@@ -260,7 +260,7 @@ function savePushUsername(username) {
 async function ensureServiceWorker() {
     if (!('serviceWorker' in navigator)) return null;
     try {
-        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant2', { scope: './' });
+        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant3', { scope: './' });
         await navigator.serviceWorker.ready;
         return reg;
     } catch (e) {
@@ -2991,7 +2991,15 @@ window.initializeChatEngine = async function() {
         get input() { return document.getElementById('message-input'); },
         get form() { return document.getElementById('chat-form'); },
         forceRefresh: () => { lastFetchedMessagesHash = null; return fetchMessages(); },
-        forceRefreshPm: () => { if (typeof fetchMyPrivateConversations === 'function') return fetchMyPrivateConversations(); }
+        forceRefreshPm: () => {
+            if (typeof fetchMyPrivateConversations !== 'function') return;
+            // A push can land while a new PM is opening, when the list is paused
+            // for 500ms. Retry once that pause ends instead of dropping it.
+            if (suppressPmRefresh) {
+                return new Promise((resolve) => setTimeout(() => resolve(fetchMyPrivateConversations()), 600));
+            }
+            return fetchMyPrivateConversations();
+        }
     };
 
     const msgInput = document.getElementById('message-input');
