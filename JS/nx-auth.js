@@ -827,6 +827,18 @@
       });
     }
 
+    var foot = gate.querySelector('.nx-auth-foot');
+    if (foot) {
+      var forgotLink = document.createElement('button');
+      forgotLink.type = 'button';
+      forgotLink.className = 'nx-auth-forgot';
+      forgotLink.textContent = 'Forgot password?';
+      forgotLink.style.cssText = 'display:block;margin:12px auto 0;padding:0;border:0;background:none;' +
+        'color:#b98cff;font:inherit;font-size:0.86rem;text-decoration:underline;cursor:pointer;';
+      forgotLink.addEventListener('click', openForgot);
+      foot.parentNode.insertBefore(forgotLink, foot);
+    }
+
     if (userEl && passEl) {
       userEl.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
@@ -874,6 +886,215 @@
     }).catch(function () {
       showRetry('We could not check your sign-in. Check your internet and try again.');
     });
+  }
+
+  var forgotGate = null;
+  var forgotUserEl = null;
+  var forgotPassEl = null;
+  var forgotFindForm = null;
+  var forgotResetForm = null;
+  var forgotQuestionsEl = null;
+  var forgotErrorEl = null;
+  var forgotError2El = null;
+  var forgotSuccessEl = null;
+  var forgotName = '';
+  var forgotAnswers = [];
+
+  function normalizeAnswer(value) {
+    return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function recoveryHash(name, answer) {
+    return sha256Hex(normalizeAnswer(answer) + '|' + String(name || '').toLowerCase() + '|nullx-recovery-v1');
+  }
+
+  function setForgotError(el, message) {
+    if (!el) return;
+    el.hidden = !message;
+    el.textContent = message || '';
+  }
+
+  function buildForgot() {
+    if (forgotGate) return;
+    forgotGate = document.createElement('div');
+    forgotGate.id = 'nx-forgot-gate';
+    forgotGate.setAttribute('role', 'dialog');
+    forgotGate.setAttribute('aria-modal', 'true');
+    forgotGate.setAttribute('aria-labelledby', 'nx-forgot-title');
+    forgotGate.style.cssText = 'position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;' +
+      'justify-content:center;padding:16px;box-sizing:border-box;background:rgba(5,5,8,0.9);backdrop-filter:blur(6px);';
+    forgotGate.innerHTML =
+      '<div class="nx-auth-card" style="width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;">' +
+        '<div class="nx-auth-brand"><span class="nx-auth-mark" aria-hidden="true">NX</span> Null X</div>' +
+        '<h1 id="nx-forgot-title">Reset your password</h1>' +
+        '<p class="nx-auth-sub" id="nx-forgot-sub">Enter your username. We will show the recovery questions you saved.</p>' +
+        '<form id="nx-forgot-find-form">' +
+          '<div class="nx-auth-field"><label for="nx-forgot-user">Username</label>' +
+            '<input id="nx-forgot-user" type="text" autocomplete="username" spellcheck="false" placeholder="Your username" maxlength="64" required></div>' +
+          '<p class="nx-auth-error" id="nx-forgot-error" role="alert" hidden></p>' +
+          '<button type="submit" class="nx-auth-submit">Find my questions</button>' +
+        '</form>' +
+        '<form id="nx-forgot-reset-form" hidden>' +
+          '<div id="nx-forgot-questions" style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px;"></div>' +
+          '<div class="nx-auth-field"><label for="nx-forgot-pass">New password</label>' +
+            '<span class="nx-auth-pass"><input id="nx-forgot-pass" type="password" autocomplete="new-password" placeholder="New password" minlength="4" required>' +
+            '<button type="button" id="nx-forgot-eye" aria-label="Show password">Show</button></span></div>' +
+          '<p class="nx-auth-error" id="nx-forgot-error2" role="alert" hidden></p>' +
+          '<button type="submit" class="nx-auth-submit">Change my password</button>' +
+          '<button type="button" id="nx-forgot-back" style="display:block;margin:10px auto 0;padding:0;border:0;background:none;color:#b98cff;font:inherit;font-size:0.86rem;text-decoration:underline;cursor:pointer;">Back to sign in</button>' +
+        '</form>' +
+        '<p class="nx-auth-foot" id="nx-forgot-success" hidden style="color:#4ade80;">Password changed. You can sign in now.</p>' +
+        '<button type="button" id="nx-forgot-close" style="display:block;margin:16px auto 0;padding:0;border:0;background:none;color:#8d8597;font:inherit;font-size:0.8rem;text-decoration:underline;cursor:pointer;">Close</button>' +
+      '</div>';
+
+    gate.appendChild(forgotGate);
+    forgotUserEl = byId('nx-forgot-user');
+    forgotPassEl = byId('nx-forgot-pass');
+    forgotFindForm = byId('nx-forgot-find-form');
+    forgotResetForm = byId('nx-forgot-reset-form');
+    forgotQuestionsEl = byId('nx-forgot-questions');
+    forgotErrorEl = byId('nx-forgot-error');
+    forgotError2El = byId('nx-forgot-error2');
+    forgotSuccessEl = byId('nx-forgot-success');
+
+    forgotFindForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      setForgotError(forgotErrorEl, '');
+      var name = String((forgotUserEl && forgotUserEl.value) || '').trim();
+      if (!name) {
+        setForgotError(forgotErrorEl, 'Enter your username.');
+        return;
+      }
+      var button = forgotFindForm.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.textContent = 'Looking\u2026'; }
+
+      api('/security-questions?username=' + encodeURIComponent(name), 'GET').then(function (res) {
+        return readJson(res).then(function (data) {
+          if (res.status === 404) return { questions: [] };
+          if (!res.ok) throw errorFrom(res, data, 'Could not look up that username.');
+          return data || {};
+        });
+      }).then(function (data) {
+        var questions = data && Array.isArray(data.questions) ? data.questions.slice(0, 3) : [];
+        if (!questions.length) {
+          throw new Error('No recovery questions are saved for this account. Sign in, open Profile from the menu, and save your questions first.');
+        }
+        forgotName = name;
+        forgotAnswers = questions;
+        forgotQuestionsEl.innerHTML = '';
+        questions.forEach(function (question, index) {
+          var field = document.createElement('div');
+          field.className = 'nx-auth-field';
+          var label = document.createElement('label');
+          label.textContent = 'Question ' + (index + 1) + ': ' + question;
+          var input = document.createElement('input');
+          input.type = 'text';
+          input.autocomplete = 'off';
+          input.spellcheck = false;
+          input.placeholder = 'Your answer';
+          input.maxLength = 120;
+          field.appendChild(label);
+          field.appendChild(input);
+          forgotQuestionsEl.appendChild(field);
+        });
+        forgotFindForm.hidden = true;
+        forgotResetForm.hidden = false;
+        var first = forgotQuestionsEl.querySelector('input');
+        if (first) setTimeout(function () { first.focus(); }, 60);
+      }).catch(function (err) {
+        setForgotError(forgotErrorEl, friendlyError(err));
+      }).then(function () {
+        if (button) { button.disabled = false; button.textContent = 'Find my questions'; }
+      });
+    });
+
+    forgotResetForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      setForgotError(forgotError2El, '');
+      var inputs = forgotQuestionsEl.querySelectorAll('input');
+      var answers = [];
+      for (var i = 0; i < inputs.length; i++) answers.push(inputs[i].value.trim());
+      if (answers.length !== 3 || answers.some(function (answer) { return !answer; })) {
+        setForgotError(forgotError2El, 'Answer all three questions.');
+        return;
+      }
+      var newPassword = String((forgotPassEl && forgotPassEl.value) || '');
+      if (newPassword.length < 4) {
+        setForgotError(forgotError2El, 'Use a password with at least 4 characters.');
+        return;
+      }
+      var button = forgotResetForm.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.textContent = 'Changing\u2026'; }
+
+      Promise.all(answers.map(function (answer) { return recoveryHash(forgotName, answer); })).then(function (hashes) {
+        return sha256Hex(newPassword).then(function (hash) {
+          return api('/security-reset', 'POST', {
+            username: forgotName,
+            answers: hashes,
+            password: hash
+          });
+        });
+      }).then(function (res) {
+        return readJson(res).then(function (data) {
+          if (!res.ok) {
+            if (res.status === 401) throw new Error('One or more answers are wrong. Try again.');
+            if (res.status === 429) throw new Error('Too many tries. Wait a few minutes and try again.');
+            throw errorFrom(res, data, 'Could not change that password.');
+          }
+          clearSession();
+          forgotFindForm.hidden = true;
+          forgotResetForm.hidden = true;
+          if (forgotSuccessEl) forgotSuccessEl.hidden = false;
+          if (userEl) userEl.value = forgotName;
+          if (passEl) passEl.value = '';
+          setMode('signin');
+          showForm();
+          setError('Password changed. Sign in with your new password.', true);
+          setTimeout(closeForgot, 2200);
+        });
+      }).catch(function (err) {
+        setForgotError(forgotError2El, friendlyError(err));
+      }).then(function () {
+        if (button) { button.disabled = false; button.textContent = 'Change my password'; }
+      });
+    });
+
+    byId('nx-forgot-back').addEventListener('click', function () {
+      forgotResetForm.hidden = true;
+      forgotFindForm.hidden = false;
+      setForgotError(forgotErrorEl, '');
+      setForgotError(forgotError2El, '');
+    });
+    byId('nx-forgot-close').addEventListener('click', closeForgot);
+    byId('nx-forgot-eye').addEventListener('click', function () {
+      var show = forgotPassEl.type === 'password';
+      forgotPassEl.type = show ? 'text' : 'password';
+      this.textContent = show ? 'Hide' : 'Show';
+    });
+  }
+
+  function openForgot() {
+    buildForgot();
+    forgotFindForm.hidden = false;
+    forgotResetForm.hidden = true;
+    forgotGate.hidden = false;
+    if (forgotSuccessEl) forgotSuccessEl.hidden = true;
+    if (forgotQuestionsEl) forgotQuestionsEl.innerHTML = '';
+    setForgotError(forgotErrorEl, '');
+    setForgotError(forgotError2El, '');
+    if (forgotPassEl) forgotPassEl.value = '';
+    if (forgotUserEl && !forgotUserEl.value) {
+      forgotUserEl.value = String((userEl && userEl.value) || '').trim();
+    }
+    setTimeout(function () {
+      try { if (forgotUserEl) forgotUserEl.focus(); } catch (e) { /* ignore */ }
+    }, 60);
+  }
+
+  function closeForgot() {
+    if (forgotGate) forgotGate.hidden = true;
+    setForgotError(forgotErrorEl, '');
+    setForgotError(forgotError2El, '');
   }
 
   function boot() {
