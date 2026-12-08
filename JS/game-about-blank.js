@@ -602,15 +602,15 @@
          empty popup flashes before the page changes. */
       if (entry && entry.noIframe) return original.apply(this, arguments);
 
-      var useIframe = false;
+      /* Keep the player's existing choice: the library opens in the game tab
+         by default, or straight in this tab when the player turned the tab
+         off. A game from another site always needs the guarded tab. */
+      var useIframe = true;
       try {
-        useIframe = window.localStorage.getItem('nx_use_iframe_v2') === 'true';
+        if (window.localStorage.getItem('nx_use_iframe_v2') === 'false') useIframe = false;
       } catch (e) {}
       var forceShell = externalGame(entry);
 
-      /* Games in this library open as their own page and carry the close
-         guard there. Only the optional iframe shell, or a game from another
-         site, needs this tab. */
       if (!useIframe && !forceShell) return original.apply(this, arguments);
 
       var popup = null;
@@ -661,9 +661,8 @@
       }
 
       /* main.js only writes the shell when the player has the iframe option
-         on. Turn it on for this one call so a game from another site still
-         gets the guarded tab, then put the player's choice back. */
-      if (forceShell) {
+         on. Turn it on for this one call, then put the player's choice back. */
+      if (forceShell || useIframe) {
         try {
           previousSetting = window.localStorage.getItem('nx_use_iframe_v2');
           window.localStorage.setItem('nx_use_iframe_v2', 'true');
