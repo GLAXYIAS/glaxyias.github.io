@@ -615,8 +615,14 @@
 
       var popup = null;
       try {
+        /* Only this game tab gets the close warning; ordinary blank tabs
+           opened elsewhere on the home page do not. */
+        window.__nxCloseGuardGameTab = true;
+      } catch (e) {}
+      try {
         popup = window.open('about:blank', '_blank');
       } catch (e) {}
+      try { window.__nxCloseGuardGameTab = false; } catch (e) {}
       if (!popup || !popup.document) {
         try { if (popup) popup.close(); } catch (e) {}
         var direct = directSrc(gameId);

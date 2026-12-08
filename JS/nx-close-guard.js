@@ -9,9 +9,8 @@
  *   1. As a normal page under /Games/ (or a game site such as Eaglercraft).
  *      JS/adblock.js is the first script on every game page and starts this
  *      file there, so even a first-time direct link has the guard.
- *   2. In the about:blank game tab built by JS/game-about-blank.js. This file
- *      wraps window.open on the home page and attaches the warning to that
- *      tab.
+ *   2. In the about:blank game tab built by JS/game-about-blank.js. It marks
+ *      just that tab, so the warning is not added to ordinary blank tabs.
  *   3. In a game page inside that tab. The game page notices it is framed by
  *      the same site and puts the warning on the tab that actually closes.
  *
@@ -176,10 +175,19 @@
   var nativeOpen = window.open;
   if (typeof nativeOpen === 'function' && !nativeOpen.__nxCloseGuard) {
     var guardedOpen = function () {
+      /* Only the game tab opened by JS/game-about-blank.js sets this mark.
+         Other blank pop-ups (a cloak or a normal new tab) are left alone. */
+      var isGameTab = false;
+      try {
+        if (window.__nxCloseGuardGameTab) {
+          isGameTab = true;
+          window.__nxCloseGuardGameTab = false;
+        }
+      } catch (e) {}
       var popup = nativeOpen.apply(window, arguments);
       try {
         var target = arguments.length ? String(arguments[0] || '') : '';
-        if (popup && popup !== window && (target === '' || target === 'about:blank')) {
+        if (isGameTab && popup && popup !== window && (target === '' || target === 'about:blank')) {
           attachPopup(popup);
         }
       } catch (e) {}
