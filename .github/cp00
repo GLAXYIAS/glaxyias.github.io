@@ -1,0 +1,60 @@
+diff --git a/chat/chat.html b/chat/chat.html
+index 4381eb2..452fb91 100644
+--- a/chat/chat.html
++++ b/chat/chat.html
+@@ -1,6 +1,6 @@
+ <!DOCTYPE html>
+ <html lang="en">
+-<head><script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
++<head><script src="/chat/nx-chat-perf.js?v=20261208instant2" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title id="page-title">NULL Grades</title>
+@@ -692,10 +692,10 @@
+ <script src="https://cdn.jsdelivr.net/gh/glaeesas/badwordfilter@main/badword.js"></script>
+ <script src="avatar-safe.js"></script>
+ <script src="../BAN/guard.js"></script>
+-<script src="chat.js?v=20261207users4"></script>
++<script src="chat.js?v=20261208instant2"></script>
+ <script src="lightbox.js"></script>
+ <script src="chat-actions.js?v=20261207users4"></script>
+-<script src="nx-chat-media.js?v=20261129media1"></script>
++<script src="nx-chat-media.js?v=20261208instant2"></script>
+ <script src="nx-image-filter.js?v=20261130nudefilter1"></script>
+ <script src="nx-voice.js?v=20261204vc1"></script>
+ <script>
+diff --git a/chat/chat.js b/chat/chat.js
+index 8f5b145..a40bd38 100644
+--- a/chat/chat.js
++++ b/chat/chat.js
+@@ -2,6 +2,26 @@
+ const TURSO_API_BASE = 'https://apithingy.jlsniperelite4.workers.dev';
+ const TURSO_HEADERS = { 'Content-Type': 'application/json' };
+ 
++// One place for every new-message alert. The service worker turns it into a
++// notification when needed and tells any open chat tab to load the new row.
++window.nxNotifyNewMessage = function (opts) {
++    if (!opts) return;
++    const payload = {
++        title: opts.title || 'Null X Chat',
++        body: opts.body || 'New message',
++        url: './chat.html',
++        tag: opts.tag || ('general-' + Date.now())
++    };
++    if (opts.username) payload.username = opts.username;
++    if (opts.category) payload.category = opts.category;
++    fetch(TURSO_API_BASE + '/push-test', {
++        method: 'POST',
++        headers: TURSO_HEADERS,
++        body: JSON.stringify(payload),
++        keepalive: true
++    }).catch(() => {});
++};
++
+ /** Cloudflare may return { success, users/messages } or a raw array */
+ function unwrapList(data, key) {
+     if (Array.isArray(data)) return data;
+@@ -240,7 +260,7 @@ function savePushUsername(username) {
+ async function ensureServiceWorker() {
+     if (!('serviceWorker' in navigator)) return null;
+     try {
