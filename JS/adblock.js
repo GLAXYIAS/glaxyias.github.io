@@ -4,6 +4,29 @@
  * To block more ad companies, just add their domain to the BLOCKED_DOMAINS list.
  */
 
+/* Close guard for every game page. This file is the first script a game loads,
+ * so starting the guard here covers a shared game link, a bookmark and a
+ * brand-new browser that has no service worker yet. The worker adds the same
+ * guard to pages it serves; the guard itself ignores a second copy.
+ */
+(function () {
+  try {
+    var path = location.pathname || '';
+    var isGame = (path.indexOf('/Games/') === 0 && path.indexOf('/Games/GameSaveData/') !== 0) ||
+      /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i.test(path);
+    if (!isGame) return;
+    if (document.querySelector('script[src*="nx-close-guard.js"]')) return;
+    var script = document.createElement('script');
+    script.src = (location.origin || '') + '/JS/nx-close-guard.js?v=20261208all1';
+    script.async = false;
+    var here = document.currentScript;
+    if (here && here.parentNode) here.parentNode.insertBefore(script, here.nextSibling);
+    else (document.head || document.documentElement).appendChild(script);
+  } catch (e) {
+    /* A game must still start if this fails. */
+  }
+})();
+
 /* Account door for a direct game link. The game worker covers later visits;
  * this first script covers a brand-new visitor who has no worker installed
  * yet. It reads the same timestamp the home-page sign-in writes.
@@ -163,7 +186,9 @@
   var origWindowOpen = window.open;
   window.open = function (url) {
     if (!url || isBlocked(String(url))) return null;
-    if (!(window.event && window.event.isTrusted)) return null;
+    /* Popups that are not caused by a click are already stopped by the
+       browser. Do not also block the game tab: Firefox has no window.event,
+       and a launch that is not a mouse click must still work there. */
     return origWindowOpen.apply(window, arguments);
   };
   document.addEventListener('click', function (e) {
@@ -258,7 +283,7 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261207auth8", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/ad-sw.js?v=20261208all1", { scope: "/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();

@@ -2,131 +2,67 @@
  *
  * A "beforeunload" handler makes the browser show its own "Leave site?"
  * pop-up when someone tries to close or leave a game page. The browser only
- * shows it after the player has clicked or typed, so it never interrupts
- * normal browsing.
+ * shows it after the player has interacted with the page, so it never
+ * interrupts normal browsing.
  *
- * Games open two ways:
- *   1. As a normal page under /Games/. ad-sw.js adds this file to every game
- *      page, and it arms itself as soon as the player touches the game.
+ * Games open three ways, and all three carry the warning:
+ *   1. As a normal page under /Games/ (or a game site such as Eaglercraft).
+ *      JS/adblock.js is the first script on every game page and starts this
+ *      file there, so even a first-time direct link has the guard.
  *   2. In the about:blank game tab built by JS/game-about-blank.js. This file
- *      wraps window.open on the home page and attaches the same warning to
- *      that tab.
+ *      wraps window.open on the home page and attaches the warning to that
+ *      tab.
+ *   3. In a game page inside that tab. The game page notices it is framed by
+ *      the same site and puts the warning on the tab that actually closes.
  *
- * The warning is on by default. Settings -> Game Exit Warning writes "false"
- * to localStorage under nx_close_warning to turn it off; anything else (an
- * empty value or a storage that cannot be read) keeps it on.
- */
-(function () {
+ * The warning is always on. There is no per-player switch: a game tab should
+ * never close by accident.
+ */ (function () {
   'use strict';
 
   if (window.__nxCloseGuard) return;
   window.__nxCloseGuard = true;
 
-  /* Only the page the user can close (the tab itself) needs the warning.
-     Game frames inside a tab are covered by the tab that holds them. */
-  if (window.top !== window.self) return;
-
-  var SETTING_KEY = 'nx_close_warning';
-
-  /* Arm quickly after the first click or key press. A player who closes the
-     tab a second later should still get the warning. */
-  var ARM_AFTER_MS = 1200;
-
-  /* Short window after clicking a real link, where leaving is the point. */
+  /* Short window after clicking a real exit link or the game's own Back
+     button, where leaving is the point. */
   var LEAVE_GRACE_MS = 2500;
 
-  var bootAt = Date.now();
-  var armed = false;
-  var interacted = false;
-  var leaving = false;
-  var settleTimer = null;
-  var frameWatch = null;
+  var TOP_KEY = '__nxCloseGuardTop';
 
-  function nowMs() {
-    return Date.now();
-  }
-
-  /* Read the Setting every time the browser is about to leave, so flipping
-     the switch takes effect without reloading the game. */
-  function warningsEnabled() {
+  /* The game library, plus the separate game sites published under the same
+     address. /Games/GameSaveData/ belongs to the site, not to a game. */
+  function isGamePath(path) {
     try {
-      return String(window.localStorage.getItem(SETTING_KEY) || '').toLowerCase() !== 'false';
-    } catch (e) {
-      /* Storage can be blocked in a private window. The warning is the safer
-         default, so keep it on rather than silently losing it. */
-      return true;
-    }
-  }
-
-  function isGamePath() {
-    try {
-      return /^\/Games\//i.test(window.location.pathname || '');
+      path = String(path || window.location.pathname || '');
+      if (path.indexOf('/Games/') === 0) {
+        return path.indexOf('/Games/GameSaveData/') !== 0;
+      }
+      return /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i.test(path);
     } catch (e) {
       return false;
     }
   }
 
-  function pageHasCanvas() {
+  function isLeaveControl(el) {
     try {
-      return !!document.querySelector('canvas');
+      return !!(el && el.closest && el.closest('#nx-back-btn, #err-home, .err-btn'));
     } catch (e) {
       return false;
     }
-  }
-
-  function inTypingField(el) {
-    try {
-      if (!el || !el.tagName) return false;
-      var tag = el.tagName.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
-      return !!(el.isContentEditable || (el.closest && el.closest('[contenteditable="true"]')));
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function insideCanvas(el) {
-    try {
-      return !!(el && el.closest && el.closest('canvas'));
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function onBeforeUnload(event) {
-    if (!armed || leaving || !warningsEnabled()) return;
-    event.preventDefault();
-    event.returnValue = '';
-    return '';
-  }
-
-  function arm() {
-    if (armed) return;
-    armed = true;
-    window.addEventListener('beforeunload', onBeforeUnload);
-  }
-
-  function disarm() {
-    if (!armed) return;
-    armed = false;
-    window.removeEventListener('beforeunload', onBeforeUnload);
-  }
-
-  function leaveSoon() {
-    leaving = true;
-    window.setTimeout(function () {
-      leaving = false;
-    }, LEAVE_GRACE_MS);
   }
 
   /* A link to another page is a deliberate exit, so let it through. Links to
-     the same page (menus that use # or ?) do not count. */
+     the same page (menus that use # or ?) and links that open a different tab
+     do not count. */
   function linkLeavesPage(el) {
     try {
       var link = el && el.closest ? el.closest('a[href]') : null;
       if (!link) return false;
+      if (link.hasAttribute('download')) return false;
       var href = link.getAttribute('href');
       if (!href || href.charAt(0) === '#') return false;
+      var target = String(link.getAttribute('target') || '').toLowerCase();
+      if (target && target !== '_self' && target !== '_top' && target !== '_parent') return false;
       var next = new URL(link.href, window.location.href);
       if (next.origin !== window.location.origin) return true;
       return next.pathname !== window.location.pathname || next.search !== window.location.search;
@@ -135,145 +71,102 @@
     }
   }
 
-  function armWhenSettled() {
-    if (armed || !interacted) return;
-    var left = ARM_AFTER_MS - (nowMs() - bootAt);
-    if (left <= 0) {
-      arm();
-      return;
-    }
-    if (settleTimer) return;
-    settleTimer = window.setTimeout(function () {
-      settleTimer = null;
-      if (interacted) arm();
-    }, left);
+  /* One warning on one window. Armed as soon as it is created; the browser
+     itself stays quiet until the player has touched the page. */
+  function createGuard(win) {
+    var state = { armed: false, leaving: false, handler: null };
+    state.handler = function (event) {
+      if (!state.armed || state.leaving) return;
+      if (win.__nxCloseGuardLeave) return;
+      event.preventDefault();
+      event.returnValue = '';
+      return '';
+    };
+    win.addEventListener('beforeunload', state.handler);
+    state.arm = function () { state.armed = true; };
+    state.leaveSoon = function () {
+      state.leaving = true;
+      win.setTimeout(function () { state.leaving = false; }, LEAVE_GRACE_MS);
+    };
+    return state;
   }
 
-  function onPointer(event) {
-    interacted = true;
-    var target = event ? event.target : null;
-    if (target && target.closest && target.closest('#nx-back-btn, #err-home')) {
-      leaveSoon();
-      return;
-    }
-    if (linkLeavesPage(target)) {
-      leaveSoon();
-      return;
-    }
-    if (insideCanvas(target)) {
-      arm();
-      return;
-    }
-    armWhenSettled();
-  }
-
-  function onKey(event) {
-    if (inTypingField(event ? event.target : null)) return;
-    interacted = true;
-    if (pageHasCanvas()) {
-      arm();
-      return;
-    }
-    armWhenSettled();
-  }
-
-  /* Some games run inside a same-origin <iframe> of their own page. Clicks in
-     that frame do not reach the outer page, so watch the frames too. */
-  function bindFrame(doc) {
-    if (!doc || doc.__nxCloseGuardBound) return;
+  function topGuard(win) {
     try {
-      doc.__nxCloseGuardBound = true;
-      doc.addEventListener('pointerdown', function (event) {
-        interacted = true;
-        var target = event ? event.target : null;
-        if (target && target.closest && target.closest('#nx-back-btn, #err-home, .err-btn')) {
-          leaveSoon();
-          return;
-        }
-        try {
-          if (doc.querySelector && doc.querySelector('canvas')) {
-            arm();
-            return;
-          }
-        } catch (e) {}
-        armWhenSettled();
-      }, true);
-      doc.addEventListener('keydown', function () {
-        interacted = true;
-        armWhenSettled();
-      }, true);
+      if (win[TOP_KEY]) return win[TOP_KEY];
+      var guard = createGuard(win);
+      guard.arm();
+      win[TOP_KEY] = guard;
+      return guard;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function markLeave(win, guard) {
+    try {
+      win.__nxCloseGuardLeave = true;
+      win.setTimeout(function () { win.__nxCloseGuardLeave = false; }, LEAVE_GRACE_MS);
     } catch (e) {}
+    if (guard) guard.leaveSoon();
   }
 
-  function watchGameFrames() {
-    if (frameWatch || !isGamePath()) return;
-    var tries = 0;
-    frameWatch = window.setInterval(function () {
-      tries += 1;
-      try {
-        var frames = document.getElementsByTagName('iframe');
-        for (var i = 0; i < frames.length; i++) {
-          try { bindFrame(frames[i].contentDocument); } catch (e) {}
-        }
-      } catch (e) {}
-      if (tries >= 100) {
-        window.clearInterval(frameWatch);
-        frameWatch = null;
+  /* ---- a game page inside a same-origin frame --------------------------- */
+
+  function guardFrame() {
+    var topWin;
+    try {
+      topWin = window.top;
+      if (!topWin || topWin === window) return false;
+      /* Throws when the page that framed this game belongs to another site. */
+      void topWin.document;
+    } catch (e) {
+      return false;
+    }
+
+    var guard = topGuard(topWin);
+    if (!guard) return false;
+
+    function onLeave(event) {
+      var target = event ? event.target : null;
+      if (isLeaveControl(target) || linkLeavesPage(target)) {
+        markLeave(topWin, guard);
       }
-    }, 300);
+    }
+
+    try {
+      document.addEventListener('pointerdown', onLeave, true);
+      document.addEventListener('click', onLeave, true);
+    } catch (e) {}
+
+    return true;
   }
 
-  /* ---- game tab opened by JS/game-about-blank.js ------------------------- */
+  /* ---- game tab opened by JS/game-about-blank.js ------------------------ */
 
   function attachPopup(w) {
     if (!w) return false;
     try {
       if (w.__nxCloseGuardTab) return true;
       w.__nxCloseGuardTab = true;
-      w.addEventListener('beforeunload', function (event) {
-        if (w.__nxCloseGuardLeave || !warningsEnabled()) return;
-        event.preventDefault();
-        event.returnValue = '';
-        return '';
-      });
+      var guard = topGuard(w);
+      if (!guard) return false;
+
+      function onLeave(event) {
+        var target = event ? event.target : null;
+        if (target && target.closest && target.closest('#nx-back-btn, #err-home, .err-btn')) {
+          markLeave(w, guard);
+        }
+      }
+
       try {
-        w.document.addEventListener('pointerdown', function (event) {
-          var target = event ? event.target : null;
-          if (!target || !target.closest) return;
-          if (!target.closest('#nx-back-btn, #err-home, .err-btn')) return;
-          w.__nxCloseGuardLeave = true;
-          w.setTimeout(function () {
-            w.__nxCloseGuardLeave = false;
-          }, LEAVE_GRACE_MS);
-        }, true);
+        w.document.addEventListener('pointerdown', onLeave, true);
+        w.document.addEventListener('click', onLeave, true);
       } catch (e) {}
       return true;
     } catch (e) {
       return false;
     }
-  }
-
-  function watchPopup(w) {
-    if (!w) return;
-    var tries = 0;
-    var timer = window.setInterval(function () {
-      tries += 1;
-      try {
-        if (w.closed) {
-          window.clearInterval(timer);
-          return;
-        }
-        if (w.document && w.document.getElementById('nx-game-frame')) {
-          window.clearInterval(timer);
-          attachPopup(w);
-          return;
-        }
-      } catch (e) {
-        window.clearInterval(timer);
-        return;
-      }
-      if (tries >= 100) window.clearInterval(timer);
-    }, 150);
   }
 
   var nativeOpen = window.open;
@@ -283,10 +176,7 @@
       try {
         var target = arguments.length ? String(arguments[0] || '') : '';
         if (popup && popup !== window && (target === '' || target === 'about:blank')) {
-          /* The game tab is an about:blank page, so its URL never says
-             "/Games/". Attach right away and let the handler ignore the
-             case where the browser has no user interaction yet. */
-          if (!attachPopup(popup)) watchPopup(popup);
+          attachPopup(popup);
         }
       } catch (e) {}
       return popup;
@@ -297,25 +187,51 @@
     } catch (e) {}
   }
 
-  /* ---- game page opened directly ---------------------------------------- */
+  /* ---- the page itself is a game --------------------------------------- */
 
   if (isGamePath()) {
-    window.addEventListener('pointerdown', onPointer, true);
-    window.addEventListener('touchstart', onPointer, true);
-    window.addEventListener('keydown', onKey, true);
-    watchGameFrames();
+    if (window.top !== window.self) {
+      guardFrame();
+    } else {
+      var selfGuard = createGuard(window);
+      selfGuard.arm();
+      try { window.__nxCloseGuardSelf = selfGuard; } catch (e) {}
+
+      function onLeave(event) {
+        var target = event ? event.target : null;
+        if (isLeaveControl(target) || linkLeavesPage(target)) {
+          markLeave(window, selfGuard);
+        }
+      }
+      try {
+        document.addEventListener('pointerdown', onLeave, true);
+        document.addEventListener('click', onLeave, true);
+      } catch (e) {}
+    }
   }
 
   window.nxCloseGuard = {
     isArmed: function () {
-      return armed;
+      try {
+        if (window.top !== window.self) {
+          return !!(window.top[TOP_KEY] && window.top[TOP_KEY].armed);
+        }
+        return !!(window.__nxCloseGuardSelf && window.__nxCloseGuardSelf.armed);
+      } catch (e) {
+        return false;
+      }
     },
     isGamePath: isGamePath,
-    isEnabled: warningsEnabled,
-    settingKey: SETTING_KEY,
-    arm: arm,
-    enable: arm,
-    disable: disarm,
+    isEnabled: function () { return true; },
+    arm: function () {
+      try {
+        if (window.top !== window.self) {
+          if (window.top[TOP_KEY]) window.top[TOP_KEY].arm();
+        } else if (window.__nxCloseGuardSelf) {
+          window.__nxCloseGuardSelf.arm();
+        }
+      } catch (e) {}
+    },
     attachPopup: attachPopup
   };
 })();

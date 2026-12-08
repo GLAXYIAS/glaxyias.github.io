@@ -127,9 +127,14 @@ function withSiteCache(response) {
   if (!response.ok || response.status === 206 || response.status === 304) return response;
   var headers = new Headers(response.headers);
   var type = headers.get('content-type') || '';
-  headers.set('Cache-Control', /text\/html/i.test(type)
-    ? 'public, max-age=300'
-    : 'public, max-age=3600');
+  var path = '';
+  try { path = new URL(response.url).pathname; } catch (e) {}
+  /* The guard and the first-script loader change more often than a game
+     asset, so let a fix reach players in a minute instead of an hour. */
+  var short = /^\/JS\/(?:adblock|nx-close-guard|game-about-blank)\.js$/i.test(path);
+  headers.set('Cache-Control', short
+    ? 'public, max-age=60'
+    : (/text\/html/i.test(type) ? 'public, max-age=300' : 'public, max-age=3600'));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -269,7 +274,7 @@ function gameResponse(request) {
  * <base href> pointing at a CDN, which would send a root-path script to the
  * CDN and leave the game without the warning.
  */
-var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261204close5" defer></script>';
+var CLOSE_GUARD_TAG = '<script src="' + self.location.origin + '/JS/nx-close-guard.js?v=20261208all1"></script>';
 var TOS_GATE_TAG = '<script src="' + self.location.origin + '/JS/tos-gate.js?v=20261202gate1" defer></script>';
 
 function injectCloseGuard(html) {
@@ -321,6 +326,127 @@ function guardGamePage(request) {
   });
 }
 
+/* ---- Game sites outside /Games/ ------------------------------------------
+ * Eaglercraft, Veck and Bitcoin Clicker are published as separate GitHub
+ * Pages projects under this address, so their HTML never passes through the
+ * /Games/ branch. Add only the close guard to those pages.
+ *
+ * Two of those pages are tens of megabytes of inlined game data, so the page
+ * is not copied into a string. The stream is passed through until the first
+ * </head> and the small tag is inserted there.
+ */
+var EXTRA_GAME_PATH = /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i;
+
+function isExtraGameUrl(url) {
+  try {
+    var u = new URL(url);
+    return u.origin === self.location.origin && EXTRA_GAME_PATH.test(u.pathname);
+  } catch (e) {
+    return false;
+  }
+}
+
+function injectGuardStream(body) {
+  var reader = body.getReader();
+  var encoder = new TextEncoder();
+  var tag = encoder.encode(CLOSE_GUARD_TAG);
+  var marker = encoder.encode('</head>');
+  var pending = new Uint8Array(0);
+  var seen = 0;
+  var inserted = false;
+
+  function find(buf, needle) {
+    var last = buf.length - needle.length;
+    outer:
+    for (var i = 0; i <= last; i++) {
+      for (var j = 0; j < needle.length; j++) {
+        if (buf[i + j] !== needle[j]) continue outer;
+      }
+      return i;
+    }
+    return -1;
+  }
+
+  return new ReadableStream({
+    start: function (controller) {
+      function pump() {
+        reader.read().then(function (step) {
+          if (step.done) {
+            if (!inserted) {
+              controller.enqueue(pending);
+              controller.enqueue(tag);
+              pending = new Uint8Array(0);
+              inserted = true;
+            }
+            controller.close();
+            return;
+          }
+          if (inserted) {
+            controller.enqueue(step.value);
+            pump();
+            return;
+          }
+          var chunk = step.value;
+          seen += chunk.length;
+          var merged = new Uint8Array(pending.length + chunk.length);
+          merged.set(pending, 0);
+          merged.set(chunk, pending.length);
+          var at = find(merged, marker);
+          if (at !== -1) {
+            controller.enqueue(merged.subarray(0, at));
+            controller.enqueue(tag);
+            controller.enqueue(merged.subarray(at));
+            pending = new Uint8Array(0);
+            inserted = true;
+            pump();
+            return;
+          }
+          /* Keep the possible start of a split marker, release the rest. */
+          var keep = Math.min(merged.length, marker.length - 1);
+          if (merged.length > keep) controller.enqueue(merged.subarray(0, merged.length - keep));
+          pending = merged.slice(merged.length - keep);
+          if (seen > 2 * 1024 * 1024) {
+            /* No head in the first 2 MB: give the page back as it came. */
+            controller.enqueue(pending);
+            pending = new Uint8Array(0);
+            inserted = true;
+          }
+          pump();
+        }).catch(function (error) {
+          controller.error(error);
+        });
+      }
+      pump();
+    },
+    cancel: function (reason) {
+      try { reader.cancel(reason); } catch (e) {}
+    }
+  });
+}
+
+function guardExtraGamePage(request) {
+  return fetch(request).then(function (response) {
+    var type = response.headers.get('content-type') || '';
+    if (!response.ok || !/text\/html/i.test(type) || !response.body) return response;
+    var headers = new Headers(response.headers);
+    headers.delete('content-length');
+    headers.delete('content-encoding');
+    headers.delete('etag');
+    headers.delete('last-modified');
+    headers.delete('content-md5');
+    return new Response(injectGuardStream(response.body), {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers
+    });
+  }).catch(function () {
+    return new Response('The game could not load. Check your connection and try again.', {
+      status: 502,
+      headers: { 'content-type': 'text/plain; charset=utf-8' }
+    });
+  });
+}
+
 self.addEventListener('fetch', function (event) {
   var request = event.request;
   if (request.method === 'GET' && request.mode === 'navigate' && isGameUrl(request.url)) {
@@ -329,6 +455,10 @@ self.addEventListener('fetch', function (event) {
   }
   if ((request.method === 'GET' || request.method === 'HEAD') && isGameUrl(request.url)) {
     event.respondWith(gameResponse(request));
+    return;
+  }
+  if (request.method === 'GET' && request.mode === 'navigate' && isExtraGameUrl(request.url)) {
+    event.respondWith(guardExtraGamePage(request));
     return;
   }
   if (request.method !== 'GET' || !isAd(request.url)) return;

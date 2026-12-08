@@ -483,6 +483,22 @@
     render();
   }
 
+  /* A game on another site can never load this site's close guard. Open those
+     games in the guarded about:blank tab, where the frame is inside the tab
+     this site controls. */
+  function externalGame(entry) {
+    if (!entry) return false;
+    var raw = entry.isEmbedCode && entry.jsbin ? String(entry.jsbin) : String(entry.url || '');
+    if (!raw) return false;
+    if (raw.indexOf('//') === 0) raw = 'https:' + raw;
+    if (!/^https?:\/\//i.test(raw)) return false;
+    try {
+      return new URL(raw, location.href).origin !== location.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function renderShell(popup, popupDoc, shell) {
     var parsed = new DOMParser().parseFromString(shell, 'text/html');
     popupDoc.title = parsed.title || 'Game';
@@ -515,6 +531,9 @@
       if (!target) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      /* The back button is a deliberate exit, so it must not trip the close
+         warning that the game page or the home page put on this tab. */
+      try { popup.__nxCloseGuardLeave = true; } catch (e) {}
       try { popup.close(); } catch (e) {}
     }, true);
 
@@ -569,12 +588,16 @@
          empty popup flashes before the page changes. */
       if (entry && entry.noIframe) return original.apply(this, arguments);
 
-      var useIframe = true;
+      var useIframe = false;
       try {
-        useIframe = window.localStorage.getItem('nx_use_iframe') !== 'false';
+        useIframe = window.localStorage.getItem('nx_use_iframe_v2') === 'true';
       } catch (e) {}
+      var forceShell = externalGame(entry);
 
-      if (!useIframe) return original.apply(this, arguments);
+      /* Games in this library open as their own page and carry the close
+         guard there. Only the optional iframe shell, or a game from another
+         site, needs this tab. */
+      if (!useIframe && !forceShell) return original.apply(this, arguments);
 
       var popup = null;
       try {
@@ -603,6 +626,8 @@
       var nativeClose = doc.close;
       var nativeClearInterval = window.clearInterval;
       var nativeClearTimeout = window.clearTimeout;
+      var previousSetting = null;
+      var settingChanged = false;
 
       function restore() {
         doc.open = nativeOpen;
@@ -610,6 +635,26 @@
         doc.close = nativeClose;
         window.clearInterval = nativeClearInterval;
         window.clearTimeout = nativeClearTimeout;
+      }
+
+      function restoreSetting() {
+        if (!settingChanged) return;
+        settingChanged = false;
+        try {
+          if (previousSetting === null) window.localStorage.removeItem('nx_use_iframe_v2');
+          else window.localStorage.setItem('nx_use_iframe_v2', previousSetting);
+        } catch (e) {}
+      }
+
+      /* main.js only writes the shell when the player has the iframe option
+         on. Turn it on for this one call so a game from another site still
+         gets the guarded tab, then put the player's choice back. */
+      if (forceShell) {
+        try {
+          previousSetting = window.localStorage.getItem('nx_use_iframe_v2');
+          window.localStorage.setItem('nx_use_iframe_v2', 'true');
+          settingChanged = true;
+        } catch (e) {}
       }
 
       try {
@@ -627,10 +672,12 @@
         original.call(this, gameId);
       } catch (e) {
         restore();
+        restoreSetting();
         try { popup.close(); } catch (err) {}
         return;
       }
       restore();
+      restoreSetting();
 
       if (!wrote || !shell) {
         try { popup.close(); } catch (e) {}
