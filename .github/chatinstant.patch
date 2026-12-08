@@ -1,283 +1,0 @@
-diff --git a/chat/chat.html b/chat/chat.html
-index 4381eb2..452fb91 100644
---- a/chat/chat.html
-+++ b/chat/chat.html
-@@ -1,6 +1,6 @@
- <!DOCTYPE html>
- <html lang="en">
--<head><script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
-+<head><script src="/chat/nx-chat-perf.js?v=20261208instant2" data-nx-chat-perf="1"></script><script src="/JS/adblock.js?v=20261207auth9"></script><script src="../JS/tos-gate.js" defer></script>
-     <meta charset="UTF-8">
-     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-     <title id="page-title">NULL Grades</title>
-@@ -692,10 +692,10 @@
- <script src="https://cdn.jsdelivr.net/gh/glaeesas/badwordfilter@main/badword.js"></script>
- <script src="avatar-safe.js"></script>
- <script src="../BAN/guard.js"></script>
--<script src="chat.js?v=20261207users4"></script>
-+<script src="chat.js?v=20261208instant2"></script>
- <script src="lightbox.js"></script>
- <script src="chat-actions.js?v=20261207users4"></script>
--<script src="nx-chat-media.js?v=20261129media1"></script>
-+<script src="nx-chat-media.js?v=20261208instant2"></script>
- <script src="nx-image-filter.js?v=20261130nudefilter1"></script>
- <script src="nx-voice.js?v=20261204vc1"></script>
- <script>
-diff --git a/chat/chat.js b/chat/chat.js
-index 8f5b145..a40bd38 100644
---- a/chat/chat.js
-+++ b/chat/chat.js
-@@ -2,6 +2,26 @@
- const TURSO_API_BASE = 'https://apithingy.jlsniperelite4.workers.dev';
- const TURSO_HEADERS = { 'Content-Type': 'application/json' };
- 
-+// One place for every new-message alert. The service worker turns it into a
-+// notification when needed and tells any open chat tab to load the new row.
-+window.nxNotifyNewMessage = function (opts) {
-+    if (!opts) return;
-+    const payload = {
-+        title: opts.title || 'Null X Chat',
-+        body: opts.body || 'New message',
-+        url: './chat.html',
-+        tag: opts.tag || ('general-' + Date.now())
-+    };
-+    if (opts.username) payload.username = opts.username;
-+    if (opts.category) payload.category = opts.category;
-+    fetch(TURSO_API_BASE + '/push-test', {
-+        method: 'POST',
-+        headers: TURSO_HEADERS,
-+        body: JSON.stringify(payload),
-+        keepalive: true
-+    }).catch(() => {});
-+};
-+
- /** Cloudflare may return { success, users/messages } or a raw array */
- function unwrapList(data, key) {
-     if (Array.isArray(data)) return data;
-@@ -240,7 +260,7 @@ function savePushUsername(username) {
- async function ensureServiceWorker() {
-     if (!('serviceWorker' in navigator)) return null;
-     try {
--        const reg = await navigator.serviceWorker.register('./sw.js?v=20261127-pushmsg1', { scope: './' });
-+        const reg = await navigator.serviceWorker.register('./sw.js?v=20261208instant2', { scope: './' });
-         await navigator.serviceWorker.ready;
-         return reg;
-     } catch (e) {
-@@ -780,6 +800,8 @@ let chatPollingInterval = null;
- let heartbeatInterval = null;
- let pmPollingInterval = null;
- let lastFetchedMessagesHash = null; // Track message hash to prevent re-renders
-+let messagesFetchSeq = 0;             // newest message load wins
-+let pmFetchSeq = 0;                   // newest PM load wins
- 
- // Track active menu state
- let selectedChatUser = { username: '', handler: '' };
-@@ -2183,6 +2205,7 @@ window.initializeChatEngine = async function() {
-     // ==========================================================================
-     async function fetchMyPrivateConversations() {
-         if (suppressPmRefresh) return;
-+        const fetchSeq = ++pmFetchSeq;
-         try {
-             const isFirstPmSync = knownPmIds.size === 0;
-             const r = await fetch(`${TURSO_API_BASE}/private-messages`, { headers: TURSO_HEADERS });
-@@ -2199,6 +2222,7 @@ window.initializeChatEngine = async function() {
-                 return s === me || rec === me || sh === meHandle || rh === meHandle;
-             });
-             all.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-+            if (fetchSeq !== pmFetchSeq) return;
- 
-             const freshConversations = {};
-             all.forEach(msg => {
-@@ -2460,6 +2484,13 @@ window.initializeChatEngine = async function() {
-                 console.error("PM API error:", res.status, errBody);
-                 throw new Error(errBody.error || ('HTTP ' + res.status));
-             }
-+            window.nxNotifyNewMessage({
-+                username: recipientUsername,
-+                title: 'New private message',
-+                body: 'Open chat to read it.',
-+                tag: 'pm-' + id,
-+                category: 'pm'
-+            });
-            if (!pmConversations[activePmHandle]) {
-                 pmConversations[activePmHandle] = {
-                     otherHandle: activePmHandle,
-@@ -2693,11 +2724,18 @@ window.initializeChatEngine = async function() {
-         if (!text) return alert("Write an announcement message first.");
- 
-         try {
--            await fetch(`${TURSO_API_BASE}/messages`, {
-+            const annRes = await fetch(`${TURSO_API_BASE}/messages`, {
-                 method: 'POST',
-                 headers: TURSO_HEADERS,
-                 body: JSON.stringify({ username: `рџ“ў ${user}`, content: `[ANNOUNCEMENT] ${text}` })
-             });
-+            if (!annRes.ok) throw new Error('Announcement HTTP ' + annRes.status);
-+            window.nxNotifyNewMessage({
-+                title: 'рџ“ў ' + user,
-+                body: text.slice(0, 120),
-+                tag: 'announcement-' + Date.now(),
-+                category: 'announcement'
-+            });
-             textEl.value = '';
-             alert("Announcement posted to # general.");
-             fetchMessages();
-@@ -2740,6 +2778,7 @@ window.initializeChatEngine = async function() {
- 
-     // --- MESSAGE ENGINE (PRS€ТU
-HТUS•KQ“PТСT€ФSRVђUSУ€KKB€\Ю[Иќ[Э[Ы€™]ЪY\ЬШYЩ\К
-HВЉИЫЫњЭ™]ЪЩ\HH
-КЫY\ЬШYЩ\С™]ЪЩ\NВ€Y€
-YШЭ[Y[ќ™Щ][[Y[ќћRY
-	ШЪ][Y\ЬШYЩ\ЙКJHВ€ЫX\’[ќ\ќ[
-Ъ]Ы[™Т[ќ\ќ[
-NВ€ЫX\’[ќ\ќ[
-X\ќ™X][ќ\ќ[
-NВђLЌНЊK€
-МЋИЪ[™ЭЛљ[љ]X[^™PЪ][™Ъ[™HH\Ю[Иќ[Э[ЫЉ
-HВ€ЫЫњЭ›Ы\Ф]ИH]ШZ]”™\ЛљњЫЫЉ
-NВ€ЫЫњЭ›Ы\ИH\њ^Kљ\Р\њ^J›Ы\Ф]КHИ›Ы\Ф]И€
-›Ы\Ф]И	‰€\њ^Kљ\Р\њ^J›Ы\Ф]Лњ›Ы\КHИ›Ы\Ф]Лњ›Ы\И€
-›Ы\Ф]ИИЬ›Ы\Ф]ЧH€ЧJJNВ€ЫЫњЭ^T›Щљ[HH›Ы\Л™љ[™
-€O€€	‰€‹ќ\Щ\›[YH	‰€‹ќ\Щ\›[YKќљ[J
-KќУЭЩ\ђШ\ЩJ
-HOOH^U\Щ\›[YQЫШ[ќљ[J
-KќУЭЩ\ђШ\ЩJ
-JNВЉИY€
-™]ЪЩ\HOOHY\ЬШYЩ\С™]ЪЩ\JH™]\›ЋВ€ЪXЪУ[Щ\][Ыђ[\ќК^T›Щљ[JNВ€€ЛИШ[Э[]HH\ЪЩ€Э\њ™[ќY\ЬШYЩ\ИИ]›ЪY™K\™[™\љ[™ИY€›Э[™ИЪ[™ЩYђLЋMLИ
-МЋNLЪ[™ЭЛљ[љ]X[^™PЪ][™Ъ[™HH\Ю[Иќ[Э[ЫЉ
-HВ€Щ]\РYZ[Љ
-HИ™]\›€Э\њ™[ќ\Щ\’\РYZ[ЋИK€Щ][њ]
-
-HИ™]\›€ШЭ[Y[ќ™Щ][[Y[ќћRY
-	ЫY\ЬШYЩKZ[њ]	КNИK€Щ]›Ь›J
-HИ™]\›€ШЭ[Y[ќ™Щ][[Y[ќћRY
-	ШЪ]Y›Ь›IКNИK‹H›ЬЩT™Yњ™\Ъ€
-
-HO€И\Э™]ЪYY\ЬШYЩ\Т\ЪHќ[И™]\›€™]ЪY\ЬШYЩ\К
-NИBЉИ›ЬЩT™Yњ™\Ъ€
-
-HO€И\Э™]ЪYY\ЬШYЩ\Т\ЪHќ[И™]\›€™]ЪY\ЬШYЩ\К
-NИKЉИ›ЬЩT™Yњ™\ЪN€
-
-HO€ИY€
-\[Щ€™]Ъ^Tљ]]PЫЫќ™\њШ][ЫњИOOH	Щќ[Э[Ы‰КH™]\›€™]Ъ^Tљ]]PЫЫќ™\њШ][ЫњК
-NИB€NВ€€ЫЫњЭ\ЩТ[њ]HШЭ[Y[ќ™Щ][[Y[ќћRY
-	ЫY\ЬШYЩKZ[њ]	КNВђLЋMНKЌ
-ММM‹MЪ[™ЭЛљ[љ]X[^™PЪ][™Ъ[™HH\Ю[Иќ[Э[ЫЉ
-HВ€JNВ€Y€
-\™\Л›ЪКH™]\›€[ЩNВ€‹HЛИHY\ЬШYЩHTHЭЬ™\ИH›ЭИќ]Щ\И›ЭЩ[™HЫЬЩY]X€\Ъ‚‹HЛИњ›ШYШ\ЭЫ™Hњ›ЫHHЩ[™[™ИЫY[ќЫИЭXњШЬљX™Y]љXЩ\ИЩ]B‹HЛИ™X[›ЭYљXШ][Ы‹€HЩ\ќљXЩHЫЬљЩ\€\Y\ИЪ[›™[™Y™\™[Щ\В‹HЛИ[™Э\™\ЬЩ\И]Ы€H]љXЩH][™XYH\ИЪ]љ\ЪX›K‚€ЫЫњЭ™]љY]ИHЭљ\™\SX\љЩ\ЉЭљ\ќX›SX\љЩ\њКЫЫќ[ќ
-JB€њ™\XЩJЧ—ЧТSQЧWKЉ‹Л	ЦТ[XYЩWIКB€њЫXЩJLЊ
-NВ‹H™]Ъ
-	ХT”УЧРTWРђTС_KЬ\Ъ]\ЭВ‹HY]Щ€	ФФХ	Л‹HXY\њО€T”УЧТPQT”Л‹H›ЩN€”УУ‹њЭљ[™ЪYћJВ‹H]N€\Щ\‹‹H›ЩN€™]љY]И	У™]ИY\ЬШYЩH[€Щ[™\[Ъ]	Л‹H\›€	Л‹ШЪ]љ[	Л‹HYО€	ЩЩ[™\[IИ
-И]K››ЭК
-B‹HJK‹HЩY\[]™N€ќYB‹HJKШ]Ъ
-
-
-HO€ЯJNВЉИЪ[™ЭЛ›ћ›ЭYћS™]УY\ЬШYЩJВЉИ]N€\Щ\‹ЉИ›ЩN€™]љY]И	У™]ИY\ЬШYЩH[€Щ[™\[Ъ]	ЛЉИYО€	ЩЩ[™\[IИ
-И]K››ЭК
-BЉИJNВ€™]\›€ќYNВ€B€™Y™€KYЪ]KШЪ]ЫћXЪ][YYXKљњИ‹ШЪ]ЫћXЪ][YYXKљњВљ[™^MМНXK‹ЊНMЋHLЌ‹KKHKШЪ]ЫћXЪ][YYXKљњВЉККИ‹ШЪ]ЫћXЪ][YYXKљњВђLЌMMИ
-МЌMLИ€\€›ЮHШЭ[Y[ќ™Щ][[Y[ќћRY
-	ШЪ][Y\ЬШYЩ\ЙКNВ€Y€
-›Ю
-H›ЮњШЬ›ЫЬH›ЮњШЬ›ЫZYЪВ€‹H™]Ъ
-TH
-И	ЛЬ\Ъ]\Э	ЛВ‹HY]Щ€	ФФХ	Л‹HXY\њО€И	РЫЫќ[ќU\IО€	Ш\XШ][Ы‹ЪњЫЫ‰ИK‹HЩY\[]™N€ќYK‹H›ЩN€”УУ‹њЭљ[™ЪYћJВЉИY€
-Ъ[™ЭЛ›ћ›ЭYћS™]УY\ЬШYЩJHВЉИЪ[™ЭЛ›ћ›ЭYћS™]УY\ЬШYЩJВ€]N€Э\њ™[ќ\Щ\Љ
-K€›ЩN€^И^њЫXЩJLЊ
-H€
-YYXK›X\љЩ\€OOHUQSИИ	ЦР]Y[ЧIИ€	ЦХљY[ЧIКK‹H\›€	Л‹ШЪ]љ[	Л€YО€	ЩЩ[™\[IИ
-И]K››ЭК
-B‹HJB‹HJKШ]Ъ
-ќ[Э[Ы€
-
-HЯJNВЉИJNВЉИB€B€€\Ю[Иќ[Э[Ы€Щ[™ФJYYXJHВђLЋLЛ€
-МЋKM€€JNВ€B€ЉИY€
-Ъ[™ЭЛ›ћ›ЭYћS™]УY\ЬШYЩJHВЉИЪ[™ЭЛ›ћ›ЭYћS™]УY\ЬШYЩJВЉИ\Щ\›[YN€\™Щ]›[YKЉИ]N€	У™]Иљ]]HY\ЬШYЩIЛЉИ›ЩN€	УЬ[€Ъ]И™XY]‰ЛЉИYО€	ЬKIИ
-И]K››ЭК
-KЉИШ]YЫЬћN€	ЬIВЉИJNВЉИBЉВ€ЫX\ђЫЫ\ЬЩ\Љ	ЬIКNВ€ЛИHЫЫќ™\њШ][Ы€\Э™Yњ™\Ъ\ИЫ€]ИЭЫЋИ\И™[Ь[њИHШ[YH™XY‚€Y€
-\™Щ]љ[™H	‰€\[Щ€Ъ[™ЭЛ›Ь[”PЫЫќ™\њШ][Ы€OOH	Щќ[Э[Ы‰КHВ™Y™€KYЪ]KШЪ]ЫћXЪ]\\™‹љњИ‹ШЪ]ЫћXЪ]\\™‹љњВљ[™^YЌЊЛ‹™ЌNМLИLЌ‹KKHKШЪ]ЫћXЪ]\\™‹љњВЉККИ‹ШЪ]ЫћXЪ]\\™‹љњВђMН€
-ННМ€\€“УTЧХHЊВ€\€Y\ЬШYЩTЫHИ\Э€[^N€LNВ€\€]QЩ[™\][Ы€HВЉИ\€[™[™Ф™Yњ™\ЪHИЩ[™\[€[ЩKN€[ЩHNВЉВЉИќ[Э[Ы€›Ь™Щ]Y\ЬШYЩPШXЪJШЫЬJHВЉИ\€\ФHHШЫЬHOOH	ЬIОВЉИ›Ь€
-\€Щ^H[€\ЭЫЫЩ
-HВЉИY€
-\ФBЉИИЩ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLBЉИ€
-Щ^Kљ[™^ЩЉ	ЛЫY\ЬШYЩ\ЙКHOOHLH	‰€Щ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLJJHВЉИ[]H\ЭЫЫЩЪЩ^WNВЉИBЉИBЉИ›Ь€
-\€Щ^H[€[‘›YЪ
-HВЉИY€
-\ФBЉИИЩ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLBЉИ€
-Щ^Kљ[™^ЩЉ	ЛЫY\ЬШYЩ\ЙКHOOHLH	‰€Щ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLJJHВЉИ[]H[‘›YЪЪЩ^WNВЉИBЉИBЉИ]QЩ[™\][Ы€
-ПHNВЉИY€
-Z\ФJHВЉИY\ЬШYЩTЫ›\ЭHВЉИY\ЬШYЩTЫ™[^HHВЉИBЉИB€€ќ[Э[Ы€™\J^
-HВ€™]\›€™]И™\ЬЫњЩJ^ИЭ]\О€ЊXY\њО€И	РЫЫќ[ќU\IО€	Ш\XШ][Ы‹ЪњЫЫ‰ИHJNВђLLМ‹MИ
-МMM‹€Y€
-
-Y]ЩOOH	ФФХ	ИY]ЩOOH	ФUТ	ИY]ЩOOH	СSUIКH	‰€\›љ[™^ЩЉTJHOOHLJHВ€\€\ФTЬЭH\›љ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLNВ€\€\У\ЩФЬЭHZ\ФTЬЭ	‰€\›љ[™^ЩЉ	ЛЫY\ЬШYЩ\ЙКHOOHLNВ‹HY€
-\ФTЬЭ\У\ЩФЬЭ
-HВ‹H›Ь€
-\€Щ^H[€\ЭЫЫЩ
-HВ‹HY€
-\ФTЬЭ‹HИЩ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLB‹H€
-Щ^Kљ[™^ЩЉ	ЛЫY\ЬШYЩ\ЙКHOOHLH	‰€Щ^Kљ[™^ЩЉ	ЛЬљ]]K[Y\ЬШYЩ\ЙКHOOHLJJHВ‹H[]H\ЭЫЫЩЪЩ^WNВ‹HB‹HB‹H]QЩ[™\][Ы€
-ПHNВ‹HY€
-\У\ЩФЬЭ
-HИY\ЬШYЩTЫ›\ЭHИY\ЬШYЩTЫ™[^HHИB‹HBЉИY€
-\ФTЬЭ
-H›Ь™Щ]Y\ЬШYЩPШXЪJ	ЬIКNВЉИ[ЩHY€
-\У\ЩФЬЭ
-H›Ь™Щ]Y\ЬШYЩPШXЪJ	ЩЩ[™\[	КNВ€B€€Y€
-Y]ЩOOH	ССU	И\›љ[™^ЩЉTJHOOHLJH™]\›€]]™Q™]Ъ\JЪ[™ЭЛ\™Э[Y[ќКNВђLЊИ
-МЊMKЋH€NВ€€К€KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKH[њЭ[ќ™Yњ™\ЪЫ€HY\ЬШYЩH[\ќ
-‹В‹Hќ[Э[Ы€™Yњ™\Ъ›ЭК
-HВЉИќ[Э[Ы€™Yњ™\Ъ›ЭКШ]YЫЬћJHВЉИЛИHY[€X€Щ\И›Э™YYHЪЫH\ЭљYЪ›ЭЛ€™[Y[X™\€ЪXЪ\ЭЉИЛИЪ[™ЩY[™ШY]ЫЩHЪ[€HЪ]\ИЫЪЩY]YШZ[‹‚ЉИY€
-ШЭ[Y[ќљY[ЉHВЉИY€
-Ш]YЫЬћHOOH	ЬIКH[™[™Ф™Yњ™\ЪњHHќYNВЉИ[ЩH[™[™Ф™Yњ™\Ъ™Щ[™\[HќYNВЉИ™]\›ЋВЉИBЉИЛИH\ЪYX[њИH\ЭЪ[™ЩY€›ЬШXЪY[™[‹Y›YЪЫЬY\И[™›ЬЩBЉИЛИH™^™XYИ]H™]ЫЬљЛЭ\ќЪ\ЩHH™Yњ™\ЪШ[€›Ъ[€[€ЫЉИЛИЭЫ›ШY[™H™]ИY\ЬШYЩHШZ]И›Ь€HЫЭИXЪЭ\Ы‚ЉИ›Ь™Щ]Y\ЬШYЩPШXЪJШ]YЫЬћHOOH	ЬIИИ	ЬIИ€	ЩЩ[™\[	КNВЉИ\€ЭHЪ[™ЭЛ›ћЪ]ЭВЉИY€
-Ш]YЫЬћHOOH	ЬIКHВЉИY€
-Э	‰€\[Щ€Э™›ЬЩT™Yњ™\ЪHOOH	Щќ[Э[Ы‰КHВЉИћHИЭ™›ЬЩT™Yњ™\ЪJ
-NИHШ]Ъ
-JHЯBЉИBЉИ™]\›ЋВЉИBЉИY€
-Э	‰€\[Щ€Э™›ЬЩT™Yњ™\ЪOOH	Щќ[Э[Ы‰КHВЉИћHИЭ™›ЬЩT™Yњ™\Ъ
-
-NИHШ]Ъ
-JHЯBЉИ™]\›ЋВЉИB€\€ќ[€HЪ[™ЭЛњ™Yњ™\ЪЪ]Y\ЬШYЩ\ОВ€Y€
-\[Щ€ќ[€OOH	Щќ[Э[Ы‰КH™]\›ЋВ€ћHИќ[Љ
-NИHШ]Ъ
-JHЯBђLЊLH
-МЌKMИ€Y€
-	ЬЩ\ќљXЩUЫЬљЩ\‰И[€]љYШ]ЬЉHВ€]љYШ]Ь‹њЩ\ќљXЩUЫЬљЩ\‹Y]™[ќ\Э[™\Љ	ЫY\ЬШYЩIЛќ[Э[Ы€
-]™[ќ
-HВ€\€\ЩИH]™[ќ™]HЯNВ‹HY€
-\ЩЛќ\HOOH	Ыћ[™]Л[Y\ЬШYЩIКH™Yњ™\Ъ›ЭК
-NВЉИY€
-\ЩЛќ\HOOH	Ыћ[™]Л[Y\ЬШYЩIКH™Yњ™\Ъ›ЭК\ЩЛШ]YЫЬћJNВ€JNВ€B€ШЭ[Y[ќY]™[ќ\Э[™\Љ	Эљ\ЪXљ[]XЪ[™ЩIЛќ[Э[Ы€
-
-HВ‹HY€
-YШЭ[Y[ќљY[ЉH™Yњ™\Ъ›ЭК
-NВЉИY€
-ШЭ[Y[ќљY[ЉH™]\›ЋВЉИ\€™YYHH[™[™Ф™Yњ™\ЪњNВЉИ\€™YYЩ[™\[H[™[™Ф™Yњ™\Ъ™Щ[™\[ВЉИ[™[™Ф™Yњ™\ЪњHH[ЩNВЉИ[™[™Ф™Yњ™\Ъ™Щ[™\[H[ЩNВЉИY€
-™YYJH™Yњ™\Ъ›ЭК	ЬIКNВЉИY€
-™YYЩ[™\[[™YYJH™Yњ™\Ъ›ЭК
-NВ€JNВ€€К€KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKH\›€Ы€[\ќИ
-]HШ]™\ЉH
-‹ВђLЊМИ
-МЌМЛИ€ќ[Э[Ы€[X›P[\ќК
-HВ€™]\›€›ЭYљXШ][Ы‹њ™\]Y\Э\›Z\ЬЪ[ЫЉ
-Kќ[Љќ[Э[Ы€
-™\Э[
-HВ€Y€
-™\Э[OOH	ЩЬ[ќY	КH›ЭИ™]И\њ›ЬЉ	Ы›ЭЬ[ќY	КNВ‹H™]\›€]љYШ]Ь‹њЩ\ќљXЩUЫЬљЩ\‹њ™YЪ\Э\Љ	ЛШЪ]ЬЭЛљњПЭЏLЊЌЊLLЋX[\ќМIЛИШЫЬN€	ЛШЪ]ЙИJNВЉИ™]\›€]љYШ]Ь‹њЩ\ќљXЩUЫЬљЩ\‹њ™YЪ\Э\Љ	ЛШЪ]ЬЭЛљњПЭЏLЊЌЊLЊ[њЭ[ќ‰ЛИШЫЬN€	ЛШЪ]ЙИJNВ€JKќ[Љќ[Э[Ы€
-™YКHВ€™]\›€]љYШ]Ь‹њЩ\ќљXЩUЫЬљЩ\‹њ™XYKќ[Љќ[Э[Ы€
-
-HИ™]\›€™YОИJNВ€JKќ[Љќ[Э[Ы€
-™YКHВ™Y™€KYЪ]KШЪ]ЬЭЛљњИ‹ШЪ]ЬЭЛљњВљ[™^ЌЊM™K‹™YNNИLЌ‹KKHKШЪ]ЬЭЛљњВЉККИ‹ШЪ]ЬЭЛљњВђLNNKL
-МNNKLHЩ[‹Y]™[ќ\Э[™\Љ	Ь\Ъ	Л
-]™[ќ
-HO€В€€ЫЫњЭЭ\Щ\›[YK™YњЧHH]ШZ]›ЫZ\ЩK[
-Ь™XY\Ъ\Щ\›[YJ
-K™XY\Ъ™YњК
-WJNВ€ЫЫњЭШ]YЫЬћHHЫ\ЬЪYћT\Ъ
-]K\Щ\›[YJNВ‹HY€
-\ЪЭ[ЪЭФ\Ъ
-Ш]YЫЬћK™YњКJH™]\›ЋВ‹HЛИ[[ћHЬ[€Ъ]X€]\™H\ИЫЫY][™И™]Л€HYЩH[€ШYВ‹HЛИH\ЭЫЩK[њЭXYЩ€HЪ]ЭЫ›ШY[™И]Ы€H\Э[Y\‹‚ЉИЛИ[[ћHЬ[€Ъ]X€]\™H\ИЫЫY][™И™]И]™[€Ъ[€\И]љXЩBЉИЛИ\И›ЭYљXШ][Ы€Ь\ИЭЪ]ЪYЩ™€›Ь€]Ъ[›™[€H›ЭYљXШ][Ы‚ЉИЛИ]Щ[€Э[›ЫЭЬИH\Щ\‰ЬИ™Y™\™[Щ\И™[ЭЛ‚€ЫЫњЭљ\ЪX›HH]ШZ]›ЭYћPЪ]›Y[ќК]KШ]YЫЬћJNВЉИY€
-\ЪЭ[ЪЭФ\Ъ
-Ш]YЫЬћK™YњКJH™]\›ЋВ€ЛИHљ\ЪX›HX€[™XYHЪЭЬИH™]ИY\ЬШYЩH[™[™\И]ИЭЫ€[\ќЛ‚€ЛИ\Э\Ъ\И[X™\][HЪЭИH›ЭYљXШ][Ы€ЫЛ‚€Y€
-Ш]YЫЬћHOOH	Э\Э	И	‰€љ\ЪX›JH™]\›
