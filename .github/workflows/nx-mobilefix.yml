@@ -1,0 +1,50 @@
+name: nx-mobile-fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          s = p.read_text()
+          bad = '  <script src="JS/nx-mobile-menu.js?v=20261208mob1" defer></script>\n</body></html>";'
+          if bad in s:
+              s = s.replace(bad, '</body></html>";', 1)
+              print('removed bad placement')
+          tag = '<script src="JS/nx-mobile-menu.js?v=20261208mob2" defer></script>'
+          if tag in s:
+              print('already linked')
+          else:
+              idx = s.rfind('</body>')
+              if idx < 0:
+                  raise SystemExit('actual body close not found')
+              s = s[:idx] + '  ' + tag + '\n' + s[idx:]
+              print('linked at actual body close')
+          p.write_text(s)
+          PY
+          rm -f .github/workflows/nx-mobilefix.yml
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add -A index.html .github/workflows/nx-mobilefix.yml
+          git commit -m "Load the mobile menu without touching the site-lock script" || echo "nothing to commit"
+          git push
+      - name: Start Pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          for i in 1 2 3 4 5; do
+            if gh workflow run static.yml --ref main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
