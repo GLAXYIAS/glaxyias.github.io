@@ -1,0 +1,48 @@
+name: Fix settings modal
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-settings-modal-fix.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          block = Path('settings-block.js').read_text(encoding='utf-8').rstrip('\n')
+          p = Path('JS/main.js')
+          src = p.read_text(encoding='utf-8')
+          a = "  const settingsBtn = document.getElementById('settingsBtn');\n  if (settingsBtn) {\n"
+          b = "\n  function setSignInButton(signedIn) {"
+          if src.count(a) != 1 or src.count(b) != 1:
+              raise SystemExit('settings markers missing')
+          i = src.index(a)
+          j = src.index(b, i)
+          p.write_text(src[:i] + block + src[j:], encoding='utf-8')
+          idx = Path('index.html')
+          html = idx.read_text(encoding='utf-8')
+          if 'JS/main.js?v=20261208mk3v' not in html:
+              raise SystemExit('main version missing')
+          idx.write_text(html.replace('JS/main.js?v=20261208mk3v', 'JS/main.js?v=20261208settings1'), encoding='utf-8')
+          PY
+          node --check JS/main.js
+      - name: Commit and deploy
+        run: |
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git rm .github/workflows/nx-settings-modal-fix.yml settings-block.js
+          git add JS/main.js index.html
+          git commit -m "Load settings without an iframe so the panel always appears"
+          git push origin HEAD:main
+          sleep 3
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" -d '{"ref":"main"}' -w 'HTTP %{http_code}'
