@@ -13,10 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Rebuild and verify patch
+        run: |
+          set -euo pipefail
+          cat .github/cp00 .github/cp01 .github/cp02 .github/cp03 .github/cp04 .github/cp05 > /tmp/chatinstant.patch
+          echo "c5d949c7218666c59030d4f167688af959ef02cd41be2e1b0d8e50b04f6f009c  /tmp/chatinstant.patch" | sha256sum -c -
       - name: Apply chat patch
         run: |
-          git apply --check --ignore-space-change .github/chatinstant.patch
-          git apply --ignore-space-change .github/chatinstant.patch
+          set -euo pipefail
+          git apply --check /tmp/chatinstant.patch
+          git apply /tmp/chatinstant.patch
           node --check chat/sw.js
           node --check chat/nx-chat-perf.js
           node --check chat/chat.js
@@ -28,8 +34,9 @@ jobs:
           git push origin HEAD:main
       - name: Remove temporary files
         run: |
-          git rm .github/chatinstant.patch .github/workflows/chatinstant.yml
-          git commit -m "Remove temporary chat patch"
+          set -euo pipefail
+          git rm -q .github/chatinstant.patch .github/cp00 .github/cp01 .github/cp02 .github/cp03 .github/cp04 .github/cp05 .github/workflows/chatinstant.yml
+          git commit -m "Remove temporary chat patch files"
           git push origin HEAD:main
       - name: Ask Pages and health check to run
         continue-on-error: true
