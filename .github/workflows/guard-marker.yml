@@ -1,0 +1,37 @@
+name: Guard marker fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch the guard, remove this workflow, and commit
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          let g = fs.readFileSync('JS/nx-close-guard.js', 'utf8');
+          const oldGuard = "    var guardedOpen = function () {\n      var popup = nativeOpen.apply(window, arguments);\n      try {\n        var target = arguments.length ? String(arguments[0] || '') : '';\n        if (popup && popup !== window && (target === '' || target === 'about:blank')) {\n          attachPopup(popup);\n        }\n      } catch (e) {}\n      return popup;\n    };";
+          const newGuard = "    var guardedOpen = function () {\n      /* Only the game tab opened by JS/game-about-blank.js sets this mark.\n         Other blank pop-ups (a cloak or a normal new tab) are left alone. */\n      var isGameTab = false;\n      try {\n        if (window.__nxCloseGuardGameTab) {\n          isGameTab = true;\n          window.__nxCloseGuardGameTab = false;\n        }\n      } catch (e) {}\n      var popup = nativeOpen.apply(window, arguments);\n      try {\n        var target = arguments.length ? String(arguments[0] || '') : '';\n        if (isGameTab && popup && popup !== window && (target === '' || target === 'about:blank')) {\n          attachPopup(popup);\n        }\n      } catch (e) {}\n      return popup;\n    };";
+          if (!g.includes(oldGuard)) throw new Error('old guard pattern not found');
+          g = g.replace(oldGuard, newGuard);
+          const oldComment = " *   2. In the about:blank game tab built by JS/game-about-blank.js. This file\n *      wraps window.open on the home page and attaches the warning to that\n *      tab.\n";
+          const newComment = " *   2. In the about:blank game tab built by JS/game-about-blank.js. It marks\n *      just that tab, so the warning is not added to ordinary blank tabs.\n";
+          if (!g.includes(oldComment)) throw new Error('old comment not found');
+          g = g.replace(oldComment, newComment);
+          fs.writeFileSync('JS/nx-close-guard.js', g);
+          let s = fs.readFileSync('JS/game-about-blank.js', 'utf8');
+          const oldShell = "      var popup = null;\n      try {\n        popup = window.open('about:blank', '_blank');\n      } catch (e) {}\n      if (!popup || !popup.document) {";
+          const newShell = "      var popup = null;\n      try {\n        /* Only this game tab gets the close warning; ordinary blank tabs\n           opened elsewhere on the home page do not. */\n        window.__nxCloseGuardGameTab = true;\n      } catch (e) {}\n      try {\n        popup = window.open('about:blank', '_blank');\n      } catch (e) {}\n      try { window.__nxCloseGuardGameTab = false; } catch (e) {}\n      if (!popup || !popup.document) {";
+          if (!s.includes(oldShell)) throw new Error('old shell pattern not found');
+          s = s.replace(oldShell, newShell);
+          fs.writeFileSync('JS/game-about-blank.js', s);
+          NODE
+          git config user.name "GLAXYIAS"
+          git config user.email "GLAXYIAS@users.noreply.github.com"
+          git rm -f .github/workflows/guard-marker.yml
+          git add JS/nx-close-guard.js JS/game-about-blank.js
+          git commit -m "Only put the close warning on game tabs"
+          git push origin HEAD:main
