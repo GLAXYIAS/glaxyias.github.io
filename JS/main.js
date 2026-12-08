@@ -11116,10 +11116,27 @@ if (contentDiv) {
   contentDiv.style.padding = '0';
   contentDiv.style.overflow = 'hidden';
   const frame = document.createElement('iframe');
-  frame.src = '../Settings/settings.html?v=20261208modal1';
+  frame.addEventListener('load', () => {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      Array.from(doc.querySelectorAll('a')).forEach((a) => {
+        if (/back to home/i.test(a.textContent || '')) a.style.display = 'none';
+      });
+      doc.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') modal.style.display = 'none'; });
+    } catch (e) {}
+  });
+  frame.src = '../Settings/settings.html?v=20261208modal2';
   frame.title = 'Settings';
   frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#000;';
   contentDiv.appendChild(frame);
+  const closeBtn = document.getElementById('closeSettings');
+  if (closeBtn) closeBtn.onclick = () => { modal.style.display = 'none'; };
+  modal.onclick = (ev) => { if (ev.target === modal) modal.style.display = 'none'; };
+  if (!modal._nxEsc) {
+    modal._nxEsc = (ev) => { if (ev.key === 'Escape') modal.style.display = 'none'; };
+    document.addEventListener('keydown', modal._nxEsc);
+  }
   return;
 }
 fetch('../Settings/settings.html?v=20261124darker3', { cache: 'no-store' })
