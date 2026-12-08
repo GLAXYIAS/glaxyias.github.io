@@ -11112,6 +11112,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const contentDiv = document.getElementById('modal-settings-content');
 if (contentDiv) {
+  contentDiv.innerHTML = '';
   contentDiv.style.padding = '0';
   contentDiv.style.overflow = 'hidden';
   const frame = document.createElement('iframe');
