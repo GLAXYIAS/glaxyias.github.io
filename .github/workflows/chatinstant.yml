@@ -15,8 +15,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Apply chat patch
         run: |
-          git apply --check .github/chatinstant.patch
-          git apply .github/chatinstant.patch
+          git apply --check --ignore-space-change .github/chatinstant.patch
+          git apply --ignore-space-change .github/chatinstant.patch
           node --check chat/sw.js
           node --check chat/nx-chat-perf.js
           node --check chat/chat.js
