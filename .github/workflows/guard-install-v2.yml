@@ -1,0 +1,79 @@
+name: Install guarded shell and fresh ad blocker
+
+# Temporary one-time installer. It downloads the exact files that were tested,
+# checks their sha256, commits them to main and deletes this workflow in the
+# same commit.
+on:
+  push:
+    branches: ["main"]
+    paths: [".github/workflows/guard-install-v2.yml"]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Download the tested files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/guard/JS
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/6cd6d857-c22d-44e5-8cd6-efacf95ddab6.mp4" -o /tmp/guard/JS/nx-close-guard.js
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/d3095741-112c-4869-803e-5003be650280.mp4" -o /tmp/guard/JS/adblock.js
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/d5844370-f706-44df-b2e5-13498f7700cf.mp4" -o /tmp/guard/JS/game-about-blank.js
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/eb4274cb-71f6-4843-9b82-78aa8ba61834.mp4" -o /tmp/guard/JS/nx-icons.js
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/2872a973-9b5f-4903-8cd0-35eb09d4ef6d.mp4" -o /tmp/guard/ad-sw.js
+          curl -fsSL "https://apithingy.jlsniperelite4.workers.dev/media/v/000b1c3a-c7c7-40f6-82d8-916f718d8ef1.mp4" -o /tmp/guard/index.html
+
+      - name: Verify every file
+        run: |
+          set -euo pipefail
+          cd /tmp/guard
+          sha256sum -c <<'SUMS'
+          805428d20420446a3e899a6606cd1c885bf34f1903863cf479454558957d5f0a  JS/nx-close-guard.js
+          c82d54a97c569d6712241ef2366b7db8d8b0fef785d654f8a043c9aca67a8ae6  JS/adblock.js
+          cd9b7f48577fe3f295242053df5de297d5e9aa4cd72ac26dc348ceefb2af28bf  JS/game-about-blank.js
+          314686d1a2e3fa1ebc716a373d176c51f46f5cc4f6c81ad0b81109bbe864889c  JS/nx-icons.js
+          6927ef39a9351bfab9777e80ece441ca3c4d43976ae265c64add50f81919c7a9  ad-sw.js
+          2cb65680c352d287585f9144003a128247d12f3be4ac8b00238f4128bc0e2028  index.html
+          SUMS
+
+      - name: Install and remove this workflow
+        run: |
+          set -euo pipefail
+          cp /tmp/guard/JS/nx-close-guard.js JS/nx-close-guard.js
+          cp /tmp/guard/JS/adblock.js JS/adblock.js
+          cp /tmp/guard/JS/game-about-blank.js JS/game-about-blank.js
+          cp /tmp/guard/JS/nx-icons.js JS/nx-icons.js
+          cp /tmp/guard/ad-sw.js ad-sw.js
+          cp /tmp/guard/index.html index.html
+          git rm -f .github/workflows/guard-install-v2.yml
+          git config user.name "GLAXYIAS"
+          git config user.email "GLAXYIAS@users.noreply.github.com"
+          git add JS/nx-close-guard.js JS/adblock.js JS/game-about-blank.js JS/nx-icons.js ad-sw.js index.html
+          git commit -m "Keep the close warning on every game, even with an old cache"
+          git push origin HEAD:main
+
+      - name: Rebuild Pages
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}' \
+            -o /tmp/static-dispatch.json -w "static dispatch http %{http_code}\n" || true
+          cat /tmp/static-dispatch.json || true
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" \
+            -o /tmp/pages-build.json -w "pages build http %{http_code}\n" || true
+          cat /tmp/pages-build.json || true
