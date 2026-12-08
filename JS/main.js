@@ -7841,7 +7841,7 @@ let _0xData = [
     url: "https://arcadespot.com/game/ultimate-mortal-kombat-3/",
     desc: "Play Ultimate Mortal Kombat 3 online in your browser.",
     popular: false
-  , image: "../Games/_covers/actual/ultimate-mortal-kombat-3.jpg" , tags: ["Fighting", "Action", "Arcade", "Retro"] },
+  , image: "../Games/_covers/actual/ultimate-mortal-kombat-3.jpg" , tags: ["Fighting", "Action", "Arcade", "Retro"] , noIframe: true },
   {
     id: "ben10protector",
     title: "Ben10Protector",
