@@ -1,0 +1,140 @@
+diff --git a/JS/nx-auth.js b/JS/nx-auth.js
+index 69f27ea..50b89cc 100644
+--- a/JS/nx-auth.js
++++ b/JS/nx-auth.js
+@@ -562,20 +562,73 @@
+     return { username: name };
+   }
+ 
++  // Some accounts were saved before the sign-in page used SHA-256. Their row
++  // can hold the plain password, an older hash, or the same hash in capitals.
++  // Try the normal hash first. Only a rejected password gets the old forms, so
++  // a blocked network, a rate limit or a server fault never sends it again.
++  // When an old form works, save the normal hash on the account.
++  function upgradePassword(data, hash) {
++    if (!data || !data.user || data.user.id == null || !data.token) {
++      return Promise.resolve(false);
++    }
++    var patch = api('/users', 'PATCH', { id: data.user.id, password: hash }, data.token)
++      .then(function (res) { return res.ok; })
++      .catch(function () { return false; });
++
++    // Keep the sign-in quick. A slow update must not hold the page.
++    return new Promise(function (resolve) {
++      var done = false;
++      function finish(ok) {
++        if (done) return;
++        done = true;
++        resolve(!!ok);
++      }
++      setTimeout(function () { finish(false); }, 3000);
++      patch.then(finish, function () { finish(false); });
++    });
++  }
++
+   function login(name, password) {
+     return sha256Hex(password).then(function (hash) {
+       return resolveName(name).then(function (who) {
+-        return api('/login', 'POST', { username: who, password: hash }).then(function (res) {
+-          return readJson(res).then(function (data) {
+-            if (data && data.needsPasswordReset) {
+-              return { needsReset: true, data: data };
+-            }
+-            if (!res.ok || !data || data.success !== true || !data.user) {
+-              throw errorFrom(res, data, 'Incorrect credentials.');
+-            }
+-            saveSession(data, hash);
+-            return { username: data.user.username || who };
++        return sha256Hex(hash).then(function (doubleHash) {
++          var candidates = [hash, password, doubleHash, hash.toUpperCase()];
++          var seen = {};
++          candidates = candidates.filter(function (value) {
++            var key = String(value);
++            if (seen[key]) return false;
++            seen[key] = true;
++            return true;
+           });
++
++          function attempt(index) {
++            if (index >= candidates.length) {
++              throw new Error('Incorrect credentials.');
++            }
++            var candidate = candidates[index];
++            return api('/login', 'POST', { username: who, password: candidate }).then(function (res) {
++              return readJson(res).then(function (data) {
++                if (data && data.needsPasswordReset) {
++                  return { needsReset: true, data: data };
++                }
++                if (res.ok && data && data.success === true && data.user) {
++                  saveSession(data, hash);
++                  if (candidate === hash) {
++                    return { username: data.user.username || who };
++                  }
++                  return upgradePassword(data, hash).then(function () {
++                    return { username: data.user.username || who };
++                  });
++                }
++                if (res.status !== 401) {
++                  throw errorFrom(res, data, 'Incorrect credentials.');
++                }
++                return attempt(index + 1);
++              });
++            });
++          }
++
++          return attempt(0);
+         });
+       });
+     });
+diff --git a/Login/login.html b/Login/login.html
+index 859cdfe..d2ac403 100644
+--- a/Login/login.html
++++ b/Login/login.html
+@@ -5,7 +5,7 @@
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>NULL GEOGRAPHY</title>
+     <link rel="stylesheet" href="../CSS/nx-auth.css?v=20261207auth9">
+-    <script src="../JS/nx-auth.js?v=20261211autoblank3"></script>
++    <script src="../JS/nx-auth.js?v=20261212loginread1"></script>
+     <style>
+         html, body {
+             margin: 0;
+diff --git a/Settings/newsettings.html b/Settings/newsettings.html
+index ab70e22..1ad892c 100644
+--- a/Settings/newsettings.html
++++ b/Settings/newsettings.html
+@@ -21,7 +21,7 @@
+     </script>
+   <script src="../JS/tos-gate.js"></script>
+   <link rel="stylesheet" href="/CSS/nx-auth.css?v=20261207auth9">
+-  <script src="/JS/nx-auth.js?v=20261207signin2"></script>
++  <script src="/JS/nx-auth.js?v=20261212loginread1"></script>
+ </head>
+ <body>
+ 
+diff --git a/chat/chat.html b/chat/chat.html
+index daa7a87..10ff3e1 100644
+--- a/chat/chat.html
++++ b/chat/chat.html
+@@ -210,7 +210,7 @@
+ </style>
+ 
+   <link rel="stylesheet" href="../CSS/nx-auth.css?v=20261207auth9">
+-  <script src="../JS/nx-auth.js?v=20261211autoblank3"></script>
++  <script src="../JS/nx-auth.js?v=20261212loginread1"></script>
+ </head>
+ <body>
+ 
+diff --git a/index.html b/index.html
+index 0fe659d..98b97bf 100644
+--- a/index.html
++++ b/index.html
+@@ -555,7 +555,7 @@
+     }
+   </style>
+   <link rel="stylesheet" href="CSS/nx-auth.css?v=20261207auth9">
+-  <script src="JS/nx-auth.js?v=20261211autoblank3"></script>
++  <script src="JS/nx-auth.js?v=20261212loginread1"></script>
+ </head>
+ <body>
+ 
