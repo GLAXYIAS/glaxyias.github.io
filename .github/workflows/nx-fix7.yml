@@ -1,4 +1,4 @@
-name: Fix Class of 09 and stop the icon wait
+name: Stop the blocking game scripts
 on:
   push:
     paths:
@@ -15,34 +15,24 @@ jobs:
       - name: Apply
         run: |
           python3 - <<'PY'
-          p = 'Games/class-of-09/index.html'
-          s = open(p, encoding='utf-8').read()
-          old = '<base href="/Games/_dl/cdn.jsdelivr.net/gh/bubblfan/web-port@main/class-of-09/">'
-          new = '<base href="https://cdn.jsdelivr.net/gh/bubblfan/web-port@main/class-of-09/">'
-          assert s.count(old) == 1
-          s = s.replace(old, new)
-          old = 'web-port@725a19f20c3f376529284c9f86299581719e8d19/class-of-09/'
-          new = 'web-port@main/class-of-09/'
-          assert s.count(old) == 2
-          s = s.replace(old, new)
-          old = '        <script>\n            navigator.serviceWorker && (navigator.serviceWorker.controller || navigator.serviceWorker.register("./service-worker.js", {\n                updateViaCache: "all"\n            }))\n        </script>'
-          new = '        <!-- The game files come from jsDelivr, so a site service worker cannot cache them. -->'
-          assert s.count(old) == 1
-          s = s.replace(old, new)
-          open(p, 'w', encoding='utf-8').write(s)
           p = 'index.html'
           s = open(p, encoding='utf-8').read()
-          old = '  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">'
-          new = '  <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" data-rel="stylesheet" onload="this.onload=null;this.rel=this.dataset.rel">\n  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>'
-          assert s.count(old) == 1
-          s = s.replace(old, new)
+          pairs = [
+              ('<script src="debug.js"></script>', '<script src="debug.js" defer></script>'),
+              ('<script src="JS/main.js?v=20261209savegate1"></script>', '<script src="JS/main.js?v=20261209savegate1" defer></script>'),
+              ('<script src="JS/fragen-17-games-v2.js?v=20261207auth8"></script>', '<script src="JS/fragen-17-games-v2.js?v=20261207auth8" defer></script>'),
+              ('<script src="JS/filters-modal.js?v=20261125filters1"></script>', '<script src="JS/filters-modal.js?v=20261125filters1" defer></script>'),
+          ]
+          for a, b in pairs:
+              assert s.count(a) == 1, a
+              s = s.replace(a, b)
           open(p, 'w', encoding='utf-8').write(s)
-          print('done')
+          print('ok')
           PY
-          git config user.name "GitHub Actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add index.html Games/class-of-09/index.html
-          git commit -m "Fix Class of 09 and stop the icon wait"
+          git config user.name 'GitHub Actions'
+          git config user.email 'actions@users.noreply.github.com'
+          git add index.html
+          git commit -m 'Do not wait for game scripts before showing the page'
           git push origin HEAD:main
       - name: Ask Pages to deploy
         continue-on-error: true
