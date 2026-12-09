@@ -499,7 +499,7 @@
     }
   }
 
-  function renderShell(popup, popupDoc, shell) {
+  function renderShell(popup, popupDoc, shell, entry) {
     var parsed = new DOMParser().parseFromString(shell, 'text/html');
     popupDoc.title = parsed.title || 'Game';
 
@@ -522,6 +522,32 @@
       var headNode = parsed.head.childNodes[i];
       if (headNode.nodeType === 1 || headNode.nodeType === 3) {
         popupDoc.head.appendChild(popupDoc.importNode(headNode, true));
+      }
+    }
+
+    /* The tab cloak from Settings decides the tab name and picture. With no
+       cloak, the game's own name and cover picture are used. */
+    var tabInfo = null;
+    try {
+      var savedCloak = window.localStorage.getItem('savedCloak');
+      if (savedCloak && window.NXTabCloak) tabInfo = window.NXTabCloak.resolve(savedCloak);
+      if (!tabInfo && entry && window.NXTabCloak) tabInfo = window.NXTabCloak.resolve('game:' + entry.id);
+    } catch (e) {}
+    if (tabInfo && window.NXTabCloak) {
+      window.NXTabCloak.apply(popupDoc, tabInfo);
+    } else if (entry) {
+      popupDoc.title = entry.title || parsed.title || 'Game';
+      var fallbackIcon = '';
+      try { fallbackIcon = entry.image ? new URL(entry.image, location.href).href : ''; } catch (e2) {}
+      if (fallbackIcon) {
+        var oldIcons = popupDoc.querySelectorAll('link[rel~="icon"]');
+        for (var k = 0; k < oldIcons.length; k++) {
+          if (oldIcons[k].parentNode) oldIcons[k].parentNode.removeChild(oldIcons[k]);
+        }
+        var iconLink = popupDoc.createElement('link');
+        iconLink.rel = 'icon';
+        iconLink.href = fallbackIcon;
+        popupDoc.head.appendChild(iconLink);
       }
     }
 
@@ -704,7 +730,7 @@
       }
 
       try {
-        renderShell(popup, popupDoc, shell);
+        renderShell(popup, popupDoc, shell, entry);
       } catch (e) {
         try { popup.close(); } catch (err) {}
       }

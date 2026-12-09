@@ -261,7 +261,7 @@
       <div style="margin-top: 12px; padding: 12px 14px; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.35); border-radius: 8px; color: #ffb4b4; font-size: 0.82rem; line-height: 1.45;">
         <strong style="color:#ff6b6b;">Default:</strong> games open as normal pages, which is what every engine
         (Unity / WebGL included) needs. Turn the player on only if you want the in-page loading screen and the
-        back button — a few games stay black inside it. Cloaking / about:blank shell only works when the player is enabled.
+        back button — a few games stay black inside it. Cloaking / about:blank shell only works when the player is enabled. The tab name and picture from Privacy show in the player tab and in the about:blank game tab.
       </div>
     </div>
 
@@ -280,28 +280,40 @@
 
     <div class="setting-section" style="margin-bottom: 35px;">
       <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-mask" style="margin-right: 8px;"></i>Privacy</h3>
-      <label for="cloakSelector" class="setting-label" style="display: block; color: #ccc; font-size: 0.95rem; margin-bottom: 8px;">Tab Cloak Target Frame:</label>
+      <label for="cloakSelector" class="setting-label" style="display: block; color: #ccc; font-size: 0.95rem; margin-bottom: 8px;">Tab Cloak (tab name and picture):</label>
       <select id="cloakSelector" class="settings-input" style="width: 100%; max-width: 350px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
         <option value="none">None (Default)</option>
-        <option value="Google Classroom">Google Classroom</option>
-        <option value="Google Drive">Google Drive</option>
-        <option value="Gmail">Gmail</option>
-        <option value="Canvas">Canvas</option>
-        <option value="Canva">Canva</option>
-        <option value="Microsoft 365">Microsoft 365</option>
-        <option value="NoRedInk">NoRedInk</option>
-        <option value="Neptune Navigate">Neptune Navigate</option>
-        <option value="Pear Assessment">Pear Assessment</option>
-        <option value="Membean">Membean</option>
-        <option value="i-Ready Reading">i-Ready Reading</option>
-        <option value="i-Ready Math">i-Ready Math</option>
-        <option value="DeltaMath">DeltaMath</option>
-        <option value="ExploreLearning Gizmos">ExploreLearning Gizmos</option>
-        <option value="Progress Learning">Progress Learning</option>
-        <option value="Student Support Time">Student Support Time</option>
-        <option value="Kahoot">Kahoot</option>
-        <option value="Nearpod">Nearpod</option>
+        <option value="Google Classroom" data-domain="classroom.google.com">Google Classroom</option>
+        <option value="Google Drive" data-domain="drive.google.com">Google Drive</option>
+        <option value="Gmail" data-domain="mail.google.com">Gmail</option>
+        <option value="Canvas" data-domain="instructure.com">Canvas</option>
+        <option value="Canva" data-domain="canva.com">Canva</option>
+        <option value="Microsoft 365" data-domain="microsoft365.com">Microsoft 365</option>
+        <option value="NoRedInk" data-domain="noredink.com">NoRedInk</option>
+        <option value="Neptune Navigate" data-domain="neptunenavigate.com">Neptune Navigate</option>
+        <option value="Pear Assessment" data-domain="peardeck.com">Pear Assessment</option>
+        <option value="Membean" data-domain="membean.com">Membean</option>
+        <option value="i-Ready Reading" data-domain="i-ready.com">i-Ready Reading</option>
+        <option value="i-Ready Math" data-domain="i-ready.com">i-Ready Math</option>
+        <option value="DeltaMath" data-domain="deltamath.com">DeltaMath</option>
+        <option value="ExploreLearning Gizmos" data-domain="explorelearning.com">ExploreLearning Gizmos</option>
+        <option value="Progress Learning" data-domain="progresslearning.com">Progress Learning</option>
+        <option value="Student Support Time" data-domain="studentsupporttime.com">Student Support Time</option>
+        <option value="Kahoot" data-domain="kahoot.it">Kahoot</option>
+        <option value="Nearpod" data-domain="nearpod.com">Nearpod</option>
+        <optgroup label="Games" id="cloakGamesGroup"></optgroup>
       </select>
+      <div id="cloak-preview" style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,138,0,0.25); border-radius: 8px; max-width: 420px;">
+        <img id="cloak-preview-img" src="/imgs/Screenshot%202026-01-27%208.17.07%20PM.png" alt="" width="44" height="44" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #000; flex: 0 0 auto;">
+        <div style="min-width: 0;">
+          <strong id="cloak-preview-name" style="display: block; color: #ffd7a1; font-size: 0.95rem;">None (Default)</strong>
+          <small id="cloak-preview-note" style="display: block; color: #999; font-size: 0.8rem; line-height: 1.35; margin-top: 2px;">A game tab shows the game's own name and picture.</small>
+        </div>
+      </div>
+      <p id="cloak-games-note" class="setting-label" style="color:#999;font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">Loading game list…</p>
+      <p class="setting-label" style="color:#999;font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">
+        The tab shows the selected name and picture. Pick a game to use that game's name and cover. Pick a school site to look like that site. None uses the game you open.
+      </p>
     </div>
 
     <div class="setting-section" style="margin-bottom: 35px;">
@@ -371,7 +383,7 @@
   </div>
 
   <script src="../themes/themes.js?v=20261125themes3"></script>
-  <script src="standalone-settings.js"></script>
+  <script src="standalone-settings.js?v=20261212tabinfo1"></script>
   <script src="../customcrosshair/loader.js"></script>
 </body>
 </html>

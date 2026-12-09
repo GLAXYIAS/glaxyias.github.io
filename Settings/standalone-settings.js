@@ -58,20 +58,169 @@
     });
   }
 
+  var NX_SETTINGS_ICON = '/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
+
+  function nxAbsolute(raw) {
+    try { return new URL(String(raw || ''), window.location.href).href; } catch (e) { return ''; }
+  }
+
+  /* Read the game list from JS/main.js. The Settings modal already has
+     _0xData in memory; the standalone page uses this parser instead. */
+  function nxCatalogueFromText(text) {
+    var marker = String(text || '').indexOf('let _0xData = [');
+    if (marker === -1) return null;
+    var start = text.indexOf('[', marker);
+    if (start === -1) return null;
+    var depth = 0;
+    var quote = null;
+    var escaped = false;
+    var i = start;
+    for (; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (quote) {
+        if (escaped) { escaped = false; continue; }
+        if (c === '\\') { escaped = true; continue; }
+        if (c === quote) quote = null;
+        continue;
+      }
+      if (c === '"' || c === "'" || c === '`') { quote = c; continue; }
+      if (c === '[') depth++;
+      else if (c === ']') { depth--; if (depth === 0) { i++; break; } }
+    }
+    try { return JSON.parse(text.slice(start, i)); } catch (e) { return null; }
+  }
+
+  function nxCollectGames(callback) {
+    var live = null;
+    try {
+      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) live = _0xData;
+    } catch (e) {}
+    if (live && live.length) { callback(live); return; }
+    fetch('/JS/main.js', { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Game list request failed');
+        return res.text();
+      })
+      .then(function (text) { callback(nxCatalogueFromText(text) || []); })
+      .catch(function () { callback([]); });
+  }
+
   function initCloak() {
     var select = byId('cloakSelector');
     if (!select) return;
-    var saved = read('savedCloak', '');
-    if (saved && select.querySelector('option[value="' + saved.replace(/"/g, '\\"') + '"]')) {
-      select.value = saved;
-    }
-    select.addEventListener('change', function () {
-      if (select.value === 'none') {
-        try { localStorage.removeItem('savedCloak'); } catch (e) {}
-      } else {
-        write('savedCloak', select.value);
+    var group = byId('cloakGamesGroup');
+    var note = byId('cloak-games-note');
+    var previewImg = byId('cloak-preview-img');
+    var previewName = byId('cloak-preview-name');
+    var previewNote = byId('cloak-preview-note');
+    var gamesById = {};
+
+    function selectedOption() {
+      var value = select.value || 'none';
+      for (var i = 0; i < select.options.length; i++) {
+        if (select.options[i].value === value) return select.options[i];
       }
+      return null;
+    }
+
+    function setPreview() {
+      if (!previewImg || !previewName) return;
+      var value = select.value || 'none';
+      var name = 'None (Default)';
+      var noteText = "A game tab shows the game's own name and picture.";
+      var image = NX_SETTINGS_ICON;
+
+      if (value.indexOf('game:') === 0) {
+        var game = gamesById[value.slice(5)];
+        name = game ? game.title : read('savedCloakTitle', 'Selected game');
+        image = game && game.image ? nxAbsolute(game.image) : (read('savedCloakImage', '') || NX_SETTINGS_ICON);
+        noteText = "The tab will show this game's name and picture.";
+      } else if (value !== 'none') {
+        var option = selectedOption();
+        name = option ? option.textContent : value;
+        var domain = option ? option.getAttribute('data-domain') : '';
+        image = domain
+          ? 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(domain)
+          : NX_SETTINGS_ICON;
+        noteText = 'The tab will show this name and picture.';
+      }
+
+      previewName.textContent = name;
+      if (previewNote) previewNote.textContent = noteText;
+      previewImg.style.visibility = 'visible';
+      previewImg.onerror = function () {
+        if (previewImg.src.indexOf('/imgs/') === -1) previewImg.src = NX_SETTINGS_ICON;
+        else previewImg.style.visibility = 'hidden';
+      };
+      previewImg.src = image || NX_SETTINGS_ICON;
+    }
+
+    function fillGames(games) {
+      if (!group) return;
+      while (group.firstChild) group.removeChild(group.firstChild);
+      if (!games || !games.length) {
+        if (note) note.textContent = 'The game list could not load. You can still pick a school site.';
+        return;
+      }
+
+      var seen = {};
+      var clean = [];
+      for (var i = 0; i < games.length; i++) {
+        var game = games[i];
+        if (!game || !game.id || !game.title || seen[game.id]) continue;
+        seen[game.id] = true;
+        clean.push(game);
+        gamesById[game.id] = game;
+      }
+      clean.sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); });
+
+      var frag = document.createDocumentFragment();
+      for (var j = 0; j < clean.length; j++) {
+        var option = document.createElement('option');
+        option.value = 'game:' + clean[j].id;
+        option.textContent = clean[j].title;
+        if (clean[j].image) option.setAttribute('data-image', clean[j].image);
+        frag.appendChild(option);
+      }
+      group.appendChild(frag);
+      if (note) note.textContent = clean.length + ' games. Pick one to use its name and picture for the tab.';
+
+      var saved = read('savedCloak', '');
+      if (saved) select.value = saved;
+      setPreview();
+    }
+
+    var saved = read('savedCloak', '');
+    if (saved) select.value = saved;
+    setPreview();
+
+    select.addEventListener('change', function () {
+      var value = select.value || 'none';
+      if (value === 'none') {
+        try {
+          localStorage.removeItem('savedCloak');
+          localStorage.removeItem('savedCloakTitle');
+          localStorage.removeItem('savedCloakImage');
+        } catch (e) {}
+      } else {
+        write('savedCloak', value);
+        if (value.indexOf('game:') === 0) {
+          var game = gamesById[value.slice(5)];
+          if (game) {
+            write('savedCloakTitle', String(game.title || ''));
+            write('savedCloakImage', game.image ? nxAbsolute(game.image) : '');
+          }
+        } else {
+          try {
+            localStorage.removeItem('savedCloakTitle');
+            localStorage.removeItem('savedCloakImage');
+          } catch (e) {}
+        }
+      }
+      setPreview();
     });
+
+    nxCollectGames(fillGames);
   }
 
   function initAutoLaunch() {

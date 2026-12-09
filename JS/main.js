@@ -112,6 +112,111 @@ function attachChatEventListeners() {
     });
 }
 
+/* The tab name and picture used by the about:blank shell and the game player.
+   A cloak can be a school site from Settings or a game ("game:<id>"). */
+var NX_SITE_ICON = "https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png";
+var NX_CLOAK_HOSTS = {
+  'Google Classroom': 'classroom.google.com',
+  'Google Drive': 'drive.google.com',
+  'Gmail': 'mail.google.com',
+  'Canvas': 'instructure.com',
+  'Canva': 'canva.com',
+  'Microsoft 365': 'microsoft365.com',
+  'NoRedInk': 'noredink.com',
+  'Neptune Navigate': 'neptunenavigate.com',
+  'Pear Assessment': 'peardeck.com',
+  'Membean': 'membean.com',
+  'i-Ready Reading': 'i-ready.com',
+  'i-Ready Math': 'i-ready.com',
+  'DeltaMath': 'deltamath.com',
+  'ExploreLearning Gizmos': 'explorelearning.com',
+  'Progress Learning': 'progresslearning.com',
+  'Student Support Time': 'studentsupporttime.com',
+  'Kahoot': 'kahoot.it',
+  'Nearpod': 'nearpod.com'
+};
+
+function nxAbsoluteUrl(raw) {
+  try { return new URL(String(raw || ''), window.location.href).href; } catch (e) { return ''; }
+}
+
+function nxFindGame(id) {
+  var key = String(id || '');
+  var game = null;
+  try {
+    if (Array.isArray(_0xData)) game = _0xData.find(function (g) { return g && String(g.id) === key; }) || null;
+  } catch (e) {}
+  if (!game && Array.isArray(window.NX_HIDDEN_GAMES)) {
+    game = window.NX_HIDDEN_GAMES.find(function (g) { return g && String(g.id) === key; }) || null;
+  }
+  return game;
+}
+
+function nxFaviconForDomain(domain) {
+  var host = String(domain || '').trim();
+  if (!host) return NX_SITE_ICON;
+  return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
+}
+
+function nxHostOf(url) {
+  try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+}
+
+/* Work out the tab name and picture. A game cloak wins first, then the school
+   cloak names listed in Settings. */
+function nxTabCloakInfo(maskType) {
+  var value = String(maskType || '');
+  if (!value || value === 'none') return null;
+  var gameMatch = /^game:(.+)$/.exec(value);
+  if (gameMatch) {
+    var game = nxFindGame(gameMatch[1]);
+    if (!game) return null;
+    return {
+      title: String(game.title || 'Game'),
+      image: nxAbsoluteUrl(game.image) || NX_SITE_ICON,
+      redirect: 'https://classroom.google.com/'
+    };
+  }
+  if (NX_CLOAK_HOSTS[value]) {
+    return {
+      title: value,
+      image: nxFaviconForDomain(NX_CLOAK_HOSTS[value]),
+      redirect: ''
+    };
+  }
+  return null;
+}
+
+function nxSetTabIcon(doc, image) {
+  if (!doc || !image) return;
+  var head = doc.head || doc.getElementsByTagName('head')[0];
+  if (!head) return;
+  var old = doc.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
+  for (var i = old.length - 1; i >= 0; i--) {
+    if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+  }
+  var link = doc.createElement('link');
+  link.rel = 'icon';
+  link.href = image;
+  head.appendChild(link);
+}
+
+function nxApplyTabIdentity(doc, title, image) {
+  if (!doc) return;
+  if (title) doc.title = String(title);
+  nxSetTabIcon(doc, image);
+}
+
+window.NXTabCloak = {
+  resolve: nxTabCloakInfo,
+  apply: function (doc, info) {
+    if (!info) return;
+    nxApplyTabIdentity(doc, info.title, info.image);
+  },
+  iconFor: nxFaviconForDomain,
+  siteIcon: NX_SITE_ICON
+};
+
 function launchStealthWindow(maskType, targetEnv, quiet) {
   // Strip off any existing parameters to get a clean base URL
   const currentUrl = window.location.href.split('?')[0];
@@ -240,15 +345,26 @@ function launchStealthWindow(maskType, targetEnv, quiet) {
     'Project Gutenberg': { t: "Project Gutenberg - free ebooks", r: "https://www.gutenberg.org/" }
   };
 
+  var gameCloak = /^game:/.test(String(maskType || '')) ? nxTabCloakInfo(maskType) : null;
+  if (gameCloak) {
+    title = gameCloak.title;
+    escapeRedirect = gameCloak.redirect || "https://classroom.google.com/";
+  }
+
   if (maskType && customCloaks[maskType]) {
     title = customCloaks[maskType].t;
     escapeRedirect = customCloaks[maskType].r;
   }
 
+  var tabIcon = NX_SITE_ICON;
+  if (gameCloak) tabIcon = gameCloak.image;
+  else if (maskType && customCloaks[maskType]) tabIcon = nxFaviconForDomain(nxHostOf(escapeRedirect));
+
   let win = window.open("about:blank", "_blank");
   if (win) {
     var doc = win.document;
     doc.title = title;
+    nxSetTabIcon(doc, tabIcon);
     doc.documentElement.style.cssText = 'margin:0;padding:0;overflow:hidden;height:100%;';
     doc.body.style.cssText = 'margin:0;padding:0;height:100%;background:#000;';
     var shellFrame = doc.createElement('iframe');
@@ -494,6 +610,15 @@ function launchGame(gameId) {
   const safeSrc = gameSrc.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const safeSrcJs = gameSrc.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
+  /* The tab follows the cloak picked in Settings. With no cloak it uses this
+     game's own name and cover picture. */
+  var tabCloak = null;
+  try { tabCloak = nxTabCloakInfo(localStorage.getItem("savedCloak")); } catch (e) {}
+  var tabTitle = tabCloak && tabCloak.title ? tabCloak.title : String(game.title || "Game");
+  var tabImage = tabCloak && tabCloak.image ? tabCloak.image : (nxAbsoluteUrl(game.image) || NX_SITE_ICON);
+  const safeTabTitle = String(tabTitle).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const safeTabIcon = String(tabImage).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
   /* Link-only cards leave the site for a shop page, so they are not "played"
      and must not sit in Recently played or Continue. */
   if (!game.linkOnly) {
@@ -533,7 +658,8 @@ function launchGame(gameId) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${safeTitle}</title>
+<title>${safeTabTitle}</title>
+<link rel="icon" href="${safeTabIcon}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
