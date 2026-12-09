@@ -11117,7 +11117,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="padding:16px 22px; border-bottom:1px solid rgba(139,0,255,0.2); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <h2 style="color:#8b00ff; margin:0; font-size:clamp(1.05rem, 4.5vw, 1.35rem); flex:1 1 auto; min-width:0;">Control Panel Configuration</h2>
             <div style="display:flex; align-items:center; gap:14px; margin-left:auto;">
-              <button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1; flex:0 0 auto;">&times;</button>
+              <button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1; flex:0 0 auto; min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0; box-sizing:border-box;">&times;</button>
             </div>
           </div>
           <div id="modal-settings-content" style="flex:1; min-height:0; overflow-y:auto; color:#ffb25e; padding:0;"></div>
@@ -11173,7 +11173,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
           box.innerHTML = '';
           box.appendChild(wrap);
-          modal._nxSettingsLoaded = true;
+          if (typeof window.nxInitBackgroundPicker === 'function') {
+            try { window.nxInitBackgroundPicker(wrap); } catch (e) {}
+          }
 
           if (!document.getElementById('nx-settings-backgrounds-css')) {
             const link = document.createElement('link');
@@ -11185,7 +11187,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const script = document.createElement('script');
           script.src = '/Settings/standalone-settings.js?nxmodal=' + Date.now();
-          script.onerror = () => { /* the page still shows even if the controls do not start */ };
+          script.onload = () => { modal._nxSettingsLoaded = true; };
+          script.onerror = () => {
+            const note = document.createElement('p');
+            note.style.cssText = 'margin:0; padding:12px 20px; background:rgba(255,51,51,0.12); border-top:1px solid rgba(255,51,51,0.4); color:#ffb25e; font-size:0.9rem;';
+            note.textContent = 'Some settings controls could not start. ';
+            const link = document.createElement('a');
+            link.href = '/Settings/settings.html';
+            link.textContent = 'Open the full settings page';
+            link.style.color = '#ff8a00';
+            note.appendChild(link);
+            box.insertBefore(note, box.firstChild);
+          };
           document.body.appendChild(script);
         })
         .catch(showFallback);
