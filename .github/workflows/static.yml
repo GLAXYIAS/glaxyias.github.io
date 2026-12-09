@@ -4,6 +4,15 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ["main"]
+    # Dev-only files are not part of the site. Do not rebuild and republish
+    # the whole 800+ MB site when only one of them changes.
+    paths-ignore:
+      - '.github/**'
+      - 'README.md'
+      - 'node_modules/**'
+      - 'scripts/**'
+      - 'TEST.sh'
+      - 'TEST2.sh'
   workflow_dispatch:
 
 permissions:
