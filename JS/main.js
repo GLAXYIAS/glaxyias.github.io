@@ -11,6 +11,10 @@ _0xData = _0xData.filter(function (g) {
   return g.url || g.isEmbedCode || !/^eagl/i.test(String(g.title || ""));
 });
 
+/* adblock.js trims _0xData later. Keep the full playable list for the
+   Settings game cloak picker so every game can be chosen there. */
+window.NX_ALL_GAMES = _0xData;
+
 // NEW J GAMES
 let favoriteGamesList = JSON.parse(localStorage.getItem('nullx_favorites_arr')) || [];
 let contextTargetId = null;
@@ -137,7 +141,9 @@ var NX_CLOAK_HOSTS = {
 };
 
 function nxAbsoluteUrl(raw) {
-  try { return new URL(String(raw || ''), window.location.href).href; } catch (e) { return ''; }
+  var value = String(raw || '').trim();
+  if (!value) return '';
+  try { return new URL(value, window.location.href).href; } catch (e) { return ''; }
 }
 
 function nxFindGame(id) {

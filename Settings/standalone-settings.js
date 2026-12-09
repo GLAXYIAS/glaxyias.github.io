@@ -61,7 +61,9 @@
   var NX_SETTINGS_ICON = '/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
 
   function nxAbsolute(raw) {
-    try { return new URL(String(raw || ''), window.location.href).href; } catch (e) { return ''; }
+    var value = String(raw || '').trim();
+    if (!value) return '';
+    try { return new URL(value, window.location.href).href; } catch (e) { return ''; }
   }
 
   /* Read the game list from JS/main.js. The Settings modal already has
@@ -93,7 +95,8 @@
   function nxCollectGames(callback) {
     var live = null;
     try {
-      if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) live = _0xData;
+      if (Array.isArray(window.NX_ALL_GAMES)) live = window.NX_ALL_GAMES;
+      else if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) live = _0xData;
     } catch (e) {}
     if (live && live.length) { callback(live); return; }
     fetch('/JS/main.js', { credentials: 'same-origin' })
@@ -179,7 +182,6 @@
         var option = document.createElement('option');
         option.value = 'game:' + clean[j].id;
         option.textContent = clean[j].title;
-        if (clean[j].image) option.setAttribute('data-image', clean[j].image);
         frag.appendChild(option);
       }
       group.appendChild(frag);
