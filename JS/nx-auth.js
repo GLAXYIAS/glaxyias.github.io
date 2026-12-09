@@ -17,7 +17,7 @@
   var GAME_GUARD_MARKER = '/__nx_auth_marker__';
   var SESSION_KEYS = [
     'chatUser', 'nx_token', 'nxChatToken', 'nxChatTokenExp',
-    'nxChatTokenUser', 'nxChatLogin', 'nx_is_admin'
+    'nxChatTokenUser', 'nxChatLogin', 'nx_is_admin', 'nxChatLegacy'
   ];
 
   var gate = null;
@@ -76,6 +76,24 @@
     } catch (e) {
       return null;
     }
+  }
+
+  function readLegacySession() {
+    try {
+      var value = JSON.parse(storageGet('nxChatLegacy') || 'null');
+      if (!value || !value.u || !value.exp) return null;
+      if (Date.now() > Number(value.exp) - 60000) return null;
+      return { u: String(value.u), exp: Number(value.exp) };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function rememberLegacySession(data) {
+    var name = data && data.user && data.user.username;
+    var exp = data && data.token ? tokenExp(data.token) : 0;
+    if (!name || !exp) return;
+    storageSet('nxChatLegacy', JSON.stringify({ u: name, exp: exp }));
   }
 
   function clearSession() {
@@ -540,6 +558,7 @@
     if (!name) throw new Error('The server did not return a username.');
     if (!data.token) throw new Error('The server did not return a sign-in pass.');
 
+    storageRemove('nxChatLegacy');
     var exp = tokenExp(data.token);
     if (!exp) throw new Error('The sign-in pass was not valid. Try again.');
 
@@ -591,45 +610,48 @@
   function login(name, password) {
     return sha256Hex(password).then(function (hash) {
       return resolveName(name).then(function (who) {
-        return sha256Hex(hash).then(function (doubleHash) {
-          var candidates = [hash, password, doubleHash, hash.toUpperCase()];
-          var seen = {};
-          candidates = candidates.filter(function (value) {
-            var key = String(value);
-            if (seen[key]) return false;
-            seen[key] = true;
-            return true;
-          });
-
-          function attempt(index) {
-            if (index >= candidates.length) {
-              throw new Error('Incorrect credentials.');
-            }
-            var candidate = candidates[index];
-            return api('/login', 'POST', { username: who, password: candidate }).then(function (res) {
-              return readJson(res).then(function (data) {
-                if (data && data.needsPasswordReset) {
-                  return { needsReset: true, data: data };
-                }
-                if (res.ok && data && data.success === true && data.user) {
-                  saveSession(data, hash);
-                  if (candidate === hash) {
-                    return { username: data.user.username || who };
-                  }
-                  return upgradePassword(data, hash).then(function () {
-                    return { username: data.user.username || who };
-                  });
-                }
-                if (res.status !== 401) {
-                  throw errorFrom(res, data, 'Incorrect credentials.');
-                }
-                return attempt(index + 1);
-              });
-            });
-          }
-
-          return attempt(0);
+        // The old page accepted the plain password or the same hash in any
+        // letter case. Try those only after the normal hash is rejected.
+        var candidates = [hash, password, hash.toUpperCase()];
+        var seen = {};
+        candidates = candidates.filter(function (value) {
+          var key = String(value);
+          if (seen[key]) return false;
+          seen[key] = true;
+          return true;
         });
+
+        function attempt(index) {
+          if (index >= candidates.length) {
+            throw new Error('Incorrect credentials.');
+          }
+          var candidate = candidates[index];
+          return api('/login', 'POST', { username: who, password: candidate }).then(function (res) {
+            return readJson(res).then(function (data) {
+              if (data && data.needsPasswordReset) {
+                return { needsReset: true, data: data };
+              }
+              if (res.ok && data && data.success === true && data.user) {
+                saveSession(data, hash);
+                if (candidate === hash) {
+                  return { username: data.user.username || who };
+                }
+                return upgradePassword(data, hash).then(function (upgraded) {
+                  // If the account update fails, keep this checked session
+                  // usable. The next page must not ask for the password again.
+                  if (!upgraded) rememberLegacySession(data);
+                  return { username: data.user.username || who };
+                });
+              }
+              if (res.status !== 401) {
+                throw errorFrom(res, data, 'Incorrect credentials.');
+              }
+              return attempt(index + 1);
+            });
+          });
+        }
+
+        return attempt(0);
       });
     });
   }
@@ -910,6 +932,14 @@
       clearSession();
       showForm();
       setError('Sign in again to continue.');
+      return;
+    }
+
+    // An old password that was checked but could not be upgraded yet must not
+    // throw the user out on the next page. The signed token is still valid.
+    var legacy = readLegacySession();
+    if (legacy && legacy.u.toLowerCase() === session.username.toLowerCase()) {
+      unlock({ username: session.username }, true);
       return;
     }
 

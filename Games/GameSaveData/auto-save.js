@@ -41,6 +41,7 @@ var NX_PROTECTED_SAVE_KEYS = {
   nxChatTokenExp: true,
   nxChatTokenUser: true,
   nxChatLogin: true,
+  nxChatLegacy: true,
   nx_is_admin: true
 };
 var NX_SYNC_MARKER_PREFIX = 'nx_cloud_ready__';

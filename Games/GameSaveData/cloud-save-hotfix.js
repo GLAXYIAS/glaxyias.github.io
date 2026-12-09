@@ -39,6 +39,7 @@
     nxChatTokenExp: true,
     nxChatTokenUser: true,
     nxChatLogin: true,
+    nxChatLegacy: true,
     nx_is_admin: true
   };
   var SYNC_MARKER_PREFIX = 'nx_cloud_ready__';
