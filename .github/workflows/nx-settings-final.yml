@@ -1,0 +1,85 @@
+name: Finish settings panel
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-settings-final.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('JS/main.js')
+          s = p.read_text(encoding='utf-8')
+          mount_old = "\n".join([
+              "          box.innerHTML = '';",
+              "          box.appendChild(wrap);",
+              "          modal._nxSettingsLoaded = true;",
+          ])
+          mount_new = "\n".join([
+              "          box.innerHTML = '';",
+              "          box.appendChild(wrap);",
+              "          if (typeof window.nxInitBackgroundPicker === 'function') {",
+              "            try { window.nxInitBackgroundPicker(wrap); } catch (e) {}",
+              "          }",
+          ])
+          script_old = "\n".join([
+              "          const script = document.createElement('script');",
+              "          script.src = '/Settings/standalone-settings.js?nxmodal=' + Date.now();",
+              "          script.onerror = () => { /* the page still shows even if the controls do not start */ };",
+              "          document.body.appendChild(script);",
+          ])
+          script_new = "\n".join([
+              "          const script = document.createElement('script');",
+              "          script.src = '/Settings/standalone-settings.js?nxmodal=' + Date.now();",
+              "          script.onload = () => { modal._nxSettingsLoaded = true; };",
+              "          script.onerror = () => {",
+              "            const note = document.createElement('p');",
+              "            note.style.cssText = 'margin:0; padding:12px 20px; background:rgba(255,51,51,0.12); border-top:1px solid rgba(255,51,51,0.4); color:#ffb25e; font-size:0.9rem;';",
+              "            note.textContent = 'Some settings controls could not start. ';",
+              "            const link = document.createElement('a');",
+              "            link.href = '/Settings/settings.html';",
+              "            link.textContent = 'Open the full settings page';",
+              "            link.style.color = '#ff8a00';",
+              "            note.appendChild(link);",
+              "            box.insertBefore(note, box.firstChild);",
+              "          };",
+              "          document.body.appendChild(script);",
+          ])
+          close_old = '<button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1; flex:0 0 auto;">&times;</button>'
+          close_new = '<button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1; flex:0 0 auto; min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; padding:0; box-sizing:border-box;">&times;</button>'
+          pairs = [(mount_old, mount_new), (script_old, script_new), (close_old, close_new)]
+          for old, new in pairs:
+              if s.count(old) != 1:
+                  raise SystemExit('marker failed: ' + old[:50])
+              s = s.replace(old, new, 1)
+          p.write_text(s, encoding='utf-8')
+
+          idx = Path('index.html')
+          h = idx.read_text(encoding='utf-8')
+          if 'JS/main.js?v=20261208settings2' not in h:
+              raise SystemExit('version missing')
+          idx.write_text(h.replace('JS/main.js?v=20261208settings2', 'JS/main.js?v=20261208settings3'), encoding='utf-8')
+          PY
+          node --check JS/main.js
+      - name: Commit and deploy
+        run: |
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git rm .github/workflows/nx-settings-final.yml
+          git add JS/main.js index.html
+          git commit -m "Sync the settings background and note a failed controls load"
+          git push origin HEAD:main
+          sleep 3
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" -d '{"ref":"main"}' -w 'HTTP %{http_code}'
