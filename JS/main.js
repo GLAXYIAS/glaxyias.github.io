@@ -112,7 +112,7 @@ function attachChatEventListeners() {
     });
 }
 
-function launchStealthWindow(maskType, targetEnv) {
+function launchStealthWindow(maskType, targetEnv, quiet) {
   // Strip off any existing parameters to get a clean base URL
   const currentUrl = window.location.href.split('?')[0];
   let title = "Null X";
@@ -247,24 +247,39 @@ function launchStealthWindow(maskType, targetEnv) {
 
   let win = window.open("about:blank", "_blank");
   if (win) {
-    win.document.write(`
-      <!DOCTYPE html>
-      <html style="margin: 0; padding: 0; overflow: hidden; height: 100%;">
-      <head>
-        <title>${title}</title>
-      </head>
-      <body style="margin: 0; padding: 0; height: 100%; background: #000;">
-        <iframe src="${currentUrl}?mode=stealth" style="width: 100%; height: 100%; border: none;"></iframe>
-      </body>
-      </html>
-    `);
-    win.document.close();
+    var doc = win.document;
+    doc.title = title;
+    doc.documentElement.style.cssText = 'margin:0;padding:0;overflow:hidden;height:100%;';
+    doc.body.style.cssText = 'margin:0;padding:0;height:100%;background:#000;';
+    var shellFrame = doc.createElement('iframe');
+    shellFrame.src = currentUrl + '?mode=stealth';
+    shellFrame.style.cssText = 'width:100%;height:100%;border:none;';
+    doc.body.appendChild(shellFrame);
 
     // Redirect original tab to the mask target
     window.location.replace(escapeRedirect);
-  } else {
-    alert("Pop-ups must be enabled to launch the Stealth Environment.");
+    return true;
   }
+  if (!quiet) alert("Pop-ups must be enabled to launch the Stealth Environment.");
+  return false;
+}
+
+function nxShowAutoLaunchFallback(maskType, targetEnv) {
+  if (document.getElementById('nx-auto-launch-fallback')) return;
+  var btn = document.createElement('button');
+  btn.id = 'nx-auto-launch-fallback';
+  btn.type = 'button';
+  btn.textContent = 'Open about:blank tab';
+  btn.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483647;padding:12px 16px;border:1px solid #ffab40;border-radius:10px;background:#1a120b;color:#ffd7a1;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.55);';
+  btn.onclick = function () {
+    if (launchStealthWindow(maskType, targetEnv, true)) {
+      try { sessionStorage.setItem('launchedThisSession', 'true'); } catch (e) {}
+      btn.remove();
+    } else {
+      btn.textContent = 'Allow pop-ups, then click again';
+    }
+  };
+  document.body.appendChild(btn);
 }
 // ========================================================
 // GAMES FROM THE BANNED WHATCHAMACALLITEXE ACCOUNT
@@ -2079,10 +2094,17 @@ document.addEventListener('DOMContentLoaded', () => {
   updateClockDisplay();
   setInterval(updateClockDisplay, 1000);
 
-  if (localStorage.getItem('autoLaunchEnabled') === 'true' && !sessionStorage.getItem('launchedThisSession')) {
-    sessionStorage.setItem('launchedThisSession', 'true');
+  const autoLaunchOn = localStorage.getItem('autoLaunchEnabled') === 'true';
+  const autoLaunchInsideShell = window.top !== window.self || /[?&]mode=stealth(?:[&=]|$)/.test(window.location.search);
+  if (autoLaunchOn && !sessionStorage.getItem('launchedThisSession') && !autoLaunchInsideShell) {
     setTimeout(() => {
-      launchStealthWindow(localStorage.getItem('savedCloak') || 'Google Classroom', localStorage.getItem('autoLaunchEnv') || 'about:blank');
+      const autoCloak = localStorage.getItem('savedCloak') || 'Google Classroom';
+      const autoEnv = localStorage.getItem('autoLaunchEnv') || 'about:blank';
+      if (launchStealthWindow(autoCloak, autoEnv, true)) {
+        try { sessionStorage.setItem('launchedThisSession', 'true'); } catch (e) {}
+      } else {
+        nxShowAutoLaunchFallback(autoCloak, autoEnv);
+      }
     }, 500);
   }
 
@@ -2295,40 +2317,6 @@ fetchLiveWeather();
   `;
   document.head.appendChild(style);
 })();
-// ==========================================
-// STEALTH MODE OPENER (about:blank)
-// ==========================================
-const stealthBtn = document.getElementById("stealthOpener");
-
-if (stealthBtn) {
-    stealthBtn.addEventListener("click", () => {
-        let win = window.open("about:blank", "_blank");
-
-        if (win) {
-            // Get the current page URL, but strip off any existing parameters just in case
-            let currentUrl = window.location.href.split('?')[0]; 
-
-            win.document.write(`
-                <!DOCTYPE html>
-                <html style="margin: 0; padding: 0; overflow: hidden; height: 100%;">
-                <head>
-                    <title>Google Drive</title>
-                    <link rel="icon" href="https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png">
-                </head>
-                <body style="margin: 0; padding: 0; height: 100%; background: #000;">
-                    <iframe src="${currentUrl}?mode=stealth" style="width: 100%; height: 100%; border: none;"></iframe>
-                </body>
-                </html>
-            `);
-            win.document.close();
-
-            // Redirect the original tab to a safe site so the teacher doesn't see it left open
-            window.location.replace("https://classroom.google.com");
-        } else {
-            alert("Pop-ups must be enabled to launch Stealth Mode.");
-        }
-    });
-}
 // ==========================================
 // PRIVACY GUARD: PIN LOCK SYSTEM
 // ==========================================

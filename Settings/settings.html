@@ -309,13 +309,16 @@
       <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
         <input type="checkbox" id="toggle-auto-launch" style="cursor: pointer; width: 18px; height: 18px;">
         <label for="toggle-auto-launch" class="setting-label" style="margin: 0; cursor: pointer; font-size: 0.95rem; color: #ccc;">
-          Automatically launch cloaked on next visit
+          Open the site in an about:blank tab on my next visit
         </label>
       </div>
+      <p class="setting-label" style="color:#999; font-size:0.85rem; margin:8px 0 0 28px; line-height:1.45;">
+        A blank tab opens with the site inside. If your browser blocks the new tab, a small button appears so you can open it with one click.
+      </p>
       <div id="auto-launch-options" class="hidden" style="margin-top: 15px;">
-        <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin-bottom: 6px;">Launch Type Target:</p>
+        <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin-bottom: 6px;">Tab type:</p>
         <select id="auto-launch-environment" class="settings-input" style="width: 100%; max-width: 350px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
-          <option value="about:blank">about:blank</option>
+          <option value="about:blank">about:blank (recommended)</option>
           <option value="blob">blob URL</option>
         </select>
       </div>
