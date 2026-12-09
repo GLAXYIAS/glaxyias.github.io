@@ -1,0 +1,117 @@
+name: Fix Class of 09 and stop the icon wait
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-fix7.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the fixes
+        run: |
+          python3 - <<'PY'
+          import sys
+          base = './'
+          COMMIT = '725a19f20c3f376529284c9f86299581719e8d19'
+          MAIN = 'https://cdn.jsdelivr.net/gh/bubblfan/web-port@main/class-of-09/'
+
+          p = base + 'Games/class-of-09/index.html'
+          s = open(p, encoding='utf-8').read()
+          old = '<base href="/Games/_dl/cdn.jsdelivr.net/gh/bubblfan/web-port@main/class-of-09/">'
+          new = '<base href="https://cdn.jsdelivr.net/gh/bubblfan/web-port@main/class-of-09/">'
+          assert s.count(old) == 1, ('base', s.count(old))
+          s = s.replace(old, new)
+
+          old = ('                let renpypre = document.createElement("script");\n'
+                 '                renpypre.src = "https://cdn.jsdelivr.net/gh/bubblfan/web-port@' + COMMIT + '/class-of-09/renpy-pre.js"\n'
+                 '                let renpy = document.createElement("script");\n'
+                 '                renpy.src = "https://cdn.jsdelivr.net/gh/bubblfan/web-port@' + COMMIT + '/class-of-09/renpy.js"')
+          new = ('                let renpypre = document.createElement("script");\n'
+                 '                renpypre.src = "' + MAIN + 'renpy-pre.js";\n'
+                 '                renpypre.onerror = gameLoadFailed;\n'
+                 '                let renpy = document.createElement("script");\n'
+                 '                renpy.src = "' + MAIN + 'renpy.js";\n'
+                 '                renpy.onerror = gameLoadFailed;')
+          assert s.count(old) == 1, ('scripts', s.count(old))
+          s = s.replace(old, new)
+
+          old = '            mergeFiles(getParts("game.zip", 1, 2)).then(async url => {'
+          new = ('            function gameLoadFailed() {\n'
+                 '                let box = document.getElementById("statusDiv");\n'
+                 '                let text = document.getElementById("statusTextDiv");\n'
+                 '                if (box) box.className = "visible";\n'
+                 '                if (text) text.textContent = "The game files could not load. Check your internet connection, then reload this page.";\n'
+                 '            }\n'
+                 '            mergeFiles(getParts("game.zip", 1, 2)).then(async url => {')
+          assert s.count(old) == 1, ('merge', s.count(old))
+          s = s.replace(old, new)
+
+          old = '            });\n        </script>\n        <canvas'
+          new = '            }).catch(gameLoadFailed);\n        </script>\n        <canvas'
+          assert s.count(old) == 1, ('close', s.count(old))
+          s = s.replace(old, new)
+
+          old = ('        <script>\n'
+                 '            navigator.serviceWorker && (navigator.serviceWorker.controller || navigator.serviceWorker.register("./service-worker.js", {\n'
+                 '                updateViaCache: "all"\n'
+                 '            }))\n'
+                 '        </script>')
+          new = '        <!-- The game files come from jsDelivr, so a site service worker cannot cache them. -->'
+          assert s.count(old) == 1, ('sw', s.count(old))
+          s = s.replace(old, new)
+          open(p, 'w', encoding='utf-8').write(s)
+
+          p = base + 'index.html'
+          s = open(p, encoding='utf-8').read()
+          old = '  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">'
+          new = ('  <!-- Load the icon font without holding up the page. The icons appear a moment later. -->\n'
+                 '  <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">\n'
+                 '  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>')
+          assert s.count(old) == 1, ('fa', s.count(old))
+          s = s.replace(old, new)
+          open(p, 'w', encoding='utf-8').write(s)
+
+          p = base + '.github/workflows/static.yml'
+          s = open(p, encoding='utf-8').read()
+          old = 'on:\n  push:\n    branches: ["main"]\n  workflow_dispatch:'
+          new = ('on:\n'
+                 '  push:\n'
+                 '    branches: ["main"]\n'
+                 '    # Dev-only files are not part of the site. Do not rebuild and republish\n'
+                 '    # the whole 800+ MB site when only one of them changes.\n'
+                 '    paths-ignore:\n'
+                 "      - '.github/**'\n"
+                 "      - 'README.md'\n"
+                 "      - 'node_modules/**'\n"
+                 "      - 'scripts/**'\n"
+                 "      - 'TEST.sh'\n"
+                 "      - 'TEST2.sh'\n"
+                 '  workflow_dispatch:')
+          assert s.count(old) == 1, ('static', s.count(old))
+          s = s.replace(old, new)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('all replacements applied')
+          PY
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          for f in ['index.html', 'Games/class-of-09/index.html']:
+              HTMLParser().feed(open(f, encoding='utf-8').read())
+              print(f, 'ok')
+          PY
+          git config user.name "GitHub Actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html Games/class-of-09/index.html .github/workflows/static.yml
+          git rm .github/workflows/nx-fix7.yml
+          git commit -m "Fix Class of 09 and stop the icon wait"
+          git push origin HEAD:main
+      - name: Ask Pages to deploy
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({ owner: context.repo.owner, repo: context.repo.repo, workflow_id: 'static.yml', ref: 'main' });
