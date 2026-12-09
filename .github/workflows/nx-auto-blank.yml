@@ -1,0 +1,30 @@
+name: nx-auto-blank
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply auto about:blank change
+        run: |
+          git apply --check .github/workflows/nx-auto-blank.patch
+          git apply .github/workflows/nx-auto-blank.patch
+          node --check JS/main.js
+          grep -q 'main.js?v=20261211autoblank1' index.html
+          grep -q 'Open the site in an about:blank tab on my next visit' Settings/settings.html
+          grep -q 'nxShowAutoLaunchFallback' JS/main.js
+          grep -q 'shellFrame.src = currentUrl' JS/main.js
+          ! grep -q 'STEALTH MODE OPENER' JS/main.js
+      - name: Commit and remove the temporary files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add JS/main.js Settings/settings.html index.html
+          git rm .github/workflows/nx-auto-blank.yml .github/workflows/nx-auto-blank.patch
+          git commit -m "Add auto about:blank launch option"
+          git push
