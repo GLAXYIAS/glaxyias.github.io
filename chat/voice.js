@@ -369,7 +369,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (!data || typeof data.at !== 'number' || !Array.isArray(data.servers)) return null;
-      if (Date.now() - data.at > 20 * 60 * 1000) return null;
+      var ttl = typeof data.ttl === 'number' ? data.ttl : 60 * 1000;
+      if (Date.now() - data.at > ttl) return null;
       return data.servers.length ? data.servers : null;
     } catch (e) {
       return null;
@@ -408,8 +409,17 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
         var list = data && Array.isArray(data.iceServers) ? data.iceServers : null;
         if (!list || !list.length) return;
         ICE_SERVERS = list;
+        /* A relay list can be kept for a while. A plain STUN list must be
+           checked again soon, so a relay that is switched on is picked up. */
+        var hasRelay = list.some(function (entry) {
+          return !!(entry && (entry.username || entry.credential));
+        });
         try {
-          sessionStorage.setItem(ICE_CACHE_KEY, JSON.stringify({ at: Date.now(), servers: list }));
+          sessionStorage.setItem(ICE_CACHE_KEY, JSON.stringify({
+            at: Date.now(),
+            ttl: hasRelay ? 20 * 60 * 1000 : 60 * 1000,
+            servers: list
+          }));
         } catch (e) { /* ignore */ }
       }).catch(noop).then(finish, finish);
     });
@@ -1144,7 +1154,6 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       try { localStorage.setItem(NAME_KEY, myName); } catch (e) { /* ignore */ }
 
       room = await ensureRoom();
-      prepareIce();
 
       try {
         stream = await getMedia(withVideo);
