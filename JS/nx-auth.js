@@ -562,20 +562,73 @@
     return { username: name };
   }
 
+  // Some accounts were saved before the sign-in page used SHA-256. Their row
+  // can hold the plain password, an older hash, or the same hash in capitals.
+  // Try the normal hash first. Only a rejected password gets the old forms, so
+  // a blocked network, a rate limit or a server fault never sends it again.
+  // When an old form works, save the normal hash on the account.
+  function upgradePassword(data, hash) {
+    if (!data || !data.user || data.user.id == null || !data.token) {
+      return Promise.resolve(false);
+    }
+    var patch = api('/users', 'PATCH', { id: data.user.id, password: hash }, data.token)
+      .then(function (res) { return res.ok; })
+      .catch(function () { return false; });
+
+    // Keep the sign-in quick. A slow update must not hold the page.
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        resolve(!!ok);
+      }
+      setTimeout(function () { finish(false); }, 3000);
+      patch.then(finish, function () { finish(false); });
+    });
+  }
+
   function login(name, password) {
     return sha256Hex(password).then(function (hash) {
       return resolveName(name).then(function (who) {
-        return api('/login', 'POST', { username: who, password: hash }).then(function (res) {
-          return readJson(res).then(function (data) {
-            if (data && data.needsPasswordReset) {
-              return { needsReset: true, data: data };
-            }
-            if (!res.ok || !data || data.success !== true || !data.user) {
-              throw errorFrom(res, data, 'Incorrect credentials.');
-            }
-            saveSession(data, hash);
-            return { username: data.user.username || who };
+        return sha256Hex(hash).then(function (doubleHash) {
+          var candidates = [hash, password, doubleHash, hash.toUpperCase()];
+          var seen = {};
+          candidates = candidates.filter(function (value) {
+            var key = String(value);
+            if (seen[key]) return false;
+            seen[key] = true;
+            return true;
           });
+
+          function attempt(index) {
+            if (index >= candidates.length) {
+              throw new Error('Incorrect credentials.');
+            }
+            var candidate = candidates[index];
+            return api('/login', 'POST', { username: who, password: candidate }).then(function (res) {
+              return readJson(res).then(function (data) {
+                if (data && data.needsPasswordReset) {
+                  return { needsReset: true, data: data };
+                }
+                if (res.ok && data && data.success === true && data.user) {
+                  saveSession(data, hash);
+                  if (candidate === hash) {
+                    return { username: data.user.username || who };
+                  }
+                  return upgradePassword(data, hash).then(function () {
+                    return { username: data.user.username || who };
+                  });
+                }
+                if (res.status !== 401) {
+                  throw errorFrom(res, data, 'Incorrect credentials.');
+                }
+                return attempt(index + 1);
+              });
+            });
+          }
+
+          return attempt(0);
         });
       });
     });
