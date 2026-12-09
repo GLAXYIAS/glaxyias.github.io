@@ -1,42 +1,8 @@
-name: Stop the blocking game scripts
+name: Retired helper
 on:
-  push:
-    paths:
-      - '.github/workflows/nx-fix7.yml'
-permissions:
-  contents: write
-  actions: write
+  workflow_dispatch:
 jobs:
-  apply:
-    if: github.actor != 'github-actions[bot]'
+  noop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Apply
-        run: |
-          python3 - <<'PY'
-          p = 'index.html'
-          s = open(p, encoding='utf-8').read()
-          pairs = [
-              ('<script src="debug.js"></script>', '<script src="debug.js" defer></script>'),
-              ('<script src="JS/main.js?v=20261209savegate1"></script>', '<script src="JS/main.js?v=20261209savegate1" defer></script>'),
-              ('<script src="JS/fragen-17-games-v2.js?v=20261207auth8"></script>', '<script src="JS/fragen-17-games-v2.js?v=20261207auth8" defer></script>'),
-              ('<script src="JS/filters-modal.js?v=20261125filters1"></script>', '<script src="JS/filters-modal.js?v=20261125filters1" defer></script>'),
-          ]
-          for a, b in pairs:
-              assert s.count(a) == 1, a
-              s = s.replace(a, b)
-          open(p, 'w', encoding='utf-8').write(s)
-          print('ok')
-          PY
-          git config user.name 'GitHub Actions'
-          git config user.email 'actions@users.noreply.github.com'
-          git add index.html
-          git commit -m 'Do not wait for game scripts before showing the page'
-          git push origin HEAD:main
-      - name: Ask Pages to deploy
-        continue-on-error: true
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.actions.createWorkflowDispatch({ owner: context.repo.owner, repo: context.repo.repo, workflow_id: 'static.yml', ref: 'main' });
+      - run: echo retired
