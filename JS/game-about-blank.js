@@ -613,6 +613,13 @@
         if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
         return;
       }
+
+      /* Do not open a blank game tab while the save restore check is running.
+         The check ends in a launch, a reload, or a clear failure state. */
+      if (window.NXSaveGate && window.NXSaveGate.isBlocking()) {
+        window.NXSaveGate.whenReady(function () { window.launchGame(gameId); });
+        return;
+      }
       if (DIRECT_GAMES[String(gameId)]) {
         window.location.href = (location.origin || 'https://glaxyias.github.io') + DIRECT_GAMES[String(gameId)];
         return;

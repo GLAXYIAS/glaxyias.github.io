@@ -589,6 +589,14 @@ function launchGame(gameId) {
     if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
     return;
   }
+
+  /* On a device that has not checked this account's cloud save yet, wait for
+     that check before the game can create a new local save. The check is quick
+     and runs once per device and account. */
+  if (window.NXSaveGate && window.NXSaveGate.isBlocking()) {
+    window.NXSaveGate.whenReady(function () { launchGame(gameId); });
+    return;
+  }
   let game = _0xData.find(g => g.id === gameId);
   if (!game && Array.isArray(window.NX_HIDDEN_GAMES)) {
     game = window.NX_HIDDEN_GAMES.find(g => g && g.id === gameId);

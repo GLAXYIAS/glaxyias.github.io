@@ -104,7 +104,7 @@
       ? current.src.replace(/nx-icons\.js.*$/, "")
       : "JS/";
     var script = document.createElement("script");
-    script.src = base + "game-about-blank.js?v=20261212tabinfo2";
+    script.src = base + "game-about-blank.js?v=20261209savegate1";
     script.async = false;
     (document.head || document.documentElement).appendChild(script);
 

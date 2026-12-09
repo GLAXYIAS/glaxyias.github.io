@@ -29,8 +29,28 @@
     'https://apithingy.jlsniperelite4.workers.dev';
 
   // Keys that describe *who you are* rather than your progress. Importing another
-  // device's backup should not silently switch the signed-in name.
-  var PROTECTED_KEYS = { chatUser: true };
+  // device's backup should not silently switch the signed-in name, and login
+  // secrets must never be uploaded to the world-readable cloud save.
+  var PROTECTED_KEYS = {
+    chatUser: true,
+    username: true,
+    nx_token: true,
+    nxChatToken: true,
+    nxChatTokenExp: true,
+    nxChatTokenUser: true,
+    nxChatLogin: true,
+    nx_is_admin: true
+  };
+  var SYNC_MARKER_PREFIX = 'nx_cloud_ready__';
+
+  function isProtectedKey(key) {
+    if (typeof window.nxIsProtectedSaveKey === 'function') {
+      return window.nxIsProtectedSaveKey(key);
+    }
+    if (!key) return true;
+    if (key.indexOf(SYNC_MARKER_PREFIX) === 0) return true;
+    return !!PROTECTED_KEYS[key];
+  }
 
   var CLOUD_TIMEOUT_MS = 10000;
 
@@ -55,10 +75,25 @@
       ev.preventDefault();
       onClick();
     });
+    el.appendChild(document.createTextNode(' '));
     el.appendChild(a);
   }
 
   function currentUser() {
+    /* The auth gate and this file must use the same name. NXAuth is the source
+       of truth on the dashboard; Settings has no NXAuth and falls back to the
+       saved session name. */
+    if (window.NXAuth && typeof window.NXAuth.isSignedIn === 'function') {
+      try {
+        if (!window.NXAuth.isSignedIn()) return 'Guest';
+        if (typeof window.NXAuth.getUser === 'function') {
+          var authUser = window.NXAuth.getUser();
+          if (authUser && authUser.username) return String(authUser.username);
+        }
+      } catch (e) {
+        return 'Guest';
+      }
+    }
     try {
       return localStorage.getItem('chatUser') || 'Guest';
     } catch (e) {
@@ -72,7 +107,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
-        if (!key || PROTECTED_KEYS[key]) continue;
+        if (isProtectedKey(key)) continue;
         out[key] = localStorage.getItem(key);
       }
     } catch (e) {
@@ -236,7 +271,7 @@
     var applied = 0;
     if (!saves || typeof saves !== 'object') return applied;
     Object.keys(saves).forEach(function (key) {
-      if (PROTECTED_KEYS[key] || META_KEYS[key]) return;
+      if (isProtectedKey(key) || META_KEYS[key]) return;
       var value = saves[key];
       if (typeof value !== 'string') return;
       try {
@@ -249,7 +284,7 @@
 
   function offerReload(el, prefix, count) {
     if (!el) return;
-    el.textContent = prefix + ' (' + count + ' saved entries). ';
+    el.textContent = prefix + ' (' + count + ' saved entries).';
     el.style.color = '#00ff66';
     addActionLink(el, 'Reload now', function () {
       window.location.reload();
@@ -292,6 +327,7 @@
         var saved = extractSaves(data) || (data && data.saves);
         var copied = applySaves(saved);
         if (!copied) throw new Error('that file has no save data in it');
+        if (window.nxSaveSync) window.nxSaveSync.markReady('cloud');
         offerReload(el, '✓ Imported from backup file', copied);
         return { ok: true, copied: copied };
       })
@@ -308,6 +344,18 @@
   window.cloudSave = function (msgElementId, showMessage, options) {
     var allowDownload = !options || options.allowDownload !== false;
     var el = byId(msgElementId);
+
+    /* The restore gate is the main protection against a new browser writing
+       its near-empty storage over the account's cloud copy. A save is never
+       sent until the cloud copy has been checked or imported on this device. */
+    if (window.NXSaveGate && !window.NXSaveGate.canExport()) {
+      var pending = window.NXSaveGate.state && window.NXSaveGate.state() === 'failed'
+        ? 'Cloud check failed, so nothing was exported. Your cloud save is safe. Click Import Save to retry.'
+        : 'Your cloud save is still being checked, so nothing was exported. Try again in a moment.';
+      setStatus(el, pending, '#ffb020');
+      return Promise.resolve({ ok: false, reason: 'restore-pending' });
+    }
+
     var saves = collectSaves();
     var count = Object.keys(saves).length;
 
@@ -357,6 +405,129 @@
     });
   };
 
+  var restoreInFlight = null;
+
+  /**
+   * Automatic restore check.
+   *
+   * On a device that has never completed this check for the signed-in account:
+   *   - cloud has data and this browser has no real game progress -> import it
+   *   - cloud has data and this browser already has progress       -> keep local
+   *   - cloud is empty                                             -> start clean
+   *   - cloud cannot be read                                       -> keep export off
+   *
+   * The export gate is only opened after one of those outcomes. This is what
+   * stops a fresh browser from sending an almost-empty save over the real one.
+   */
+  window.nxRestoreCloudSaves = function (options) {
+    options = options || {};
+    if (restoreInFlight) return restoreInFlight;
+
+    var el = byId(options.msgElementId || 'dashboard-sync-msg');
+    var username = currentUser();
+
+    if (!username || username === 'Guest') {
+      if (window.nxSaveSync) window.nxSaveSync.fail('no account is signed in');
+      return Promise.resolve({ ok: false, reason: 'guest' });
+    }
+
+    if (window.nxSaveSync) window.nxSaveSync.setChecking(username);
+    setStatus(el, 'Checking the cloud for your saves…', '#a033ff');
+
+    restoreInFlight = fetchWithTimeout(
+      API_BASE + '/load?username=' + encodeURIComponent(username),
+      { method: 'GET', headers: { 'Content-Type': 'application/json' } },
+      CLOUD_TIMEOUT_MS
+    )
+      .then(function (res) {
+        if (res.status === 404) return { empty: true };
+        return readBody(res).then(function (body) {
+          if (!res.ok) {
+            var error = new Error(
+              (body && (body.error || body.message)) || 'HTTP ' + res.status
+            );
+            error.status = res.status;
+            throw error;
+          }
+          if (body && body.success === false) {
+            throw new Error(body.error || 'cloud read failed');
+          }
+          var saved = extractSaves(body);
+          var usable = saved && typeof saved === 'object'
+            ? Object.keys(saved).filter(function (key) {
+                return !isProtectedKey(key) && !META_KEYS[key];
+              })
+            : [];
+          if (!usable.length) return { empty: true };
+          return { saved: saved, count: usable.length };
+        });
+      })
+      .then(function (result) {
+        if (result.empty) {
+          if (window.nxSaveSync) window.nxSaveSync.markReady('empty', { user: username });
+          setStatus(el, 'No cloud save yet. Auto-export is on.', '#00ff66');
+          return { ok: true, empty: true, copied: 0 };
+        }
+
+        if (window.nxHasLocalGameProgress && window.nxHasLocalGameProgress()) {
+          if (window.nxSaveSync) window.nxSaveSync.markReady('local', { user: username });
+          setStatus(
+            el,
+            'This device already has game saves. Auto-export is on; the cloud copy is kept.',
+            '#00ff66'
+          );
+          return { ok: true, copied: 0, skipped: 'local', count: result.count };
+        }
+
+        if (window.nxSaveSync) window.nxSaveSync.setRestoring();
+        setStatus(el, 'Restoring your saves from the cloud…', '#a033ff');
+
+        var copied = applySaves(result.saved);
+        if (!copied) {
+          if (window.nxSaveSync) window.nxSaveSync.markReady('empty', { user: username });
+          setStatus(el, 'The cloud save has no usable entries. Auto-export is on.', '#ffb020');
+          return { ok: true, copied: 0, empty: true };
+        }
+
+        var gate = window.nxSaveSync
+          ? window.nxSaveSync.markReady('cloud', { user: username, reload: true })
+          : { reloading: false };
+        setStatus(
+          el,
+          gate && gate.reloading
+            ? 'Restored ' + copied + ' save entries. Reloading…'
+            : 'Restored ' + copied + ' save entries. Reload the page to use them.',
+          '#00ff66'
+        );
+        return { ok: true, copied: copied, reload: !!(gate && gate.reloading) };
+      })
+      .catch(function (err) {
+        var message = friendlyCloudError(err && err.message);
+        if (window.nxSaveSync) window.nxSaveSync.fail(message);
+        setStatus(
+          el,
+          'Could not restore saves: ' + message + '. Export is paused, so your cloud save is safe.',
+          '#ffb020'
+        );
+        addActionLink(el, 'Retry', function () {
+          window.nxRestoreCloudSaves({ auto: true });
+        });
+        return { ok: false, error: message, status: (err && err.status) || 0 };
+      })
+      .then(
+        function (result) {
+          restoreInFlight = null;
+          return result;
+        },
+        function (err) {
+          restoreInFlight = null;
+          throw err;
+        }
+      );
+
+    return restoreInFlight;
+  };
+
   /**
    * Import: cloud first, then a backup file if the cloud is unavailable.
    */
@@ -372,6 +543,14 @@
       CLOUD_TIMEOUT_MS
     )
       .then(function (res) {
+        if (res.status === 404) {
+          if (window.nxSaveSync) window.nxSaveSync.markReady('empty');
+          return readBody(res).then(function (body) {
+            throw new Error(
+              (body && (body.error || body.message)) || 'cloud has no save for this account'
+            );
+          });
+        }
         if (!res.ok) {
           return readBody(res).then(function (body) {
             throw new Error(
@@ -385,12 +564,19 @@
           }
           var saved = extractSaves(body);
           var copied = applySaves(saved);
-          if (!copied) throw new Error('cloud has no save for this account');
+          if (!copied) {
+            if (window.nxSaveSync) window.nxSaveSync.markReady('empty');
+            throw new Error('cloud has no save for this account');
+          }
+          if (window.nxSaveSync) window.nxSaveSync.markReady('cloud');
           offerReload(el, '✓ Imported from cloud', copied);
           return { ok: true, copied: copied, source: 'cloud' };
         });
       })
       .catch(function (err) {
+        if (window.nxSaveSync && window.NXSaveGate && !window.NXSaveGate.canExport()) {
+          window.nxSaveSync.fail(friendlyCloudError(err && err.message));
+        }
         if (el) {
           el.textContent =
             '✗ Cloud import failed (' + friendlyCloudError(err && err.message) + ') ';
