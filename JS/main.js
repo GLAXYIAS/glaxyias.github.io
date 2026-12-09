@@ -270,7 +270,7 @@ function nxShowAutoLaunchFallback(maskType, targetEnv) {
   btn.id = 'nx-auto-launch-fallback';
   btn.type = 'button';
   btn.textContent = 'Open about:blank tab';
-  btn.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:99999;padding:12px 16px;border:1px solid #ffab40;border-radius:10px;background:#1a120b;color:#ffd7a1;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.55);';
+  btn.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483647;padding:12px 16px;border:1px solid #ffab40;border-radius:10px;background:#1a120b;color:#ffd7a1;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.55);';
   btn.onclick = function () {
     if (launchStealthWindow(maskType, targetEnv, true)) {
       try { sessionStorage.setItem('launchedThisSession', 'true'); } catch (e) {}
