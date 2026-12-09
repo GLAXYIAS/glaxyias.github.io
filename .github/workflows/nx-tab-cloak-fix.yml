@@ -1,0 +1,40 @@
+name: Apply tab cloak fix
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nx-tab-cloak-fix
+  cancel-in-progress: true
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply the saved fix
+        run: |
+          set -e
+          if grep -q "NX_ALL_GAMES" JS/main.js && grep -q "if (!value) return '';" JS/main.js; then
+            echo "The tab cloak fix is already applied."
+            exit 0
+          fi
+          base64 -d patches/nx-tab-cloak-fix.patch.gz.b64 | gunzip > /tmp/nx-tab-cloak-fix.patch
+          git apply --check /tmp/nx-tab-cloak-fix.patch
+          git apply /tmp/nx-tab-cloak-fix.patch
+      - name: Commit and push
+        run: |
+          set -e
+          if git diff --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix the game tab picture fallback and full game list"
+          git push origin HEAD:main
