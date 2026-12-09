@@ -1,0 +1,49 @@
+name: nx-dedupe-url
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nx-dedupe-url.yml']
+permissions:
+  contents: write
+concurrency:
+  group: nx-dedupe-url
+  cancel-in-progress: false
+jobs:
+  dedupe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Remove game cards that open the same URL
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const ids = new Set(["achievmentunlocked2","achievmentunlocked3","achillies2","asteroidsalt","baby-kaizo","balatro-gba","baldisbasicsremaster","battlesim","beachboxingsim","ben10protector","ben10racing","bigshotboxing2","bindingofisaccsheeptime","circloo","deepsleep","gdlite","gimmie-the-airpod","impossible-quiz","koopas-revenge","learntodie","learntodie2","mario","riddle-school-4","sfk-last-stand","sfk-league","shantae-gb","shc2","shc3","shinobi3","silo-showdown","snail-bob-5","sonic-score-rush","sonny","spelunky","stack-ball","sugar-sugar-2"]);
+          const src = fs.readFileSync('JS/main.js', 'utf8');
+          const start = src.indexOf('let _0xData = [');
+          const end = src.indexOf('];', start);
+          if (start < 0 || end < 0) throw new Error('data not found');
+          const data = eval(src.slice(start + 'let _0xData = '.length, end + 1));
+          const kept = data.filter(g => !ids.has(String(g.id)));
+          if (kept.length !== 1339) throw new Error('unexpected entry count ' + kept.length);
+          const urls = kept.map(g => String(g.url || '').trim()).filter(Boolean);
+          const dupUrls = urls.filter((u, i) => urls.indexOf(u) !== i);
+          if (dupUrls.length) throw new Error('duplicate URLs remain: ' + [...new Set(dupUrls)].slice(0, 5).join(', '));
+          const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (new Set(kept.map(g => norm(g.title))).size !== kept.length) throw new Error('title duplicate remains');
+          if (new Set(kept.map(g => String(g.id))).size !== kept.length) throw new Error('id duplicate remains');
+          fs.writeFileSync('JS/main.js', src.slice(0, start) + 'let _0xData = ' + JSON.stringify(kept) + ';\n' + src.slice(end + 2));
+          let idx = fs.readFileSync('index.html', 'utf8');
+          idx = idx.replace(/main\.js\?v=[^"']+/g, 'main.js?v=20261210dedupe2');
+          fs.writeFileSync('index.html', idx);
+          console.log('kept', kept.length, 'unique urls', new Set(urls).size, 'removed', data.length - kept.length);
+          NODE
+      - name: Commit cleanup and remove this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/nx-dedupe-url.yml
+          git add JS/main.js index.html
+          git commit -m "Remove game cards that opened the same URL"
+          git push
