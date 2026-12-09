@@ -66,6 +66,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
     { urls: 'stun:stun.cloudflare.com:3478' }
   ];
+  var ICE_CACHE_KEY = 'nxIceServersV1';
+  var iceReady = null;
 
   var params = new URLSearchParams(EMBED ? '' : window.location.search);
   var myWinId = randomId();
@@ -354,6 +356,66 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     return PROD_SERVER;
   }
 
+  /* The call server can hand out a relay. A direct connection between two
+     people is blocked on some school, work and mobile networks; the relay is
+     the way through, so the call still carries sound and picture there. */
+  function iceEndpoint() {
+    return server.replace(/^ws:/, 'http:').replace(/^wss:/, 'https:') + '/ice';
+  }
+
+  function cachedIce() {
+    try {
+      var raw = sessionStorage.getItem(ICE_CACHE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data.at !== 'number' || !Array.isArray(data.servers)) return null;
+      if (Date.now() - data.at > 20 * 60 * 1000) return null;
+      return data.servers.length ? data.servers : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function prepareIce() {
+    if (iceReady) return iceReady;
+    var cached = cachedIce();
+    if (cached) {
+      ICE_SERVERS = cached;
+      iceReady = Promise.resolve();
+      return iceReady;
+    }
+    iceReady = new Promise(function (resolve) {
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      }
+      var timer = setTimeout(finish, 2500);
+      var controller = null;
+      try { controller = new AbortController(); } catch (e) { /* older browser */ }
+      fetch(iceEndpoint(), {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: controller ? controller.signal : undefined
+      }).then(function (response) {
+        if (!response.ok) throw new Error('ice ' + response.status);
+        return response.json();
+      }).then(function (data) {
+        var list = data && Array.isArray(data.iceServers) ? data.iceServers : null;
+        if (!list || !list.length) return;
+        ICE_SERVERS = list;
+        try {
+          sessionStorage.setItem(ICE_CACHE_KEY, JSON.stringify({ at: Date.now(), servers: list }));
+        } catch (e) { /* ignore */ }
+      }).catch(noop).then(finish, finish);
+    });
+    return iceReady;
+  }
+
   function inviteUrl() {
     var url = new URL('/chat/voice.html', window.location.origin);
     if (callMode === 'private' && privateCode) url.searchParams.set('code', privateCode);
@@ -404,6 +466,53 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     els.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 4600);
+  }
+
+  /* A browser can hold the first sound and picture until the page is touched.
+     When that happens, show one big button instead of a silent black screen. */
+  var tapEl = null;
+  var tapShown = false;
+
+  function stageBox() {
+    return document.querySelector(EMBED ? '#nx-call-overlay .nxv-stage' : '.nxv-stage');
+  }
+
+  function showTap() {
+    if (tapShown || !remoteStream.getTracks().length) return;
+    tapShown = true;
+    if (!tapEl) {
+      tapEl = document.createElement('button');
+      tapEl.type = 'button';
+      tapEl.className = 'nxv-tap';
+      tapEl.textContent = 'Tap to see and hear your friend';
+      tapEl.addEventListener('click', function () {
+        els.remoteVideo.muted = !state.soundOn;
+        playRemote(true);
+      });
+      (stageBox() || document.body).appendChild(tapEl);
+    }
+    tapEl.classList.add('show');
+  }
+
+  function hideTap() {
+    tapShown = false;
+    if (tapEl) tapEl.classList.remove('show');
+  }
+
+  function playRemote(fromTap) {
+    if (!els.remoteVideo) return;
+    try {
+      var result = els.remoteVideo.play();
+      if (result && typeof result.then === 'function') {
+        result.then(hideTap, function () {
+          if (fromTap) toast('The browser blocked the sound. Tap the play button again.');
+          else showTap();
+        });
+      }
+    } catch (e) {
+      if (fromTap) toast('Tap the play button to hear your friend.');
+      else showTap();
+    }
   }
 
   var LOST_TOAST = 'Your friend lost connection. Waiting for them to come back.';
@@ -734,7 +843,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
         remoteStream.addTrack(event.track);
       }
       if (els.remoteVideo.srcObject !== remoteStream) els.remoteVideo.srcObject = remoteStream;
-      try { els.remoteVideo.play().catch(noop); } catch (e) { /* ignore */ }
+      playRemote(false);
       updateUI();
     };
 
@@ -858,6 +967,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       clearLostToast();
       setPhase('connected');
       publishLive();
+      /* Some browsers wait for a tap before they play sound. Try again as
+         soon as the two people are connected. */
+      playRemote(false);
       updateUI();
       return;
     }
@@ -920,6 +1032,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
     remoteStream = new MediaStream();
     els.remoteVideo.srcObject = remoteStream;
+    hideTap();
     state.startedAt = 0;
   }
 
@@ -1031,6 +1144,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       try { localStorage.setItem(NAME_KEY, myName); } catch (e) { /* ignore */ }
 
       room = await ensureRoom();
+      prepareIce();
 
       try {
         stream = await getMedia(withVideo);
@@ -1076,6 +1190,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       attachPreview();
       els.join.classList.add('hidden');
       setPhase('waiting');
+      await prepareIce();
       connectWs();
       startHeartbeat();
       populateDevices();
@@ -1850,7 +1965,17 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     showJoinError('That is a private call. Enter the share code to join.');
   }
   populateDevices();
+  prepareIce();
   setInterval(tick, 1000);
+
+  /* Browsers that blocked the first play get another chance as soon as the
+     reader touches the page or comes back to the tab. */
+  document.addEventListener('pointerdown', function () {
+    if (els.remoteVideo.paused && remoteStream.getTracks().length) playRemote(false);
+  }, true);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && remoteStream.getTracks().length) playRemote(false);
+  });
 
   if (!window.RTCPeerConnection) {
     showJoinError('This browser cannot make voice calls. Try Chrome, Edge, Firefox or Safari.');
