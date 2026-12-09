@@ -11105,13 +11105,19 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(modal);
       }
 
+      if (modal._nxSettingsLoaded && modal.querySelector('.nx-settings-inline')) {
+        modal.style.display = 'flex';
+        const readyClose = document.getElementById('closeSettings');
+        if (readyClose) readyClose.focus();
+        return;
+      }
+
       modal.innerHTML = `
         <div style="background:#0d0d0d; border:2px solid #8b00ff; border-radius:16px; width:100%; max-width:900px; height:82vh; max-height:calc(100vh - 36px); position:relative; box-shadow:0 0 30px rgba(139,0,255,0.3); display:flex; flex-direction:column; overflow:hidden;">
-          <div style="padding:16px 22px; border-bottom:1px solid rgba(139,0,255,0.2); display:flex; justify-content:space-between; align-items:center; gap:12px;">
-            <h2 style="color:#8b00ff; margin:0; font-size:1.35rem;">Control Panel Configuration</h2>
+          <div style="padding:16px 22px; border-bottom:1px solid rgba(139,0,255,0.2); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <h2 style="color:#8b00ff; margin:0; font-size:clamp(1.05rem, 4.5vw, 1.35rem); flex:1 1 auto; min-width:0;">Control Panel Configuration</h2>
             <div style="display:flex; align-items:center; gap:14px; margin-left:auto;">
-              <a href="/Settings/settings.html" style="color:#ffb25e; font-size:0.85rem; text-decoration:underline; white-space:nowrap;">Open full page</a>
-              <button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1;">&times;</button>
+              <button id="closeSettings" aria-label="Close settings" style="background:none; border:none; color:#ff3333; font-size:28px; font-weight:bold; cursor:pointer; line-height:1; flex:0 0 auto;">&times;</button>
             </div>
           </div>
           <div id="modal-settings-content" style="flex:1; min-height:0; overflow-y:auto; color:#ffb25e; padding:0;"></div>
@@ -11124,7 +11130,10 @@ document.addEventListener('DOMContentLoaded', () => {
       box.innerHTML = '<p style="color:#8b00ff; font-weight:bold; padding:24px;">Loading settings...</p>';
 
       const closeBtn = document.getElementById('closeSettings');
-      if (closeBtn) closeBtn.onclick = closeSettingsModal;
+      if (closeBtn) {
+        closeBtn.onclick = closeSettingsModal;
+        setTimeout(() => { try { closeBtn.focus(); } catch (e) {} }, 30);
+      }
 
       modal.onclick = (ev) => { if (ev.target === modal) closeSettingsModal(); };
       if (!modal._nxEsc) {
@@ -11164,6 +11173,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           box.innerHTML = '';
           box.appendChild(wrap);
+          modal._nxSettingsLoaded = true;
 
           if (!document.getElementById('nx-settings-backgrounds-css')) {
             const link = document.createElement('link');
