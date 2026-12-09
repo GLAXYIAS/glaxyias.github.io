@@ -1,0 +1,38 @@
+name: NX Dedupe Apply
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the duplicate cleanup
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const source = fs.readFileSync('JS/main.js', 'utf8');
+          const start = source.indexOf('let _0xData = [');
+          const end = source.indexOf('\n];', start);
+          if (start < 0 || end < 0) throw new Error('game registry not found');
+          const data = eval(source.slice(start + 'let _0xData = '.length, end + 2));
+          const ids = new Set(JSON.parse(fs.readFileSync('JS/nx-dedupe-ids.json', 'utf8')).map(String));
+          const kept = data.filter(function (game) { return !ids.has(String(game.id)); });
+          if (kept.length !== 1375) throw new Error('unexpected kept count: ' + kept.length);
+          fs.writeFileSync('JS/main.js', source.slice(0, start) + 'let _0xData = ' + JSON.stringify(kept) + ';\n' + source.slice(end + 3));
+          let page = fs.readFileSync('index.html', 'utf8');
+          page = page.replace(/JS\/main\.js\?v=[^"]+/, 'JS/main.js?v=20261209dedupe1');
+          fs.writeFileSync('index.html', page);
+          const deletes = fs.readFileSync('JS/nx-dedupe-deletes.txt', 'utf8').split('\n').filter(Boolean);
+          for (const path of deletes) fs.rmSync(path, { force: true });
+          for (const path of ['JS/nx-dedupe-ids.json', 'JS/nx-dedupe-deletes.txt', '.github/workflows/nx-dedupe.yml']) fs.rmSync(path, { force: true });
+          console.log('kept', kept.length, 'deleted files', deletes.length);
+          NODE
+      - name: Commit the cleanup
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove duplicate game cards and broken duplicate folders"
+          git push
