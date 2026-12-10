@@ -1,0 +1,23 @@
+name: Apply chat presence and caption fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply chat fix
+        run: |
+          curl -fsSL "https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/nx-chat-fix-1796868649-febc67ef.patch.gz" -o /tmp/chat-fix.patch.gz
+          gunzip -c /tmp/chat-fix.patch.gz > /tmp/chat-fix.patch
+          test "$(sha256sum /tmp/chat-fix.patch | cut -d' ' -f1)" = "1fed3ac3e80ea7eea7d9801d34bf602e3f6a0d86e13eb17edbd3f7420a889e0d"
+          git apply --check /tmp/chat-fix.patch
+          git apply /tmp/chat-fix.patch
+          rm -f .github/workflows/chat-fix.yml
+          git config user.name GLAXYIAS
+          git config user.email glaxyias@users.noreply.github.com
+          git add chat .github
+          git commit -m "Use status dots and keep image captions in one bubble"
+          git push
