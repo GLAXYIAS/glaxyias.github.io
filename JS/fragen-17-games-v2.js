@@ -316,3 +316,207 @@
     evaluate();
   });
 })();
+
+
+/* ------------------------------------------------ all-of-eaglercraft builds */
+/* Every playable build from MilkdromedaStudios/all-of-eaglercraft. A small
+   Cloudflare Worker streams each file with a real HTML content type. Every
+   title starts with "Eaglercraft" so one search finds them all. */
+(function () {
+  "use strict";
+  if (typeof _0xData === "undefined" || !Array.isArray(_0xData)) return;
+
+  var FILES = [
+  "1.21.11 17 WASM.html",
+  "3TERN4L Client V2.1.html",
+  "ActX WASM v1.8.0.html",
+  "Aerospace Client 26.3.html",
+  "Alpha 1.0.1 01 JS.html",
+  "ArchMC Eaglercraft 26.2.html",
+  "ArchMC Eaglercraft 26.3.html",
+  "Archimedes Client.html",
+  "Astra 1.12.html",
+  "Astra 1.8 New.html",
+  "Astra 1.8.html",
+  "Astra JS.html",
+  "Astra WASM.html",
+  "AuraClientBeta.html",
+  "AutoClient.html",
+  "Best Hacked Minecraft No AI.html",
+  "Camo Client.html",
+  "CoderCraft.html",
+  "Crystal Client 1.12 JS.html",
+  "Crystal Client 1.12 WASM.html",
+  "DeathClient 1.4.1 1.8 Intl.html",
+  "DeathClient 1.4.1 1.8 WASM.html",
+  "DragonX Client.html",
+  "DragonX Intl V6.html",
+  "DragonX Outspect.html",
+  "DragonX V4.html",
+  "EB Client Nextgen CU7.html",
+  "EVILcraft 1.21.11.html",
+  "Eagler Modpack 1.12.2 New.html",
+  "EaglerCreate fast WASM.html",
+  "EaglerForge v1 1.8 EN.html",
+  "EaglerForge v1 1.8 Intl.html",
+  "EaglerLite v1.7.2.html",
+  "Eaglercraft 1.11.2.html",
+  "Eaglercraft 1.12 EN.html",
+  "Eaglercraft 1.12 Intl.html",
+  "Eaglercraft 1.12.2 WASM.html",
+  "Eaglercraft 1.13.2 EN.html",
+  "Eaglercraft 1.14 Aether.html",
+  "Eaglercraft 1.14.4 WASM.html",
+  "Eaglercraft 1.15.2 JS EN.html",
+  "Eaglercraft 1.15.2 WASM.html",
+  "Eaglercraft 1.16 u3.html",
+  "Eaglercraft 1.17.html",
+  "Eaglercraft 1.3.2.html",
+  "Eaglercraft 1.4.7.html",
+  "Eaglercraft 1.5.2 Legacy.html",
+  "Eaglercraft 1.5.2 sp2.01.html",
+  "Eaglercraft 26.2 Modded.html",
+  "Eaglercraft 26.2 Official 2026-11.html",
+  "Eaglercraft 26.2 u2.html",
+  "Eaglercraft 26.3.html",
+  "Eaglercraft Custom 1.12.2 Beta.html",
+  "Eaglercraft Explore.html",
+  "Eaglercraft IR 1.12.2 WASM.html",
+  "Eaglercraft IR 1.12.2.html",
+  "Eaglercraft IR 1.2.5.html",
+  "Eaglercraft IR 1.5.2.html",
+  "Eaglercraft IR 1.6.4.html",
+  "Eaglercraft IR 1.8.8 WASM.html",
+  "Eaglercraft IR 1.8.8.html",
+  "Eaglercraft IR PixelClient 1.8.8 WASM.html",
+  "Eaglercraft IR Winston Horror.html",
+  "Eaglercraft IR a1.2.6.html",
+  "Eaglercraft IR b1.1.html",
+  "Eaglercraft IR b1.3.html",
+  "Eaglercraft IR b1.7.3.html",
+  "Eaglercraft IR c0.30 WASM.html",
+  "Eaglercraft Indev.html",
+  "Eaglercraft Lite.html",
+  "Eaglercraft Magic.html",
+  "Eaglercraft Skyfactory.html",
+  "Eaglercraft Tech.html",
+  "Eaglercraft Ultimate.html",
+  "Eaglercraft Vanilla.html",
+  "Eaglercraft WASM JSPI Explore.html",
+  "Eaglercraft WASM JSPI Lite.html",
+  "Eaglercraft WASM JSPI Magic.html",
+  "Eaglercraft WASM JSPI Skyfactory.html",
+  "Eaglercraft WASM JSPI Tech.html",
+  "Eaglercraft WASM JSPI Ultimate.html",
+  "Eaglercraft WASM JSPI Vanilla.html",
+  "Eaglercraft Weird Chest Thing.html",
+  "EaglercraftX 1.10.2.html",
+  "EaglercraftX 1.12 WASM Official 2026-11.html",
+  "EaglercraftX 1.13 WASM.html",
+  "EaglercraftX 1.20.6 WASM.html",
+  "EaglercraftX 1.7.10 EN.html",
+  "EaglercraftX 1.7.10 WASM.html",
+  "EaglercraftX 1.8 EN (2).html",
+  "EaglercraftX 1.8 EN copy.html",
+  "EaglercraftX 1.8 EN.html",
+  "EaglercraftX 1.8 Intl (2).html",
+  "EaglercraftX 1.8 Intl.html",
+  "EaglercraftX 1.8 Official 2026-11.html",
+  "EaglercraftX 1.8 WASM.html",
+  "EaglercraftX 194.html",
+  "EaglercraftZ 1.20 u4 Beta Intl.html",
+  "EaglercraftZ 1.20u3 Intl.html",
+  "EaglercraftZ 1.20u3 WASM.html",
+  "EaglyMC u6 JS.html",
+  "EaglyMC u6 WASM.html",
+  "Eclipse WASM.html",
+  "EclipseClient 1.19 JS.html",
+  "EntropyX 1.8 WASM.html",
+  "EntropyX 1.8.html",
+  "ForestX Client.html",
+  "GX Client.html",
+  "Immersive Engineering 1.12 New.html",
+  "JEI Biomes O Plenty 1.8.8.html",
+  "Justin Client.html",
+  "Kerosene Client.html",
+  "Lambda Client.html",
+  "LiquidBounce.html",
+  "Mega Client.html",
+  "NX Eaglercraft Mobile 1.21.11 WASM.html",
+  "Nit Client.html",
+  "Nova Client.html",
+  "Pi Client.html",
+  "Pixel Client 1.12.2 WASM.html",
+  "Pixel Client 1.8.html",
+  "Precision Client 1.5.2.html",
+  "Prism Client.html",
+  "RavenA NotAnOrange.html",
+  "RavenBS.html",
+  "Reborn Client.html",
+  "Resent Client 1.8 JS.html",
+  "Resent Client 1.8 WASM.html",
+  "Resent Client v5 WASM.html",
+  "Shadow Client 4.0.html",
+  "Solar Client.html",
+  "Starlike Client.html",
+  "Tuff Client 1.12 WASM.html",
+  "TungSahur1.21.11.html",
+  "UwU Client.html",
+  "WispCraft Eaglercraft 26.2 u2.html",
+  "Wurst Client.html",
+  "Zeta Client.html",
+  "clMinceraft I NotMine V6.html",
+  "demon.html",
+  "eClient 1 5 2.html",
+  "v1.0.7 JS 1.html",
+  "v1.0.7 WASM 1.html"
+];
+  var BASE = "https://eaglercraft.jlsniperelite4.workers.dev/";
+  var COVERS = [
+    "../Games/_covers/actual/official-1_8_8.jpg",
+    "../Games/_covers/actual/official-1_5_2.jpg",
+    "../Games/_covers/actual/eaglercraftx-1-16.jpg"
+  ];
+  var CLIENT_COVER = "../Games/_covers/actual/eagler-forge.jpg";
+  var WASM_COVER = "../Games/_covers/actual/eaglercraftx-1-20-6.jpg";
+
+  var used = Object.create(null);
+  for (var i = 0; i < _0xData.length; i++) {
+    if (_0xData[i] && _0xData[i].id) used[String(_0xData[i].id)] = true;
+  }
+
+  for (var k = 0; k < FILES.length; k++) {
+    var file = FILES[k];
+    var base = file.replace(/\.html$/i, "");
+    var title;
+    if (/^eaglercraft/i.test(base)) {
+      title = base;
+    } else {
+      var rest = base.replace(/\beaglercraft\b/ig, "").replace(/\s+/g, " ").replace(/^[\s_-]+|[\s_-]+$/g, "");
+      title = "Eaglercraft " + (rest || base);
+    }
+    var isClient = /\bclient\b/i.test(title);
+    var isWasm = title.indexOf("WASM") !== -1;
+    var slug = title.replace(/^eaglercraftx?[\s_.-]*/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "game";
+    var id = "eaglercraft-" + slug;
+    var n = 2;
+    while (used[id]) { id = "eaglercraft-" + slug + "-" + n; n += 1; }
+    used[id] = true;
+    var tags = ["Eaglercraft", "Minecraft", "Survival", "Simulation"];
+    if (isClient) tags.push("Client");
+    _0xData.push({
+      id: id,
+      title: title,
+      url: BASE + encodeURIComponent(file),
+      desc: isClient
+        ? "Play " + title + " in your browser. It is a client build of Eaglercraft, the free web version of Minecraft."
+        : (isWasm
+          ? "Play " + title + " in your browser. It is a fast WASM build of Eaglercraft, the free web version of Minecraft."
+          : "Play " + title + " in your browser. It is a web build of Minecraft that runs on Eaglercraft."),
+      image: isClient ? CLIENT_COVER : (isWasm ? WASM_COVER : COVERS[k % COVERS.length]),
+      tags: tags,
+      playerModes: ["single", "multiplayer"],
+      noIframe: true
+    });
+  }
+})();
