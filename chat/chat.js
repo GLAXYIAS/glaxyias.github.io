@@ -76,9 +76,16 @@ function isAdminProfile(profile) {
 
 // Presence is a small Discord-style dot: green = active, yellow = idle,
 // hollow = offline. The server has one last_seen value, so activity inside
-// 90 seconds is green and anything up to five minutes old is idle.
+// 90 seconds is green, an open tab stays yellow while it is idle, and a tab
+// that has been gone for 30 minutes is offline. Closing the tab marks it
+// offline straight away.
 const NX_ACTIVE_MS = 90 * 1000;
-const NX_IDLE_MS = 5 * 60 * 1000;
+const NX_IDLE_MS = 30 * 60 * 1000;
+
+// Original image content is kept in memory for the edit/copy menu. The DOM
+// image may use a temporary blob URL, so it cannot be used to rebuild a post.
+const nxImageRawById = new Map();
+window.nxImageRawFor = (id) => nxImageRawById.get(String(id)) || '';
 
 function nxPresenceState(lastSeen) {
   const seen = lastSeen ? new Date(lastSeen).getTime() : NaN;
@@ -128,6 +135,7 @@ function nxRenderCaption(caption) {
   return `<div class="chat-attachment-caption">${html}</div>`;
 }
 
+window.nxPresenceState = nxPresenceState;
 window.nxPresenceDot = nxPresenceDot;
 window.nxSplitAttachment = nxSplitAttachment;
 window.nxRenderCaption = nxRenderCaption;
@@ -1933,6 +1941,20 @@ window.initializeChatEngine = async function() {
     executePresenceHeartbeat();
     heartbeatInterval = setInterval(executePresenceHeartbeat, 15000); // Check every 15 seconds
 
+    // A closed tab should stop looking idle within the next poll. Browsers
+    // keep a bfcache page alive, so do not do this when pagehide says it was cached.
+    window.addEventListener('pagehide', (event) => {
+        if (event && event.persisted) return;
+        try {
+            fetch(`${TURSO_API_BASE}/user-roles?username=${encodeURIComponent(user)}`, {
+                method: 'PATCH',
+                headers: TURSO_HEADERS,
+                keepalive: true,
+                body: JSON.stringify({ last_seen: new Date(Date.now() - NX_IDLE_MS - 60000).toISOString() })
+            });
+        } catch (e) { /* best effort */ }
+    });
+
     try {
         const banRes = await fetch(`${TURSO_API_BASE}/user-roles`, {
             headers: TURSO_HEADERS
@@ -2310,7 +2332,7 @@ window.initializeChatEngine = async function() {
                         const who = msg.sender_username || otherHandle || 'Someone';
                         const preview = stripBubbleMarkers(msg.content)
                             .replace(/^\[\[REPLY:[^\]]*\]\]\s*/, '') // reply quote marker
-                            .replace(/^\[\[IMG\]\].*/, '[Image]')
+                            .replace(/^\[\[IMG\]\][^\n]*/, '📷')
                             .slice(0, 120);
                         showChatNotification('PM from ' + who, preview || 'New private message', 'pm-' + msg.id);
                     }
@@ -2400,7 +2422,7 @@ window.initializeChatEngine = async function() {
             const otherUser = allUsers.find(u => usernameToHandle(u.username) === c.otherHandle);
             const isActive = c.otherHandle === activePmHandle;
             return `
-                <div class="pm-convo-item ${isActive ? 'active-convo' : ''}" data-handle="${c.otherHandle.replace(/"/g, '&quot;')}">
+                <div class="pm-convo-item ${isActive ? 'active-convo' : ''}" data-handle="${c.otherHandle.replace(/"/g, '&quot;')}" data-presence-user="${c.otherUsername}">
                     <span class="nx-avatar-wrap">
                         <img src="${pfpForHandle(c.otherHandle)}" alt="">
                         ${nxPresenceDot(otherUser ? otherUser.last_seen : null, 'nx-avatar-dot')}
@@ -2462,6 +2484,7 @@ window.initializeChatEngine = async function() {
         const pmStatus = document.getElementById('pm-thread-status');
         if (pmStatus) {
             const otherUser = allUsers.find(u => usernameToHandle(u.username) === otherHandle);
+            pmStatus.dataset.presenceUser = convo ? convo.otherUsername : otherHandle.replace('@', '');
             pmStatus.innerHTML = nxPresenceDot(otherUser ? otherUser.last_seen : null);
         }
         if (threadForm) threadForm.classList.remove('hidden');
@@ -2492,7 +2515,7 @@ window.initializeChatEngine = async function() {
                 ? { last_seen: new Date().toISOString() }
                 : allUsers.find(u => usernameToHandle(u.username) === otherHandle);
             return `
-                <div class="message-wrapper ${isMine ? 'my-message-wrapper' : 'other-message-wrapper'}">
+                <div class="message-wrapper ${isMine ? 'my-message-wrapper' : 'other-message-wrapper'}" data-presence-user="${isMine ? myUsernameGlobal : (convo ? convo.otherUsername : '')}">
                     <span class="nx-avatar-wrap">
                         <img src="${pfpForHandle(isMine ? myHandleGlobal : otherHandle)}" class="chat-pfp" alt="">
                         ${nxPresenceDot(personUser ? personUser.last_seen : null, 'nx-avatar-dot')}
@@ -2679,7 +2702,7 @@ window.initializeChatEngine = async function() {
             const presenceDot = nxPresenceDot(u.last_seen, 'nx-avatar-dot');
 
             return `
-                <div class="admin-card" style="text-align:center;">
+                <div class="admin-card" data-presence-user="${u.username}" style="text-align:center;">
                     <span class="nx-avatar-wrap" style="display:block; width:50px; margin:0 auto 10px;">
                         <img class="avatar chat-clickable" src="${u.pfp_url || DEFAULT_PFP}" style="width:50px; height:50px; display:block; object-fit:cover; border-radius:50%; border:1px solid var(--border-soft);" onclick="openUserMenu(event, '${u.username}')">
                         ${presenceDot}
@@ -2700,7 +2723,7 @@ window.initializeChatEngine = async function() {
         const total = allUsers.length;
         const bannedCount = allUsers.filter(u => u.is_banned).length;
         const adminCount = allUsers.filter(u => isAdminProfile(u)).length;
-        const onlineCount = allUsers.filter(u => u.last_seen && (Date.now() - new Date(u.last_seen).getTime() < 5 * 60 * 1000)).length;
+        const onlineCount = allUsers.filter(u => nxPresenceState(u.last_seen) !== 'offline').length;
 
         row.innerHTML = `
             <div class="admin-stat-card"><div class="stat-value">${total}</div><div class="stat-label">Total Users</div></div>
@@ -2728,7 +2751,7 @@ window.initializeChatEngine = async function() {
             const safeName = u.username.replace(/'/g, "\\'");
 
             return `
-                <div class="admin-user-row">
+                <div class="admin-user-row" data-presence-user="${u.username}">
                     <span class="nx-avatar-wrap">
                         <img src="${u.pfp_url || DEFAULT_PFP}" alt="">
                         ${presenceDot}
@@ -2846,6 +2869,37 @@ window.initializeChatEngine = async function() {
         URL.revokeObjectURL(url);
     };
 
+    // Update the dots in place on every poll. This must happen before the
+    // unchanged-message shortcut so people can go idle or offline without
+    // waiting for someone to post.
+    function applyPresenceDot(dot, lastSeen) {
+        if (!dot) return;
+        const state = nxPresenceState(lastSeen);
+        dot.classList.remove('online', 'idle', 'offline');
+        dot.classList.add(state);
+        const label = state === 'online' ? 'Online' : (state === 'idle' ? 'Inactive' : 'Offline');
+        dot.title = label;
+        dot.setAttribute('aria-label', label);
+    }
+
+    function syncPresenceFromRoles(roles) {
+        const seen = Object.create(null);
+        (roles || []).forEach(role => {
+            if (role && role.username) seen[String(role.username).trim().toLowerCase()] = role.last_seen || null;
+        });
+        allUsers.forEach(user => {
+            const key = String(user.username || '').trim().toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(seen, key)) user.last_seen = seen[key];
+        });
+        document.querySelectorAll('[data-presence-user]').forEach(el => {
+            const key = String(el.getAttribute('data-presence-user') || '').trim().toLowerCase();
+            if (!Object.prototype.hasOwnProperty.call(seen, key)) return;
+            el.querySelectorAll('.nx-status-dot').forEach(dot => applyPresenceDot(dot, seen[key]));
+        });
+        const adminView = document.getElementById('admin-panel-view');
+        if (adminView && adminView.style.display !== 'none' && currentUserIsAdmin) renderAdminStats();
+    }
+
     // --- MESSAGE ENGINE (MAIN CHAT) WITH ANTI-FLICKER OPTIMIZATION ---
     async function fetchMessages() {
         const fetchSeq = ++messagesFetchSeq;
@@ -2872,6 +2926,7 @@ window.initializeChatEngine = async function() {
             const myProfile = roles.find(r => r && r.username && r.username.trim().toLowerCase() === myUsernameGlobal.trim().toLowerCase());
             if (fetchSeq !== messagesFetchSeq) return;
             checkModerationAlerts(myProfile);
+            syncPresenceFromRoles(roles);
 
             // Calculate a hash of current messages to avoid re-rendering if nothing changed
             const currentHash = JSON.stringify(messages.map(m => m.id));
@@ -2893,7 +2948,7 @@ window.initializeChatEngine = async function() {
                         const cleanContent = stripReplyMarker(stripBubbleMarkers(msg.content));
                         const preview = cleanContent
                             .replace(/^\s*\[ANNOUNCEMENT\]\s*/i, '')
-                            .replace(/^\[\[IMG\]\].*/, '[Image]')
+                            .replace(/^\[\[IMG\]\][^\n]*/, '📷')
                             .slice(0, 120);
                         let category = announcement ? 'announcement' : (mentioned ? 'mention' : 'general');
                         let title = announcement
@@ -2936,6 +2991,7 @@ window.initializeChatEngine = async function() {
             const isAtBottom = msgContainer.scrollHeight - msgContainer.scrollTop <= msgContainer.clientHeight + 100;
             const myBubbleStyle = getSavedBubbleStyle();
 
+            nxImageRawById.clear();
             msgContainer.innerHTML = '';
             messages.forEach(msg => {
                 if (blockedUsers.includes(msg.username)) return;
@@ -2991,9 +3047,16 @@ window.initializeChatEngine = async function() {
                 // untouched content and the real id, not the rendered HTML).
                 if (msg.id != null) div.dataset.msgId = msg.id;
                 div.dataset.msgUser = msg.username;
-                // Image rows carry the whole data URL; don't duplicate megabytes
-                // into an attribute (edit/copy treat them as an image anyway).
-                div.dataset.msgRaw = String(msg.content || '').startsWith(IMG_MARKER) ? IMG_MARKER : msg.content;
+                div.dataset.presenceUser = msg.username;
+                // Keep image data out of the DOM attribute, but remember the
+                // original string so the caption can be copied or edited later.
+                const fullRaw = String(msg.content || '');
+                const rawParts = nxSplitAttachment(fullRaw, IMG_MARKER);
+                div.dataset.msgRaw = rawParts.isAttachment ? IMG_MARKER : fullRaw;
+                if (rawParts.isAttachment) {
+                    div.dataset.msgCaption = rawParts.caption || '';
+                    if (msg.id != null) nxImageRawById.set(String(msg.id), fullRaw);
+                }
                 
                 div.innerHTML = `
                     <span class="nx-avatar-wrap">
