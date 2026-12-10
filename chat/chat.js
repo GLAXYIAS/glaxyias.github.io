@@ -47,10 +47,13 @@ function trackUserActivity() {
     lastMouseActivity = Date.now();
 }
 
-// Add mouse move listener globally to track activity
+// Add input listeners globally to track activity. Touch and scroll count
+// too, so a phone or a trackpad-only visit can still turn the dot green.
 document.addEventListener('mousemove', trackUserActivity);
 document.addEventListener('keypress', trackUserActivity);
 document.addEventListener('click', trackUserActivity);
+document.addEventListener('touchstart', trackUserActivity, { passive: true });
+document.addEventListener('scroll', trackUserActivity, { passive: true });
 
 function isBannedFlag(val) {
   if (val === true || val === 1 || val === "1") return true;
@@ -74,13 +77,14 @@ function isAdminProfile(profile) {
   return isAdminFlag(profile.is_admin) || isAdminRoleTag(profile.role_tag);
 }
 
-// Presence is a small Discord-style dot: green = active, yellow = idle,
-// hollow = offline. The server has one last_seen value, so activity inside
-// 90 seconds is green, an open tab stays yellow while it is idle, and a tab
-// that has been gone for 30 minutes is offline. Closing the tab marks it
-// offline straight away.
+// Presence is a small Discord-style dot: green = active, yellow = open but
+// idle, hollow = offline. Every open chat tab sends a heartbeat. While the
+// tab is idle the heartbeat writes a timestamp a few minutes in the past, so
+// other people see yellow and not green. A tab can stay open for hours and
+// keep its yellow dot. Only the last tab that closes marks the user offline.
 const NX_ACTIVE_MS = 90 * 1000;
-const NX_IDLE_MS = 30 * 60 * 1000;
+const NX_IDLE_SEEN_MS = 2 * 60 * 1000; // heartbeat age while the tab is idle
+const NX_OFFLINE_MS = 30 * 60 * 1000; // no heartbeat for 30 minutes = offline
 
 // Original image content is kept in memory for the edit/copy menu. The DOM
 // image may use a temporary blob URL, so it cannot be used to rebuild a post.
@@ -92,7 +96,7 @@ function nxPresenceState(lastSeen) {
   if (!isFinite(seen)) return 'offline';
   const age = Date.now() - seen;
   if (age < NX_ACTIVE_MS) return 'online';
-  if (age < NX_IDLE_MS) return 'idle';
+  if (age < NX_OFFLINE_MS) return 'idle';
   return 'offline';
 }
 
@@ -1920,39 +1924,107 @@ window.initializeChatEngine = async function() {
         console.error("Security handshake failed:", authError);
     }
 
-    // --- IMPROVED ONLINE/OFFLINE TRACKING (mouse movement based) ---
+    // --- ONLINE / INACTIVE / OFFLINE TRACKING ---
+    // All open chat tabs share a small list in localStorage. A tab adds itself
+    // on every heartbeat and removes itself on pagehide. The closing tab can
+    // then see whether another chat tab is still open before it marks the user
+    // offline.
+    const NX_TAB_KEY = 'nx_chat_open_tabs';
+    const NX_TAB_STALE_MS = 90 * 1000;
+    const chatTabId = (function () {
+        try {
+            let id = sessionStorage.getItem('nx_chat_tab_id');
+            if (!id) {
+                id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+                sessionStorage.setItem('nx_chat_tab_id', id);
+            }
+            return id;
+        } catch (e) {
+            return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        }
+    })();
+
+    function readChatTabs() {
+        try {
+            const raw = localStorage.getItem(NX_TAB_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch (e) { return {}; }
+    }
+
+    function pruneChatTabs(tabs) {
+        const now = Date.now();
+        Object.keys(tabs).forEach((key) => {
+            const rec = tabs[key];
+            const seen = rec && typeof rec === 'object' ? Number(rec.seen) : Number(rec);
+            if (!isFinite(seen) || now - seen > NX_TAB_STALE_MS) delete tabs[key];
+        });
+        return tabs;
+    }
+
+    function saveChatTabs(tabs) {
+        try { localStorage.setItem(NX_TAB_KEY, JSON.stringify(tabs)); } catch (e) {}
+    }
+
+    let lastPresenceWrite = 0;
+    let lastPresenceActive = null;
+
     async function executePresenceHeartbeat() {
         try {
-            // Calculate if user is "online" based on mouse activity
-            const timeSinceLastActivity = Date.now() - lastMouseActivity;
-            const isCurrentlyActive = timeSinceLastActivity < NX_ACTIVE_MS; // active in the last 90 seconds
-            
-            // Only update if active
-            if (isCurrentlyActive) {
-                await fetch(`${TURSO_API_BASE}/user-roles?username=${encodeURIComponent(user)}`, {
-                    method: 'PATCH',
-                    headers: TURSO_HEADERS,
-                    body: JSON.stringify({ last_seen: new Date().toISOString() })
-                });
-            }
+            const now = Date.now();
+            const tabs = pruneChatTabs(readChatTabs());
+            tabs[chatTabId] = { seen: now, activeAt: lastMouseActivity };
+            saveChatTabs(tabs);
+
+            // If any open chat tab was used in the last 90 seconds, stay green.
+            // Otherwise send an old timestamp so the dot is yellow, not green.
+            let newestActivity = lastMouseActivity;
+            Object.keys(tabs).forEach((key) => {
+                const value = Number(tabs[key] && tabs[key].activeAt);
+                if (isFinite(value) && value > newestActivity) newestActivity = value;
+            });
+            const active = now - newestActivity < NX_ACTIVE_MS;
+
+            // An open idle tab only needs one save a minute. This keeps the
+            // yellow dot alive without sending a request every 15 seconds.
+            if (!active && lastPresenceActive === false && now - lastPresenceWrite < 45000) return;
+            lastPresenceWrite = now;
+            lastPresenceActive = active;
+
+            const stamp = active ? new Date(now) : new Date(now - NX_IDLE_SEEN_MS);
+            await fetch(`${TURSO_API_BASE}/user-roles?username=${encodeURIComponent(user)}`, {
+                method: 'PATCH',
+                headers: TURSO_HEADERS,
+                body: JSON.stringify({ last_seen: stamp.toISOString() })
+            });
         } catch (e) { console.error("Heartbeat sync lost:", e); }
     }
-    
+
     executePresenceHeartbeat();
     heartbeatInterval = setInterval(executePresenceHeartbeat, 15000); // Check every 15 seconds
 
-    // A closed tab should stop looking idle within the next poll. Browsers
-    // keep a bfcache page alive, so do not do this when pagehide says it was cached.
+    // Closing the last chat tab marks the user offline at once. Closing one of
+    // several tabs changes nothing. A cached page is not a closed one.
     window.addEventListener('pagehide', (event) => {
         if (event && event.persisted) return;
         try {
+            const tabs = pruneChatTabs(readChatTabs());
+            delete tabs[chatTabId];
+            pruneChatTabs(tabs);
+            saveChatTabs(tabs);
+            if (Object.keys(tabs).length > 0) return; // Another chat tab stays open.
             fetch(`${TURSO_API_BASE}/user-roles?username=${encodeURIComponent(user)}`, {
                 method: 'PATCH',
                 headers: TURSO_HEADERS,
                 keepalive: true,
-                body: JSON.stringify({ last_seen: new Date(Date.now() - NX_IDLE_MS - 60000).toISOString() })
+                body: JSON.stringify({ last_seen: new Date(Date.now() - NX_OFFLINE_MS - 60000).toISOString() })
             });
         } catch (e) { /* best effort */ }
+    });
+
+    // Going back to a cached page re-registers the tab straight away.
+    window.addEventListener('pageshow', (event) => {
+        if (event && event.persisted) executePresenceHeartbeat();
     });
 
     try {

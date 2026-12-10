@@ -34,6 +34,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
+  overflow-y: auto;
   width: 100%;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -220,6 +221,9 @@ nav {
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   min-width: 0;
+  min-height: 260px;
+  align-items: center;
+  isolation: isolate;
 }
 
 .hero::after {
@@ -237,6 +241,44 @@ nav {
 .hero-content {
   position: relative;
   z-index: 5;
+  max-width: min(620px, 100%);
+}
+
+/* Featured game cover. The art fills the card and a dark wash keeps the text
+   readable on every theme. */
+.hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.hero-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.74) 48%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.hero-art[hidden] {
+  display: none;
+}
+
+/* Keep the featured game readable even when a theme picks a dark colour for
+   --text-main. */
+#heroSection .hero-content h2,
+#heroSection .hero-content h3,
+#heroSection .hero-content p {
+  color: #fff !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+#heroSection .badge {
+  color: #fff !important;
 }
 
 .badge {
@@ -854,6 +896,13 @@ nav {
     margin: 10px;
     padding: 20px;
     border-radius: 16px;
+    min-height: 220px;
+  }
+  .hero-art {
+    opacity: 0.42;
+  }
+  .hero-art::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.9) 100%);
   }
   .hero h2 {
     font-size: 1.35rem;
@@ -889,6 +938,32 @@ nav {
   .countdown-title {
     font-size: 1rem !important;
     letter-spacing: 2px !important;
+  }
+}
+
+/* Short windows: keep the featured card compact so the recently played row
+   is only one small scroll away. */
+@media (max-height: 620px) {
+  .hero {
+    margin: 14px;
+    padding: 20px;
+    min-height: 190px;
+  }
+  .hero .badge {
+    margin-bottom: 10px;
+  }
+  .hero h2 {
+    font-size: clamp(1.3rem, 3.4vw, 2rem);
+    margin-bottom: 8px;
+  }
+  .hero p,
+  .hero h3 {
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+  }
+  .hero-actions button {
+    padding: 10px 20px;
+    font-size: 14px;
   }
 }
 
