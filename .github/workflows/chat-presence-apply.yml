@@ -1,0 +1,22 @@
+name: Apply chat presence fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -e
+          cat .github/chat-fix-*.patch > /tmp/chat-fix.patch
+          git apply --check /tmp/chat-fix.patch
+          git apply /tmp/chat-fix.patch
+          git rm -f .github/chat-fix-*.patch .github/workflows/chat-presence-apply.yml
+          git config user.name "Freebuff"
+          git config user.email "noreply@codebuff.com"
+          git add chat/chat.js chat/chat-actions.js chat/chat.html
+          git commit -m "Make presence live and keep image captions editable"
+          git push origin HEAD:main

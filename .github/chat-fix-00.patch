@@ -1,0 +1,70 @@
+diff --git a/chat/chat-actions.js b/chat/chat-actions.js
+index 3662d1e..5107be5 100644
+--- a/chat/chat-actions.js
++++ b/chat/chat-actions.js
+@@ -355,11 +355,14 @@
+                 window.nxDeleteMessage(id, { isAdminAction: false });
+             }));
+         } else {
+-            actions.push(menuItem('', 'Reply', false, function () { startReply(user, id, plainText(raw)); }));
++            var replySource = raw.indexOf(IMG_MARKER) === 0 && wrapper.dataset.msgCaption
++                ? wrapper.dataset.msgCaption
++                : raw;
++            actions.push(menuItem('', 'Reply', false, function () { startReply(user, id, plainText(replySource)); }));
+             actions.push(menuItem('@', 'Mention in my message', false, function () { insertMention(user); }));
+         }
+ 
+-        actions.push(menuItem('', 'Copy text', false, function () { copyText(raw); }));
++        actions.push(menuItem('', 'Copy text', false, function () { copyText(raw, wrapper); }));
+ 
+         if (admin && !mine) {
+             actions.push(menuSep());
+@@ -430,8 +433,14 @@
+         if (popEl && mention.open && !e.target.closest('#nx-mention-pop')) closeMentions();
+     });
+ 
+-    function copyText(raw) {
+-        if (String(raw || '').indexOf(IMG_MARKER) === 0) return toast('That message is an image');
++    function copyText(raw, wrapper) {
++        if (String(raw || '').indexOf(IMG_MARKER) === 0) {
++            var imageRaw = wrapper && window.nxImageRawFor ? window.nxImageRawFor(wrapper.dataset.msgId) : '';
++            var parts = imageRaw && window.nxSplitAttachment ? window.nxSplitAttachment(imageRaw, IMG_MARKER) : null;
++            var caption = parts && parts.caption ? plainText(parts.caption) : '';
++            if (!caption) return toast('That message is an image');
++            raw = caption;
++        }
+         var text = plainText(raw);
+         var done = function () { toast('Message copied'); };
+         if (navigator.clipboard && navigator.clipboard.writeText) {
+@@ -502,18 +511,27 @@
+ 
+     function startEdit(wrapper) {
+         var raw = wrapper.dataset.msgRaw || '';
+-        if (raw.indexOf(IMG_MARKER) === 0) return toast('Image messages cannot be edited');
+         if (String(raw).indexOf(TOMBSTONE) === 0) return toast('This message was already recalled');
+ 
++        var imageParts = null;
++        var imageRaw = '';
++        if (raw.indexOf(IMG_MARKER) === 0) {
++            imageRaw = window.nxImageRawFor ? window.nxImageRawFor(wrapper.dataset.msgId) : '';
++            imageParts = imageRaw && window.nxSplitAttachment ? window.nxSplitAttachment(imageRaw, IMG_MARKER) : null;
++            if (!imageParts || !imageParts.isAttachment || !imageParts.src) return toast('That image cannot be edited');
++        }
++
+         var input = chatInput();
+         if (!input) return;
+-        var parsed = plainText(raw, { keepReply: true });
++        var sourceRaw = imageParts ? imageRaw : raw;
++        var parsed = plainText(imageParts ? (imageParts.caption || '') : raw, { keepReply: true });
+ 
+         editing = {
+             id: wrapper.dataset.msgId,
+-            style: styleOf(raw),
++            style: styleOf(sourceRaw),
+             prefix: parsed.prefix || '',
+-            before: input.value
++            before: input.value,
++            attachmentSrc: imageParts ? imageParts.src : ''
+         };
+ 
+         if (replyTarget) cancelReply();
