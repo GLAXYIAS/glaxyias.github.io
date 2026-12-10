@@ -319,8 +319,7 @@
 
 
 /* ------------------------------------------------ all-of-eaglercraft builds */
-/* Every playable build from MilkdromedaStudios/all-of-eaglercraft. A small
-   Cloudflare Worker streams each file with a real HTML content type. Every
+/* Every playable build from MilkdromedaStudios/all-of-eaglercraft. GitHub Pages hosts each file with a real HTML content type. Every
    title starts with "Eaglercraft" so one search finds them all. */
 (function () {
   "use strict";
@@ -525,7 +524,7 @@
     _0xData.push({
       id: id,
       title: title,
-      url: "https://glaxyias.github.io/" + entry.repo + "/" + encodeURIComponent(file),
+      url: "https://glaeesas.github.io/" + entry.repo + "/" + encodeURIComponent(file),
       desc: isClient
         ? "Play " + title + " in your browser. It is a client build of Eaglercraft, the free web version of Minecraft."
         : (isWasm
