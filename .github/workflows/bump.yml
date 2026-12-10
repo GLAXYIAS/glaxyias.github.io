@@ -1,0 +1,21 @@
+name: Bump catalog version
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+      - name: Bump fragen version
+        run: |
+          sed -i 's/fragen-17-games-v2.js?v=20261207auth8/fragen-17-games-v2.js?v=20261210pages/' index.html
+          git config user.name GLAXYIAS
+          git config user.email glaxyias@users.noreply.github.com
+          git add index.html
+          git commit -m "Bump game catalog version"
+          git push
