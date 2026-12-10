@@ -226,6 +226,14 @@ body.has-custom-bg .admin-card {
     object-fit: cover;
 }
 
+.message-text-bubble .chat-attachment-caption {
+    margin-top: 8px;
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
 .my-bubble-color { background: var(--accent); color: var(--bg-dark); font-weight: 500; border-bottom-right-radius: 2px; }
 .other-bubble-color { background: var(--bg-panel); color: #e0e0e0; border: 1px solid var(--border-soft); border-bottom-left-radius: 2px; }
 
@@ -252,6 +260,31 @@ body.has-custom-bg .admin-card {
     border: 1px solid var(--border-soft); flex-shrink: 0; cursor: pointer; transition: opacity 0.2s;
 }
 .chat-pfp:hover { opacity: 0.85; }
+
+/* Discord-style presence: green filled, yellow filled while idle, hollow offline. */
+.nx-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+.nx-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    box-sizing: border-box;
+    flex: 0 0 10px;
+    vertical-align: middle;
+}
+.nx-status-dot.online { background: #22c55e; border: 0; }
+.nx-status-dot.idle { background: #f0b232; border: 0; }
+.nx-status-dot.offline { background: transparent; border: 2px solid #8b8b8b; }
+.nx-avatar-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    box-shadow: 0 0 0 2px var(--bg-panel);
+}
 
 .badge { font-size: 9px; font-weight: bold; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
 .admin-badge { background: #ff4444; color: white; }
@@ -542,7 +575,11 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     color: var(--accent);
     font-size: 14px;
     background: var(--bg-panel);
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
+.pm-thread-header #pm-thread-status { display: inline-flex; align-items: center; }
 
 .pm-thread-messages { flex: 1; }
 

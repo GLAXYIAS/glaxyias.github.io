@@ -3,19 +3,28 @@
     const IMG_MARKER = "[[IMG]]";
 
     window.renderMessageBody = function (content) {
-        if (typeof content === "string" && content.startsWith(IMG_MARKER)) {
-            const url = content.slice(IMG_MARKER.length);
-            const safeUrl = url
+        const attachment = typeof window.nxSplitAttachment === "function"
+            ? window.nxSplitAttachment(content, IMG_MARKER)
+            : { isAttachment: typeof content === "string" && content.indexOf(IMG_MARKER) === 0, src: typeof content === "string" && content.indexOf(IMG_MARKER) === 0 ? content.slice(IMG_MARKER.length) : "", caption: "" };
+        if (attachment.isAttachment) {
+            const safeUrl = attachment.src
                 .replace(/&/g, "&amp;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#39;");
-            return (
+            const image = (
                 '<img src="' +
                 safeUrl +
                 '" class="chat-attached-image" data-full-src="' +
                 safeUrl +
                 '" onclick="window.openImageLightbox(this.getAttribute(\'data-full-src\') || this.src)" alt="attachment" title="Click to enlarge">'
             );
+            if (!attachment.caption) return image;
+            const caption = typeof window.nxRenderCaption === "function"
+                ? window.nxRenderCaption(attachment.caption)
+                : '<div class="chat-attachment-caption">' + attachment.caption
+                    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                    .replace(/\n/g, "<br>") + '</div>';
+            return image + caption;
         }
         // Mentions/reply quotes are rendered by chat-actions.js.
         if (typeof window.nxRenderMessageBody === "function") {

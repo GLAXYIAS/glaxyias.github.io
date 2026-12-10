@@ -74,6 +74,64 @@ function isAdminProfile(profile) {
   return isAdminFlag(profile.is_admin) || isAdminRoleTag(profile.role_tag);
 }
 
+// Presence is a small Discord-style dot: green = active, yellow = idle,
+// hollow = offline. The server has one last_seen value, so activity inside
+// 90 seconds is green and anything up to five minutes old is idle.
+const NX_ACTIVE_MS = 90 * 1000;
+const NX_IDLE_MS = 5 * 60 * 1000;
+
+function nxPresenceState(lastSeen) {
+  const seen = lastSeen ? new Date(lastSeen).getTime() : NaN;
+  if (!isFinite(seen)) return 'offline';
+  const age = Date.now() - seen;
+  if (age < NX_ACTIVE_MS) return 'online';
+  if (age < NX_IDLE_MS) return 'idle';
+  return 'offline';
+}
+
+function nxPresenceDot(lastSeen, extraClass) {
+  const state = nxPresenceState(lastSeen);
+  const label = state === 'online' ? 'Online' : (state === 'idle' ? 'Inactive' : 'Offline');
+  return `<span class="nx-status-dot ${state}${extraClass ? ' ' + extraClass : ''}" title="${label}" aria-label="${label}"></span>`;
+}
+
+// Attachment messages keep the file URL on the first line and an optional
+// caption after it. Old one-line image messages still render exactly as before.
+function nxSplitAttachment(content, marker) {
+  const text = String(content == null ? '' : content);
+  if (!marker || text.indexOf(marker) !== 0) return { isAttachment: false, src: '', caption: '' };
+  const rest = text.slice(marker.length);
+  const breakAt = rest.indexOf('\n');
+  return {
+    isAttachment: true,
+    src: (breakAt === -1 ? rest : rest.slice(0, breakAt)).trim(),
+    caption: breakAt === -1 ? '' : rest.slice(breakAt + 1).trim()
+  };
+}
+
+function nxEscapeText(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\n/g, '<br>');
+}
+
+function nxRenderCaption(caption) {
+  if (!caption) return '';
+  const text = String(caption);
+  const html = typeof window.nxRenderMessageBody === 'function'
+    ? window.nxRenderMessageBody(text)
+    : nxEscapeText(text);
+  return `<div class="chat-attachment-caption">${html}</div>`;
+}
+
+window.nxPresenceDot = nxPresenceDot;
+window.nxSplitAttachment = nxSplitAttachment;
+window.nxRenderCaption = nxRenderCaption;
+
 
 
 async function patchUserRoleByUsername(username, fields) {
@@ -873,11 +931,12 @@ function usernameToHandle(username) {
 }
 
 function renderMessageBody(content) {
-    if (typeof content === 'string' && content.startsWith(IMG_MARKER)) {
-        const url = content.slice(IMG_MARKER.length);
+    const attachment = nxSplitAttachment(content, IMG_MARKER);
+    if (attachment.isAttachment) {
         // Escape for use inside HTML attribute; open in same-tab lightbox
-        const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        return `<img src="${safeUrl}" class="chat-attached-image" data-full-src="${safeUrl}" onclick="window.openImageLightbox(this.getAttribute('data-full-src') || this.src)" alt="attachment" title="Click to enlarge">`;
+        const safeUrl = attachment.src.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const image = `<img src="${safeUrl}" class="chat-attached-image" data-full-src="${safeUrl}" onclick="window.openImageLightbox(this.getAttribute('data-full-src') || this.src)" alt="attachment" title="Click to enlarge">`;
+        return image + nxRenderCaption(attachment.caption);
     }
     // Escape/mention/reply rendering lives in chat-actions.js
     if (typeof window.nxRenderMessageBody === 'function') {
@@ -1858,7 +1917,7 @@ window.initializeChatEngine = async function() {
         try {
             // Calculate if user is "online" based on mouse activity
             const timeSinceLastActivity = Date.now() - lastMouseActivity;
-            const isCurrentlyActive = timeSinceLastActivity < 5 * 60 * 1000; // 5 minutes
+            const isCurrentlyActive = timeSinceLastActivity < NX_ACTIVE_MS; // active in the last 90 seconds
             
             // Only update if active
             if (isCurrentlyActive) {
@@ -2332,15 +2391,20 @@ window.initializeChatEngine = async function() {
         list.innerHTML = convos.map(c => {
             const lastMsg = c.messages[c.messages.length - 1];
             const lastText = lastMsg ? stripBubbleMarkers(lastMsg.content) : '';
+            const lastAttachment = lastText ? nxSplitAttachment(lastText, IMG_MARKER) : null;
             const previewText = !lastMsg
                 ? 'Say hello!'
-                : (lastText.startsWith(IMG_MARKER)
-                    ? '📷 Image'
+                : (lastAttachment && lastAttachment.isAttachment
+                    ? '📷 ' + (lastAttachment.caption || 'Image')
                     : lastText);
+            const otherUser = allUsers.find(u => usernameToHandle(u.username) === c.otherHandle);
             const isActive = c.otherHandle === activePmHandle;
             return `
                 <div class="pm-convo-item ${isActive ? 'active-convo' : ''}" data-handle="${c.otherHandle.replace(/"/g, '&quot;')}">
-                    <img src="${pfpForHandle(c.otherHandle)}" alt="">
+                    <span class="nx-avatar-wrap">
+                        <img src="${pfpForHandle(c.otherHandle)}" alt="">
+                        ${nxPresenceDot(otherUser ? otherUser.last_seen : null, 'nx-avatar-dot')}
+                    </span>
                     <div class="pm-convo-text">
                         <div class="pm-convo-name">${c.otherUsername}</div>
                         <div class="pm-convo-preview">${previewText}</div>
@@ -2395,6 +2459,11 @@ window.initializeChatEngine = async function() {
         if (!threadMessages) return;
 
         if (threadTitle) threadTitle.textContent = convo ? convo.otherUsername : otherHandle.replace('@', '');
+        const pmStatus = document.getElementById('pm-thread-status');
+        if (pmStatus) {
+            const otherUser = allUsers.find(u => usernameToHandle(u.username) === otherHandle);
+            pmStatus.innerHTML = nxPresenceDot(otherUser ? otherUser.last_seen : null);
+        }
         if (threadForm) threadForm.classList.remove('hidden');
 
         if (!convo || convo.messages.length === 0) {
@@ -2419,9 +2488,15 @@ window.initializeChatEngine = async function() {
                 ? parsed.style
                 : (isMine ? normalizeBubbleStyle(getSavedBubbleStyle()) : 'default');
             const bubbleExtra = authorStyle !== 'default' ? ` style-${authorStyle}` : '';
+            const personUser = isMine
+                ? { last_seen: new Date().toISOString() }
+                : allUsers.find(u => usernameToHandle(u.username) === otherHandle);
             return `
                 <div class="message-wrapper ${isMine ? 'my-message-wrapper' : 'other-message-wrapper'}">
-                    <img src="${pfpForHandle(isMine ? myHandleGlobal : otherHandle)}" class="chat-pfp" alt="">
+                    <span class="nx-avatar-wrap">
+                        <img src="${pfpForHandle(isMine ? myHandleGlobal : otherHandle)}" class="chat-pfp" alt="">
+                        ${nxPresenceDot(personUser ? personUser.last_seen : null, 'nx-avatar-dot')}
+                    </span>
                     <div class="message-content-node">
                         <div class="message-meta-header">
                             <span><strong>${isMine ? 'You' : convo.otherUsername}</strong></span>
@@ -2530,14 +2605,13 @@ window.initializeChatEngine = async function() {
             const val = input.value.trim();
 
             if (pendingPmImageDataUrl) {
-                const imgPayload = IMG_MARKER + pendingPmImageDataUrl;
+                const imgPayload = IMG_MARKER + pendingPmImageDataUrl + (val ? "\n" + val : "");
                 pendingPmImageDataUrl = null;
                 document.getElementById('pm-attach-image-input').value = '';
                 document.getElementById('pm-image-preview-bar')?.classList.add('hidden');
+                input.value = '';
                 await sendPrivateMessage(imgPayload);
-            }
-
-            if (val) {
+            } else if (val) {
                 input.value = '';
                 await sendPrivateMessage(val);
             }
@@ -2602,20 +2676,14 @@ window.initializeChatEngine = async function() {
         
         listContainer.innerHTML = filtered.map(u => {
             const displayTag = isAdminProfile(u) ? (u.role_tag || 'ADMIN') : (u.role_tag || 'User');
-            let onlineDot = "rgba(160, 146, 141, 0.4)";
-            let statusLabel = "OFFLINE";
-            if (u.last_seen) {
-                const diff = Date.now() - new Date(u.last_seen).getTime();
-                // Updated: 5 minutes instead of old hardcoded value
-                if (diff < 5 * 60 * 1000) { onlineDot = "#22c55e"; statusLabel = "ONLINE"; }
-            }
+            const presenceDot = nxPresenceDot(u.last_seen, 'nx-avatar-dot');
 
             return `
-                <div class="admin-card" style="text-align:center; position: relative;">
-                    <div style="position: absolute; top: 10px; right: 10px; font-size: 9px; font-weight: bold; color: ${onlineDot}; border: 1px solid ${onlineDot}; padding: 1px 4px; border-radius: 3px;">
-                        ${statusLabel}
-                    </div>
-                    <img class="avatar chat-clickable" src="${u.pfp_url || DEFAULT_PFP}" style="margin: 0 auto 10px; width:50px; height:50px; display:block; object-fit:cover; border-radius:50%; border: 2px solid ${onlineDot};" onclick="openUserMenu(event, '${u.username}')">
+                <div class="admin-card" style="text-align:center;">
+                    <span class="nx-avatar-wrap" style="display:block; width:50px; margin:0 auto 10px;">
+                        <img class="avatar chat-clickable" src="${u.pfp_url || DEFAULT_PFP}" style="width:50px; height:50px; display:block; object-fit:cover; border-radius:50%; border:1px solid var(--border-soft);" onclick="openUserMenu(event, '${u.username}')">
+                        ${presenceDot}
+                    </span>
                     <span class="chat-clickable" style="color:white; font-weight:bold; cursor:pointer;" onclick="openUserMenu(event, '${u.username}')">
                         ${u.username}
                     </span>
@@ -2654,15 +2722,17 @@ window.initializeChatEngine = async function() {
         }
 
         table.innerHTML = filtered.map(u => {
-            let onlineDot = "rgba(160, 146, 141, 0.4)";
-            if (u.last_seen && (Date.now() - new Date(u.last_seen).getTime() < 5 * 60 * 1000)) onlineDot = "#22c55e";
+            const presenceDot = nxPresenceDot(u.last_seen, 'nx-avatar-dot');
             const tagLabel = isAdminProfile(u) ? (u.role_tag || 'ADMIN') : (u.role_tag || 'User');
             const banLabel = u.is_banned ? `<span style="color:#ff4444; font-weight:bold;"> · BANNED</span>` : '';
             const safeName = u.username.replace(/'/g, "\\'");
 
             return `
                 <div class="admin-user-row">
-                    <img src="${u.pfp_url || DEFAULT_PFP}" style="border: 2px solid ${onlineDot};" alt="">
+                    <span class="nx-avatar-wrap">
+                        <img src="${u.pfp_url || DEFAULT_PFP}" alt="">
+                        ${presenceDot}
+                    </span>
                     <div class="aur-name">
                         <strong>${u.username}</strong>
                         <span>[${tagLabel}]${banLabel}</span>
@@ -2858,7 +2928,7 @@ window.initializeChatEngine = async function() {
             if (activeHeaderSpan && roles) {
                 const selfCheck = roles.find(r => r && r.username && r.username.trim().toLowerCase() === user.trim().toLowerCase());
                 if (selfCheck) {
-                    activeHeaderSpan.textContent = "ONLINE";
+                    activeHeaderSpan.innerHTML = nxPresenceDot(new Date().toISOString()) + ' Online';
                     activeHeaderSpan.style.color = "#22c55e";
                 }
             }
@@ -2900,10 +2970,7 @@ window.initializeChatEngine = async function() {
                     tag = `<span class="badge custom-badge">[${evaluatedRole.toUpperCase()}]</span>`;
                 }
 
-                let senderStatusColor = "transparent";
-                if (role && role.last_seen) {
-                    if (Date.now() - new Date(role.last_seen).getTime() < 5 * 60 * 1000) senderStatusColor = "#22c55e";
-                }
+                const senderPresence = nxPresenceDot(role && role.last_seen, 'nx-avatar-dot');
 
                 const isMine = msg.username === user;
                 const parsed = splitBubbleContent(msg.content);
@@ -2929,7 +2996,10 @@ window.initializeChatEngine = async function() {
                 div.dataset.msgRaw = String(msg.content || '').startsWith(IMG_MARKER) ? IMG_MARKER : msg.content;
                 
                 div.innerHTML = `
-                    <img src="${userPfp}" class="chat-pfp chat-clickable" alt="Avatar" style="border: 2px solid ${senderStatusColor};" onclick="openUserMenu(event, '${msg.username}')">
+                    <span class="nx-avatar-wrap">
+                        <img src="${userPfp}" class="chat-pfp chat-clickable" alt="Avatar" onclick="openUserMenu(event, '${msg.username}')">
+                        ${senderPresence}
+                    </span>
                     <div class="message-content-node">
                         <div class="message-meta-header">
                             <span class="chat-username-link chat-clickable" onclick="openUserMenu(event, '${msg.username}')">
@@ -3024,9 +3094,11 @@ window.initializeChatEngine = async function() {
         });
         if (!res.ok) return false;
 
-        const preview = stripReplyMarker(stripBubbleMarkers(content))
-            .replace(/^\[\[IMG\]\].*/, '[Image]')
-            .slice(0, 120);
+        const cleanContent = stripReplyMarker(stripBubbleMarkers(content));
+        const attachment = nxSplitAttachment(cleanContent, IMG_MARKER);
+        const preview = (attachment.isAttachment
+            ? '📷 ' + (stripReplyMarker(attachment.caption) || 'Image')
+            : cleanContent).slice(0, 120);
         window.nxNotifyNewMessage({
             title: user,
             body: preview || 'New message in general chat',
@@ -3075,17 +3147,17 @@ window.initializeChatEngine = async function() {
 
                 let sentOk = true;
                 if (hasImage) {
-                    const imgPayload = IMG_MARKER + pendingImageDataUrl;
+                    const imgPayload = IMG_MARKER + pendingImageDataUrl + (val ? "\n" + val : "");
                     pendingImageDataUrl = null;
                     document.getElementById('attach-image-input').value = '';
                     document.getElementById('image-preview-bar')?.classList.add('hidden');
-                    sentOk = (await sendPlainMessage(imgPayload, 'default')) && sentOk;
-                }
-
-                if (val) {
                     input.value = "";
                     if (charCounter) charCounter.textContent = currentUserIsAdmin ? "0 / 10000" : "0 / 1200";
-                    sentOk = (await sendPlainMessage(val)) && sentOk;
+                    sentOk = await sendPlainMessage(imgPayload);
+                } else if (val) {
+                    input.value = "";
+                    if (charCounter) charCounter.textContent = currentUserIsAdmin ? "0 / 10000" : "0 / 1200";
+                    sentOk = await sendPlainMessage(val);
                 }
 
                 if (sentOk && window.nxActions && typeof window.nxActions.cancelReply === 'function') {
@@ -3304,8 +3376,10 @@ window.nxInitUpcomingFeatures = function () {
         const _rb = window.renderMessageBody;
         window.renderMessageBody = function (content) {
             const s = String(content == null ? '' : content);
-            if (s.startsWith(AUDIO_MARKER)) return '<audio controls src="' + s.slice(AUDIO_MARKER.length).replace(/"/g, '&quot;') + '" style="max-width:100%"></audio>';
-            if (s.startsWith(VIDEO_MARKER)) return '<video controls src="' + s.slice(VIDEO_MARKER.length).replace(/"/g, '&quot;') + '" style="max-width:100%;max-height:280px;border-radius:8px"></video>';
+            const audio = nxSplitAttachment(s, AUDIO_MARKER);
+            if (audio.isAttachment) return '<audio controls src="' + audio.src.replace(/"/g, '&quot;') + '" style="max-width:100%"></audio>' + nxRenderCaption(audio.caption);
+            const video = nxSplitAttachment(s, VIDEO_MARKER);
+            if (video.isAttachment) return '<video controls src="' + video.src.replace(/"/g, '&quot;') + '" style="max-width:100%;max-height:280px;border-radius:8px"></video>' + nxRenderCaption(video.caption);
             return _rb.apply(this, arguments);
         };
         window.renderMessageBody.__nxMedia = true;

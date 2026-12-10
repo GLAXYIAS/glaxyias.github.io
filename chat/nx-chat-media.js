@@ -28,6 +28,19 @@
     return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  function mediaParts(content, marker) {
+    if (typeof window.nxSplitAttachment === 'function') return window.nxSplitAttachment(content, marker);
+    var text = String(content == null ? '' : content);
+    if (text.indexOf(marker) !== 0) return { isAttachment: false, src: '', caption: '' };
+    var rest = text.slice(marker.length);
+    var breakAt = rest.indexOf('\n');
+    return {
+      isAttachment: true,
+      src: breakAt === -1 ? rest : rest.slice(0, breakAt),
+      caption: breakAt === -1 ? '' : rest.slice(breakAt + 1)
+    };
+  }
+
   /* ------------------------------------------------- audio/video playback */
   function installRenderer() {
     var original = window.nxRenderMessageBody;
@@ -35,11 +48,15 @@
     if (original.__nxMedia) return;
     var wrapped = function (content) {
       var text = String(content == null ? '' : content);
-      if (text.indexOf(AUDIO) === 0) {
-        return '<audio controls preload="metadata" class="nx-media-audio" src="' + escapeAttr(text.slice(AUDIO.length)) + '"></audio>';
+      var audio = mediaParts(text, AUDIO);
+      if (audio.isAttachment) {
+        return '<audio controls preload="metadata" class="nx-media-audio" src="' + escapeAttr(audio.src) + '"></audio>'
+          + (audio.caption ? '<div class="chat-attachment-caption">' + original(audio.caption) + '</div>' : '');
       }
-      if (text.indexOf(VIDEO) === 0) {
-        return '<video controls preload="metadata" class="nx-media-video" src="' + escapeAttr(text.slice(VIDEO.length)) + '"></video>';
+      var video = mediaParts(text, VIDEO);
+      if (video.isAttachment) {
+        return '<video controls preload="metadata" class="nx-media-video" src="' + escapeAttr(video.src) + '"></video>'
+          + (video.caption ? '<div class="chat-attachment-caption">' + original(video.caption) + '</div>' : '');
       }
       return original.apply(this, arguments);
     };
@@ -320,18 +337,11 @@
     }
 
     var ready = await prepareMedia(media, 'main');
-    await post('/messages', { username: currentUser(), content: ready.marker + ready.src });
-    if (text) {
-      try {
-        await post('/messages', { username: currentUser(), content: text });
-      } catch (textErr) {
-        // The clip is already sent; keep the text so one more tap sends it,
-        // and drop the attachment so the video is not posted twice.
-        clearStaged('main', true);
-        alert('Your video was sent. The text did not go through — press Send to try it again.');
-        return;
-      }
-    }
+    // One row, one bubble: the attachment and its caption travel together.
+    await post('/messages', {
+      username: currentUser(),
+      content: ready.marker + ready.src + (text ? '\n' + text : '')
+    });
 
     clearComposer('main');
     if (window.nxChatCtx && window.nxChatCtx.forceRefresh) await window.nxChatCtx.forceRefresh();
@@ -356,30 +366,15 @@
 
     var sender = currentUser();
     var ready = await prepareMedia(media, 'pm');
+    // One PM row, one bubble: the attachment and its caption travel together.
     await post('/private-messages', {
       id: newId(),
       sender_username: sender,
       recipient_username: target.name,
-      content: ready.marker + ready.src,
+      content: ready.marker + ready.src + (text ? '\n' + text : ''),
       is_read: 0,
       created_at: new Date().toISOString()
     });
-    if (text) {
-      try {
-        await post('/private-messages', {
-          id: newId(),
-          sender_username: sender,
-          recipient_username: target.name,
-          content: text,
-          is_read: 0,
-          created_at: new Date().toISOString()
-        });
-      } catch (textErr) {
-        clearStaged('pm', true);
-        alert('Your video was sent. The text did not go through — press Send to try it again.');
-        return;
-      }
-    }
 
     if (window.nxNotifyNewMessage) {
       window.nxNotifyNewMessage({

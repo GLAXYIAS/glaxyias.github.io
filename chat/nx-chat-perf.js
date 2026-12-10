@@ -131,16 +131,22 @@
         if (msg.content.indexOf(MEDIA[m] + 'data:') === 0) { marker = MEDIA[m]; break; }
       }
       if (!marker) continue;
+      // Keep a caption that follows the first line when swapping the inline
+      // data URL for a local blob URL.
+      var rest = msg.content.slice(marker.length);
+      var breakAt = rest.indexOf('\n');
+      var rawUrl = breakAt === -1 ? rest : rest.slice(0, breakAt);
+      var caption = breakAt === -1 ? '' : rest.slice(breakAt);
       var url = imageUrls[msg.id];
       if (!url) {
-        var comma = msg.content.indexOf(',');
+        var comma = rawUrl.indexOf(',');
         if (comma < 0) continue;
-        var mime = (msg.content.slice(marker.length, comma).match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
-        url = blobFor(msg.content.slice(comma + 1), mime);
+        var mime = (rawUrl.slice(0, comma).match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+        url = blobFor(rawUrl.slice(comma + 1), mime);
         if (!url) continue;
         imageUrls[msg.id] = url;
       }
-      msg.content = marker + url;
+      msg.content = marker + url + caption;
       changed = true;
     }
     return changed ? JSON.stringify(data) : text;
