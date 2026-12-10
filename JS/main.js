@@ -1728,10 +1728,6 @@ function renderFavoritesGrid() {
   }
 }
 
-let nxFeaturedGameId = null;
-let nxFeaturedRetry = null;
-let nxFeaturedRetryCount = 0;
-
 function initFeaturedModule() {
   const hero = document.getElementById('heroSection');
   const heroTitle = document.getElementById('hero-title');
@@ -1746,34 +1742,13 @@ function initFeaturedModule() {
     }
   } catch (e) { nxHeroPool = []; }
 
-  // The catalogue is built by another file. If it is not ready yet, try a
-  // few times instead of leaving an empty card.
   if (!nxHeroPool.length) {
-    if (!nxFeaturedRetry && nxFeaturedRetryCount < 10) {
-      nxFeaturedRetryCount += 1;
-      nxFeaturedRetry = setTimeout(function () {
-        nxFeaturedRetry = null;
-        initFeaturedModule();
-      }, 600);
-    }
     heroTitle.textContent = 'Featured game';
     if (heroDesc) heroDesc.textContent = 'Pick a game below and start playing.';
     return;
   }
-  nxFeaturedRetryCount = 0;
 
-  // Keep the same game while the visitor moves between Home and Games. Pick
-  // it again only when it leaves the catalogue.
-  let game = nxFeaturedGameId
-    ? nxHeroPool.find(function (g) { return String(g.id) === String(nxFeaturedGameId); })
-    : null;
-  if (!game) {
-    game = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
-    nxFeaturedGameId = game.id;
-  }
-  window.nxFeaturedGameId = game.id;
-  hero.setAttribute('data-featured-game', String(game.id));
-
+  const game = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
   heroTitle.textContent = game.title || 'Featured game';
   if (heroDesc) heroDesc.textContent = game.desc || ('Play ' + (game.title || 'this game') + ' in your browser.');
 
@@ -1801,21 +1776,7 @@ function initFeaturedModule() {
     playFeaturedBtn.setAttribute('aria-label', 'Play ' + (game.title || 'the featured game'));
     playFeaturedBtn.onclick = function () { launchGame(game.id); };
   }
-
-  const discoverBtn = hero.querySelector('.secondary-btn');
-  if (discoverBtn && !discoverBtn.dataset.nxBound) {
-    discoverBtn.dataset.nxBound = '1';
-    discoverBtn.onclick = function () { showAllGamesView(); };
-  }
 }
-
-window.nxRefreshFeatured = initFeaturedModule;
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', function () { setTimeout(initFeaturedModule, 600); });
-} else {
-  setTimeout(initFeaturedModule, 600);
-}
-document.addEventListener('nx:games-ready', initFeaturedModule);
 
 function updateNavActiveState(activeId) {
   ['nav-home', 'nav-games', 'nav-favorites', 'nav-unblockers', 'nav-profile', 'nav-communications', 'nav-terminal', 'nav-assistant'].forEach(id => {

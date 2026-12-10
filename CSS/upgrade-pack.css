@@ -210,7 +210,6 @@
 /* ---------- Continue playing rail ---------- */
 #nxup-rail {
   display: none;
-  scroll-margin-top: 80px;
   margin: 16px 16px 4px;
   padding: 12px 12px 6px;
   border: 1px solid var(--nxup-line);

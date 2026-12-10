@@ -1929,20 +1929,12 @@ window.initializeChatEngine = async function() {
     // on every heartbeat and removes itself on pagehide. The closing tab can
     // then see whether another chat tab is still open before it marks the user
     // offline.
-    const NX_TAB_KEY = 'nx_chat_open_tabs';
-    const NX_TAB_STALE_MS = 90 * 1000;
-    const chatTabId = (function () {
-        try {
-            let id = sessionStorage.getItem('nx_chat_tab_id');
-            if (!id) {
-                id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-                sessionStorage.setItem('nx_chat_tab_id', id);
-            }
-            return id;
-        } catch (e) {
-            return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-        }
-    })();
+    // The key includes the username so two accounts in one browser never
+    // count each other's tabs. The tab id is made fresh for every page load:
+    // a duplicated tab must not share an id with the tab it came from.
+    const NX_TAB_KEY = 'nx_chat_open_tabs_' + String(user).trim().toLowerCase();
+    const NX_TAB_STALE_MS = NX_OFFLINE_MS;
+    const chatTabId = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
     function readChatTabs() {
         try {
