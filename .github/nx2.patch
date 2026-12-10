@@ -1,0 +1,121 @@
+--- JS/main.js
++++ JS/main.js
+@@ -1728,10 +1728,6 @@
+   }
+ }
+ 
+-let nxFeaturedGameId = null;
+-let nxFeaturedRetry = null;
+-let nxFeaturedRetryCount = 0;
+-
+ function initFeaturedModule() {
+   const hero = document.getElementById('heroSection');
+   const heroTitle = document.getElementById('hero-title');
+@@ -1746,34 +1742,13 @@
+     }
+   } catch (e) { nxHeroPool = []; }
+ 
+-  // The catalogue is built by another file. If it is not ready yet, try a
+-  // few times instead of leaving an empty card.
+   if (!nxHeroPool.length) {
+-    if (!nxFeaturedRetry && nxFeaturedRetryCount < 10) {
+-      nxFeaturedRetryCount += 1;
+-      nxFeaturedRetry = setTimeout(function () {
+-        nxFeaturedRetry = null;
+-        initFeaturedModule();
+-      }, 600);
+-    }
+     heroTitle.textContent = 'Featured game';
+     if (heroDesc) heroDesc.textContent = 'Pick a game below and start playing.';
+     return;
+   }
+-  nxFeaturedRetryCount = 0;
+-
+-  // Keep the same game while the visitor moves between Home and Games. Pick
+-  // it again only when it leaves the catalogue.
+-  let game = nxFeaturedGameId
+-    ? nxHeroPool.find(function (g) { return String(g.id) === String(nxFeaturedGameId); })
+-    : null;
+-  if (!game) {
+-    game = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
+-    nxFeaturedGameId = game.id;
+-  }
+-  window.nxFeaturedGameId = game.id;
+-  hero.setAttribute('data-featured-game', String(game.id));
+ 
++  const game = nxHeroPool[Math.floor(Math.random() * nxHeroPool.length)];
+   heroTitle.textContent = game.title || 'Featured game';
+   if (heroDesc) heroDesc.textContent = game.desc || ('Play ' + (game.title || 'this game') + ' in your browser.');
+ 
+@@ -1801,21 +1776,7 @@
+     playFeaturedBtn.setAttribute('aria-label', 'Play ' + (game.title || 'the featured game'));
+     playFeaturedBtn.onclick = function () { launchGame(game.id); };
+   }
+-
+-  const discoverBtn = hero.querySelector('.secondary-btn');
+-  if (discoverBtn && !discoverBtn.dataset.nxBound) {
+-    discoverBtn.dataset.nxBound = '1';
+-    discoverBtn.onclick = function () { showAllGamesView(); };
+-  }
+-}
+-
+-window.nxRefreshFeatured = initFeaturedModule;
+-if (document.readyState === 'loading') {
+-  document.addEventListener('DOMContentLoaded', function () { setTimeout(initFeaturedModule, 600); });
+-} else {
+-  setTimeout(initFeaturedModule, 600);
+ }
+-document.addEventListener('nx:games-ready', initFeaturedModule);
+ 
+ function updateNavActiveState(activeId) {
+   ['nav-home', 'nav-games', 'nav-favorites', 'nav-unblockers', 'nav-profile', 'nav-communications', 'nav-terminal', 'nav-assistant'].forEach(id => {
+--- CSS/upgrade-pack.css
++++ CSS/upgrade-pack.css
+@@ -210,7 +210,6 @@
+ /* ---------- Continue playing rail ---------- */
+ #nxup-rail {
+   display: none;
+-  scroll-margin-top: 80px;
+   margin: 16px 16px 4px;
+   padding: 12px 12px 6px;
+   border: 1px solid var(--nxup-line);
+--- chat/chat.js
++++ chat/chat.js
+@@ -1929,20 +1929,12 @@
+     // on every heartbeat and removes itself on pagehide. The closing tab can
+     // then see whether another chat tab is still open before it marks the user
+     // offline.
+-    const NX_TAB_KEY = 'nx_chat_open_tabs';
+-    const NX_TAB_STALE_MS = 90 * 1000;
+-    const chatTabId = (function () {
+-        try {
+-            let id = sessionStorage.getItem('nx_chat_tab_id');
+-            if (!id) {
+-                id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+-                sessionStorage.setItem('nx_chat_tab_id', id);
+-            }
+-            return id;
+-        } catch (e) {
+-            return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+-        }
+-    })();
++    // The key includes the username so two accounts in one browser never
++    // count each other's tabs. The tab id is made fresh for every page load:
++    // a duplicated tab must not share an id with the tab it came from.
++    const NX_TAB_KEY = 'nx_chat_open_tabs_' + String(user).trim().toLowerCase();
++    const NX_TAB_STALE_MS = NX_OFFLINE_MS;
++    const chatTabId = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+ 
+     function readChatTabs() {
+         try {
+--- chat/chat.html
++++ chat/chat.html
+@@ -693,7 +693,7 @@
+ <script src="https://cdn.jsdelivr.net/gh/glaeesas/badwordfilter@main/badword.js"></script>
+ <script src="avatar-safe.js"></script>
+ <script src="../BAN/guard.js"></script>
+-<script src="chat.js?v=20261210presence3"></script>
++<script src="chat.js?v=20261210presence4"></script>
+ <script src="lightbox.js?v=20261210presence1"></script>
+ <script src="chat-actions.js?v=20261210presence2"></script>
+ <script src="nx-chat-media.js?v=20261210presence1"></script>
