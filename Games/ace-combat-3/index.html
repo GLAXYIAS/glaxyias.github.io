@@ -69,6 +69,7 @@
   var TOTAL_PARTS = LAST_PART - FIRST_PART + 1;
   var TOTAL_BYTES = 425125135;
   var FILE_NAME = 'Ace Combat 3 - Electrosphere (USA).chd';
+  var SLICE_BYTES = 4 * 1024 * 1024;
 
   var loading = document.getElementById('loading');
   var bar = document.getElementById('bar');
@@ -93,18 +94,53 @@
     document.getElementById('retry').onclick = function () { location.reload(); };
   }
 
-  async function downloadPart(number) {
+  /* A whole part is about 20 MB. Some networks drop a reply that big, so the
+     part is read in 4 MB bites. Range replies also move the bar while a part
+     is still downloading. */
+  async function readSlice(url, start, end) {
+    var response = await fetch(url, { headers: { Range: 'bytes=' + start + '-' + end } });
+    if (response.status !== 206 && response.status !== 200) {
+      throw new Error('server said ' + response.status);
+    }
+    var total = 0;
+    var range = response.headers.get('content-range');
+    if (range) {
+      var match = /\/(\d+)$/.exec(range);
+      if (match) total = Number(match[1]);
+    }
+    var blob = await response.blob();
+    if (!blob.size) throw new Error('the file was empty');
+    return { blob: blob, total: total };
+  }
+
+  async function downloadPart(number, onBytes) {
     var lastProblem = 'no answer';
     for (var round = 0; round < 3; round++) {
       for (var i = 0; i < MIRRORS.length; i++) {
         var url = partUrl(MIRRORS[(i + round) % MIRRORS.length], number);
         try {
-          var response = await fetch(url);
-          if (!response.ok) throw new Error('server said ' + response.status);
-          var blob = await response.blob();
-          if (!blob.size) throw new Error('the file was empty');
-          if (blob.size > 20 * 1024 * 1024 + 4096) throw new Error('the file was too big');
-          return blob;
+          var first = await readSlice(url, 0, SLICE_BYTES - 1);
+          if (!first.total) {
+            /* The server ignored the range and sent the whole part. */
+            if (first.blob.size < SLICE_BYTES) {
+              if (onBytes) onBytes(first.blob.size);
+              return first.blob;
+            }
+            throw new Error('the server did not report the file size');
+          }
+          var pieces = [first.blob];
+          var kept = first.blob.size;
+          if (onBytes) onBytes(kept);
+          while (kept < first.total) {
+            var next = await readSlice(url, kept, Math.min(first.total - 1, kept + SLICE_BYTES - 1));
+            if (next.total && next.total !== first.total) throw new Error('the file size changed');
+            pieces.push(next.blob);
+            kept += next.blob.size;
+            if (onBytes) onBytes(kept);
+          }
+          var partBlob = new Blob(pieces);
+          if (partBlob.size !== first.total) throw new Error('the file was incomplete');
+          return partBlob;
         } catch (error) {
           lastProblem = error && error.message ? error.message : String(error);
         }
@@ -123,7 +159,10 @@
       var loaded = 0;
       for (var number = FIRST_PART; number <= LAST_PART; number++) {
         label.textContent = 'Loading part ' + (number - FIRST_PART + 1) + ' of ' + TOTAL_PARTS + '…';
-        var part = await downloadPart(number);
+        var partIndex = loaded;
+        var part = await downloadPart(number, function (partBytes) {
+          bar.style.width = Math.min(99, ((partIndex + partBytes) / TOTAL_BYTES) * 100) + '%';
+        });
         parts.push(part);
         loaded += part.size;
         bar.style.width = Math.min(99, (loaded / TOTAL_BYTES) * 100) + '%';
