@@ -12,7 +12,13 @@
     background: #121212; color: #fff; overflow: hidden;
     font-family: Arial, Helvetica, sans-serif;
   }
-  #game { position: fixed; inset: 0; }
+  /* Let the emulator size its own 4:3 picture, then centre that picture.
+     A fixed full-screen box would stretch the picture on a tall phone. */
+  #game {
+    position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  #game canvas { object-fit: contain; }
   #back {
     position: fixed; left: 12px; top: 10px; z-index: 30;
     padding: 7px 11px; border-radius: 8px; font-size: 14px;
