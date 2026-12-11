@@ -146,7 +146,8 @@
 
   var TEXT = 'Dear users of Null_X, we have had to halt production due to a ' +
     'notice from the school to stop, so it will remain up but VERY few to NO ' +
-    'updates will be made from here on out.';
+    'updates will be made from here on out. Changes will be made after school' +
+    'Because I will use my personal device. -Test User';
 
   function build() {
     overlay = document.createElement('div');
