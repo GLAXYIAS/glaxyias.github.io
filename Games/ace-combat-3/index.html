@@ -12,12 +12,15 @@
     background: #121212; color: #fff; overflow: hidden;
     font-family: Arial, Helvetica, sans-serif;
   }
-  /* Let the emulator size its own 4:3 picture, then centre that picture.
-     A fixed full-screen box would stretch the picture on a tall phone. */
-  #game {
+  /* A 4:3 stage, centred. The spare space on a tall phone stays black. */
+  #stage {
     position: fixed; left: 50%; top: 50%;
     transform: translate(-50%, -50%);
+    width: min(100vw, calc(100vh * 4 / 3));
+    height: min(100vh, calc(100vw * 3 / 4));
+    background: #000;
   }
+  #game { width: 100%; height: 100%; }
   #game canvas { object-fit: contain; }
   #back {
     position: fixed; left: 12px; top: 10px; z-index: 30;
@@ -49,7 +52,7 @@
 </head>
 <body>
 <a id="back" href="/">← All games</a>
-<div id="game"></div>
+<div id="stage"><div id="game"></div></div>
 
 <div id="loading">
   <div id="barwrap"><div id="bar"></div></div>
@@ -116,7 +119,7 @@
     }
     var blob = await response.blob();
     if (!blob.size) throw new Error('the file was empty');
-    return { blob: blob, total: total };
+    return { blob: blob, total: total, status: response.status };
   }
 
   async function downloadPart(number, onBytes) {
@@ -126,14 +129,13 @@
         var url = partUrl(MIRRORS[(i + round) % MIRRORS.length], number);
         try {
           var first = await readSlice(url, 0, SLICE_BYTES - 1);
-          if (!first.total) {
-            /* The server ignored the range and sent the whole part. */
-            if (first.blob.size < SLICE_BYTES) {
-              if (onBytes) onBytes(first.blob.size);
-              return first.blob;
-            }
-            throw new Error('the server did not report the file size');
+          /* A 200 reply means the server ignored Range and sent the whole
+             part, which is everything this function needs. */
+          if (first.status === 200) {
+            if (onBytes) onBytes(first.blob.size);
+            return first.blob;
           }
+          if (!first.total) throw new Error('the server did not report the file size');
           var pieces = [first.blob];
           var kept = first.blob.size;
           if (onBytes) onBytes(kept);
@@ -189,7 +191,7 @@
       }
 
       label.textContent = 'Starting the game…';
-      note.textContent = 'The game is ready.';
+      note.textContent = 'The first screen can take a few seconds.';
       bar.style.width = '100%';
 
       /* The emulator is served from this site's own /emulator/ folder.
@@ -204,8 +206,9 @@
       window.EJS_biosUrl =
         'https://cdn.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin';
       window.EJS_defaultOptions = { webgl2Enabled: 'disabled', ejs_threads: 'disabled' };
+      /* Hide the loading box only when the game really starts. Hiding it on
+         "ready" leaves the player looking at a black screen for a while. */
       window.EJS_onGameStart = function () { loading.classList.add('hide'); };
-      window.EJS_ready = function () { loading.classList.add('hide'); };
 
       var script = document.createElement('script');
       script.src = '/emulator/loader.js';
@@ -213,9 +216,6 @@
         showError('The game player did not load. Check the internet connection, then try again.');
       };
       document.body.appendChild(script);
-
-      /* Never keep the box over a working screen if a callback is missed. */
-      setTimeout(function () { loading.classList.add('hide'); }, 20000);
     } catch (error) {
       showError(error && error.message ? error.message : String(error));
     }
