@@ -12,20 +12,19 @@
   'use strict';
 
   if (window.top !== window.self) return; /* never inside a game frame */
-  if (window.__nxProductionNotice) return;
-  window.__nxProductionNotice = true;
+  if (window.__nxProductionNoticeLoaded) return;
+  window.__nxProductionNoticeLoaded = true;
 
   var SEEN_KEY = 'nullx_production_notice_2026_12';
-  var MAX_WAIT = 15 * 60 * 1000; /* stop waiting after 15 minutes */
   var POLL = 400;
 
   var overlay = null;
-  var card = null;
   var okBtn = null;
   var closeBtn = null;
   var lastFocus = null;
   var previousOverflow = '';
-  var opened = false;
+  var shown = false;
+  var inerted = [];
 
   /* ---------------------------------------------------------------- storage */
 
@@ -165,7 +164,6 @@
 
     (document.body || document.documentElement).appendChild(overlay);
 
-    card = overlay.querySelector('.nxpn-card');
     okBtn = overlay.querySelector('.nxpn-ok');
     closeBtn = overlay.querySelector('.nxpn-x');
 
@@ -179,9 +177,43 @@
     previousOverflow = document.documentElement.style.overflow;
     document.documentElement.classList.add('nxpn-locked');
     document.documentElement.style.overflow = 'hidden';
+    lockBackground();
 
     try { lastFocus = document.activeElement; } catch (e) {}
     try { okBtn.focus(); } catch (e) {}
+  }
+
+  /* Keep screen readers and the keyboard out of the page behind the card. */
+  function lockBackground() {
+    if (!document.body) return;
+    var kids = document.body.children;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el === overlay) continue;
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK') continue;
+      if (el.hasAttribute('inert') || el.hasAttribute('data-nx-inert')) continue;
+      if (!el.hasAttribute('aria-hidden')) {
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('data-nxpn-aria', '1');
+      }
+      el.setAttribute('inert', '');
+      el.setAttribute('data-nxpn-inert', '1');
+      inerted.push(el);
+    }
+  }
+
+  function unlockBackground() {
+    for (var i = 0; i < inerted.length; i++) {
+      var el = inerted[i];
+      if (!el || !document.contains(el)) continue;
+      el.removeAttribute('inert');
+      el.removeAttribute('data-nxpn-inert');
+      if (el.hasAttribute('data-nxpn-aria')) {
+        el.removeAttribute('aria-hidden');
+        el.removeAttribute('data-nxpn-aria');
+      }
+    }
+    inerted = [];
   }
 
   function onKeyDown(e) {
@@ -209,9 +241,9 @@
     document.removeEventListener('keydown', onKeyDown, true);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
-    card = null;
     okBtn = null;
     closeBtn = null;
+    unlockBackground();
     document.documentElement.classList.remove('nxpn-locked');
     document.documentElement.style.overflow = previousOverflow;
     try {
@@ -220,8 +252,8 @@
   }
 
   function show() {
-    if (opened) return;
-    opened = true;
+    if (shown) return;
+    shown = true;
     ensureStyles();
     build();
   }
@@ -231,15 +263,10 @@
   function start() {
     if (alreadySeen()) return;
 
-    var startedAt = Date.now();
     var timer = null;
 
     function check() {
-      if (opened) {
-        if (timer) clearInterval(timer);
-        return;
-      }
-      if (Date.now() - startedAt > MAX_WAIT) {
+      if (shown) {
         if (timer) clearInterval(timer);
         return;
       }
@@ -250,6 +277,11 @@
 
     timer = setInterval(check, POLL);
     check();
+
+    /* Stop the timer when the tab goes away. */
+    window.addEventListener('pagehide', function () {
+      if (timer) clearInterval(timer);
+    });
   }
 
   if (document.readyState === 'loading') {
@@ -258,9 +290,4 @@
     start();
   }
 
-  window.__nxProductionNotice = {
-    show: function () { try { window.sessionStorage.removeItem(SEEN_KEY); } catch (e) {} start(); },
-    close: close,
-    isOpen: function () { return !!overlay; }
-  };
 })();
