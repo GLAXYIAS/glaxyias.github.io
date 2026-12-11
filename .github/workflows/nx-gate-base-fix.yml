@@ -1,0 +1,46 @@
+name: Fix game gate address
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-gate-base-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Point the gate at this site
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('JS/adblock.js')
+          s = p.read_text(encoding='utf-8')
+          old = "      location.replace('/?nxauth=required&next=' + encodeURIComponent(next));"
+          new = ("      /* A game page can carry a <base href> pointing at a CDN, so the\n"
+                 "         gate address must be absolute or the player lands on that CDN. */\n"
+                 "      location.replace((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(next));")
+          if s.count(old) != 1:
+              raise SystemExit('gate line not found exactly once')
+          p.write_text(s.replace(old, new), encoding='utf-8')
+          print('patched JS/adblock.js')
+          PY
+          node --check JS/adblock.js
+
+      - name: Commit, remove this workflow, and deploy
+        run: |
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git rm .github/workflows/nx-gate-base-fix.yml
+          git add JS/adblock.js
+          git commit -m "Send game pages with a CDN base tag to the sign-in page"
+          git push origin HEAD:main
