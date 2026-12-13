@@ -1010,7 +1010,8 @@ window.deleteMessage = async function(messageId) {
             headers: TURSO_HEADERS,
             body: JSON.stringify({ id: messageId, content: "Message Was Deleted By Owner" })
         });
-        window.refreshChatMessages?.();
+        if (window.nxChatCtx && window.nxChatCtx.reloadAll) window.nxChatCtx.reloadAll();
+        else window.refreshChatMessages?.();
     } catch (err) {
         console.error("Delete failed:", err);
         alert("Failed to delete message.");
@@ -1025,7 +1026,8 @@ window.recallMessage = async function(messageId) {
             headers: TURSO_HEADERS,
             body: JSON.stringify({ id: messageId })
         });
-        window.refreshChatMessages?.();
+        if (window.nxChatCtx && window.nxChatCtx.reloadAll) window.nxChatCtx.reloadAll();
+        else window.refreshChatMessages?.();
     } catch (err) {
         console.error("Recall failed:", err);
         alert("Failed to recall message.");
@@ -1809,7 +1811,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 alert(`User blocked successfully.`);
                 document.getElementById('chat-user-menu')?.classList.add('hidden');
-                if (window.refreshChatMessages) window.refreshChatMessages();
+                if (window.refreshChatMessages) {
+                    lastFetchedMessagesHash = null;
+                    window.refreshChatMessages();
+                }
             }
         });
     }
@@ -2986,12 +2991,10 @@ window.initializeChatEngine = async function() {
             const messagesUrl = chatMessageCacheReady
                 ? `${TURSO_API_BASE}/messages?since=${encodeURIComponent(sinceId)}`
                 : `${TURSO_API_BASE}/messages?limit=${CHAT_FETCH_LIMIT}`;
-            const mRes = await fetch(messagesUrl, {
-                headers: TURSO_HEADERS
-            });
-            const rRes = await fetch(`${TURSO_API_BASE}/user-roles`, {
-                headers: TURSO_HEADERS
-            });
+            // A GET needs no JSON content type. Leaving it off avoids a
+            // browser preflight request on every poll.
+            const mRes = await fetch(messagesUrl);
+            const rRes = await fetch(`${TURSO_API_BASE}/user-roles`);
             if (!mRes.ok) throw new Error('Messages HTTP ' + mRes.status);
             const messagesRaw = await mRes.json();
             const batch = Array.isArray(messagesRaw) ? messagesRaw : (messagesRaw && messagesRaw.messages) ? messagesRaw.messages : [];
@@ -3221,6 +3224,7 @@ window.initializeChatEngine = async function() {
         reloadAll: () => {
             chatMessageCache = [];
             chatMessageCacheReady = false;
+            chatRenderLimit = CHAT_RENDER_LIMIT;
             lastFetchedMessagesHash = null;
             return fetchMessages();
         },

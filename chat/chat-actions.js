@@ -1093,7 +1093,13 @@
         // one re-render through nxRenderMessageBody.
         var tries = 0;
         (function waitForEngine() {
-            if (window.nxChatCtx) { refreshChat(); return; }
+            if (window.nxChatCtx) {
+                // Only a re-render is needed here. Do not throw away the loaded
+                // message cache and fetch the first window again.
+                if (window.nxChatCtx.forceRefresh) window.nxChatCtx.forceRefresh();
+                else refreshChat();
+                return;
+            }
             if (tries++ < 40) setTimeout(waitForEngine, 150);
         })();
     }

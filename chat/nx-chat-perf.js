@@ -195,7 +195,11 @@
           // an answer that may not contain the new message.
           return reply(out);
         }
-        lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
+        // The first full load is large and is never reused once the chat
+        // switches to `since` polls. Do not keep it in memory.
+        if (!(isMessages && url.indexOf('limit=') !== -1)) {
+          lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
+        }
         if (isMessages) {
           // Only the newest "since" answer is useful. Drop older ones so a long
           // session does not keep every poll in memory.
