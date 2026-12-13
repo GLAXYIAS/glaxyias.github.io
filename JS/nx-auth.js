@@ -619,6 +619,13 @@
     });
   }
 
+  function credentialRejection(data) {
+    if (!data) return false;
+    if (data.code === 'invalid_credentials') return true;
+    // Older server answers had no code field.
+    return /^invalid credentials$/i.test(String(data.error || ''));
+  }
+
   function login(name, password) {
     var typed = String(password);
     var variants = [typed];
@@ -675,6 +682,16 @@
               }
               if (res.status !== 401) {
                 throw errorFrom(res, data, 'The sign-in server gave an unexpected answer. Try again.');
+              }
+              // A 401 only means the password is wrong when the server says so.
+              // A proxy, WAF or broken answer must not become a wrong-password
+              // message.
+              if (!credentialRejection(data)) {
+                throw errorFrom(
+                  { status: 500 },
+                  { message: 'The sign-in server could not check the password. Try again.' },
+                  'The sign-in server could not check the password. Try again.'
+                );
               }
               return attempt(index + 1);
             });
@@ -983,7 +1000,7 @@
           showRetry('We could not check your sign-in. Try again in a moment.');
           return;
         }
-        if (!res.ok || !data || data.success !== true || !data.user) {
+        if (!res.ok || !data || !data.user || !data.token) {
           clearSession();
           showForm();
           setError('Your sign-in expired. Sign in again.');
