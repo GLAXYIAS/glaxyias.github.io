@@ -14,7 +14,6 @@
     compact: 'nx_compact_cards',
     hideCovers: 'nx_hide_covers',
     contrast: 'nx_high_contrast',
-    newTab: 'nx_open_new_tab',
     cloakBase: 'nx_cloak_base_tab',
     panicButton: 'nx_panic_button'
   };
@@ -24,40 +23,39 @@
     compact: false,
     hideCovers: false,
     contrast: false,
-    newTab: false,
     cloakBase: true,
     panicButton: false
   };
 
   var SITE_ICON = 'https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
 
-  /* Same school sites as the Settings list, with the tab name each real
-     site uses. [tab title, domain for the picture] */
+  /* Same school sites as the Settings list. The tab shows the picked name,
+     which is also what the Settings preview shows; the picture comes from
+     the site's own favicon. */
   var CLOAK_SITES = {
-    'Google Classroom': ['Home', 'classroom.google.com'],
-    'Google Drive': ['My Drive - Google Drive', 'drive.google.com'],
-    'Gmail': ['Inbox (12) - Google Mail', 'mail.google.com'],
-    'Canvas': ['Dashboard', 'instructure.com'],
-    'Canva': ['Home - Canva', 'canva.com'],
-    'Microsoft 365': ['Search | M365 Copilot', 'microsoft365.com'],
-    'NoRedInk': ['Student Home | NoRedInk', 'noredink.com'],
-    'Neptune Navigate': ['Universal - Portal', 'neptunenavigate.com'],
-    'Pear Assessment': ['Assignments - Pear Assessment', 'peardeck.com'],
-    'Membean': ['Dashboard', 'membean.com'],
-    'i-Ready Reading': ['Reading Home Page, i-Ready', 'i-ready.com'],
-    'i-Ready Math': ['Math Home Page, i-Ready', 'i-ready.com'],
-    'DeltaMath': ['DeltaMath Student Application', 'deltamath.com'],
-    'ExploreLearning Gizmos': ['ExploreLearning Gizmos', 'explorelearning.com'],
-    'Progress Learning': ['Assignments | Progress Learning', 'progresslearning.com'],
-    'Student Support Time': ['Thrive - Dashboard', 'studentsupporttime.com'],
-    'Kahoot': ['Kahoot!', 'kahoot.it'],
-    'Nearpod': ['Nearpod', 'nearpod.com']
+    'Google Classroom': 'classroom.google.com',
+    'Google Drive': 'drive.google.com',
+    'Gmail': 'mail.google.com',
+    'Canvas': 'instructure.com',
+    'Canva': 'canva.com',
+    'Microsoft 365': 'microsoft365.com',
+    'NoRedInk': 'noredink.com',
+    'Neptune Navigate': 'neptunenavigate.com',
+    'Pear Assessment': 'peardeck.com',
+    'Membean': 'membean.com',
+    'i-Ready Reading': 'i-ready.com',
+    'i-Ready Math': 'i-ready.com',
+    'DeltaMath': 'deltamath.com',
+    'ExploreLearning Gizmos': 'explorelearning.com',
+    'Progress Learning': 'progresslearning.com',
+    'Student Support Time': 'studentsupporttime.com',
+    'Kahoot': 'kahoot.it',
+    'Nearpod': 'nearpod.com'
   };
 
   var originalTitle = document.title || 'Null X';
   var originalIcons = null;
   var cloaked = false;
-  var panicReady = false;
 
   function read(key, fallback) {
     try {
@@ -107,8 +105,8 @@
       return { title: title, image: read('savedCloakImage', '') || SITE_ICON };
     }
 
-    var site = CLOAK_SITES[saved];
-    if (site) return { title: site[0], image: iconFor(site[1]) };
+    var domain = CLOAK_SITES[saved];
+    if (domain) return { title: saved, image: iconFor(domain) };
     return null;
   }
 
@@ -174,9 +172,7 @@
   }
 
   function ensurePanicButton() {
-    if (panicReady || !document.body) return;
-    panicReady = true;
-    if (document.getElementById('nx-panic-btn')) return;
+    if (!document.body || document.getElementById('nx-panic-btn')) return;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'nx-panic-btn';
@@ -191,8 +187,14 @@
   }
 
   function applyPanicButton() {
-    ensurePanicButton();
-    document.documentElement.classList.toggle('nx-panic-on', getBool('panicButton'));
+    var on = getBool('panicButton');
+    document.documentElement.classList.toggle('nx-panic-on', on);
+    if (on) {
+      ensurePanicButton();
+      return;
+    }
+    var old = document.getElementById('nx-panic-btn');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
   }
 
   function apply() {

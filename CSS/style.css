@@ -2108,8 +2108,8 @@ html.nx-high-contrast .game-card h3 {
 /* Safety -> Panic button. Hidden until the switch is on. */
 #nx-panic-btn {
   position: fixed;
-  left: 18px;
-  bottom: 18px;
+  left: 15px;
+  bottom: 64px;
   z-index: 2147483000;
   display: none;
   align-items: center;
@@ -2145,5 +2145,5 @@ html.nx-high-contrast .game-card h3 {
 html.nx-panic-on #nx-panic-btn { display: inline-flex; }
 
 @media (max-width: 620px) {
-  #nx-panic-btn { left: 12px; bottom: 12px; padding: 9px 13px 9px 10px; }
+  #nx-panic-btn { left: 12px; bottom: 60px; padding: 9px 13px 9px 10px; }
 }

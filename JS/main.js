@@ -653,17 +653,6 @@ function launchGame(gameId) {
   /* Some sites refuse to be framed (Poki does), so always open them directly. */
   if (game.noIframe) useIframe = false;
   if (!useIframe) {
-    /* Settings -> Games: open the game in its own tab and keep this page.
-       If the browser blocks the new tab, fall through to this tab. */
-    var openInNewTab = false;
-    try { openInNewTab = localStorage.getItem("nx_open_new_tab") === "true"; } catch (e) {}
-    if (openInNewTab) {
-      var gameTab = window.open(gameSrc, "_blank");
-      if (gameTab) {
-        try { gameTab.opener = null; } catch (e) {}
-        return;
-      }
-    }
     window.location.assign(gameSrc);
     return;
   }

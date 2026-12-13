@@ -290,7 +290,6 @@
     ['toggle-compact-cards', 'compact'],
     ['toggle-hide-covers', 'hideCovers'],
     ['toggle-high-contrast', 'contrast'],
-    ['toggle-new-tab', 'newTab'],
     ['toggle-cloak-base-tab', 'cloakBase'],
     ['toggle-panic-button', 'panicButton']
   ];
