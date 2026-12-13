@@ -174,6 +174,40 @@
     var previewName = byId('cloak-preview-name');
     var previewNote = byId('cloak-preview-note');
     var gamesById = {};
+    var sitesGroup = byId('cloakSitesGroup');
+
+    /* The school-site names come from JS/nx-cloak-list.js. This picker, the
+       preview and every tab read that one file, so they cannot disagree. */
+    function fillSites() {
+      var list = window.NXCloakList;
+      if (!sitesGroup || !list || !list.picker) return;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < list.picker.length; i++) {
+        var site = list.picker[i];
+        var option = document.createElement('option');
+        option.value = site.name;
+        option.textContent = site.name;
+        option.setAttribute('data-domain', site.domain);
+        frag.appendChild(option);
+      }
+      sitesGroup.appendChild(frag);
+    }
+
+    /* An older saved choice may not be in the picker any more. Add it once so
+       the select can still show it and keep it. */
+    function ensureSavedOption(value) {
+      if (!value || value === 'none' || value.indexOf('game:') === 0) return;
+      var escaped = String(value).replace(/"/g, '\\"');
+      if (select.querySelector('option[value="' + escaped + '"]')) return;
+      var site = window.NXCloakList && window.NXCloakList.resolve(value);
+      if (!site) return;
+      var option = document.createElement('option');
+      option.value = value;
+      option.textContent = site.title;
+      option.setAttribute('data-domain', site.domain);
+      if (sitesGroup) sitesGroup.appendChild(option);
+      else select.appendChild(option);
+    }
 
     function selectedOption() {
       var value = select.value || 'none';
@@ -245,12 +279,13 @@
       if (note) note.textContent = clean.length + ' games. Pick one to use its name and picture for the tab.';
 
       var saved = read('savedCloak', '');
-      if (saved) select.value = saved;
+      if (saved) { ensureSavedOption(saved); select.value = saved; }
       setPreview();
     }
 
+    fillSites();
     var saved = read('savedCloak', '');
-    if (saved) select.value = saved;
+    if (saved) { ensureSavedOption(saved); select.value = saved; }
     setPreview();
 
     select.addEventListener('change', function () {

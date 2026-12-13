@@ -10,7 +10,8 @@
   <script src="../Games/GameSaveData/auto-save.js?v=20261212loginread2"></script>
   <script src="../Games/GameSaveData/cloud-save-hotfix.js?v=20261212loginread2"></script>
   <link rel="stylesheet" href="/Settings/backgrounds.css?v=20261213purple1">
-  <script src="../JS/nx-site-prefs.js?v=20261213prefs2"></script>
+  <script src="../JS/nx-cloak-list.js?v=20261213cloaks1"></script>
+  <script src="../JS/nx-site-prefs.js?v=20261213cloaks1"></script>
 </head>
 <body style="background: #000000; color: #ffb25e; padding: 40px 20px; font-family: sans-serif;">
 
@@ -165,8 +166,10 @@
             <div style="margin-top: 12px; padding: 12px 14px; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.35); border-radius: 8px; color: #ffb4b4; font-size: 0.82rem; line-height: 1.45;">
               <strong style="color:#ff6b6b;">Default:</strong> games open as normal pages, which is what every engine
               (Unity / WebGL included) needs. Turn the player on only if you want the in-page loading screen and the
-              back button — a few games stay black inside it. Cloaking / about:blank shell only works when the player
-              is enabled. The tab name and picture from Privacy show in the player tab and in the about:blank game tab.
+              back button — a few games stay black inside it. With the player off, the game replaces the launcher tab, so
+              no extra tab is left behind. With it on, the game opens in its own tab and the launcher stays open.
+              Cloaking / about:blank shell only works when the player is enabled. The tab name and picture from Privacy
+              show in the player tab and in the about:blank game tab.
             </div>
           </div>
 
@@ -205,24 +208,7 @@
             <label for="cloakSelector" class="setting-label" style="display: block; margin-bottom: 8px;">Tab name and picture:</label>
             <select id="cloakSelector" class="settings-input" style="width: 100%; max-width: 380px; padding: 10px;">
               <option value="none">None (Default)</option>
-              <option value="Google Classroom" data-domain="classroom.google.com">Google Classroom</option>
-              <option value="Google Drive" data-domain="drive.google.com">Google Drive</option>
-              <option value="Gmail" data-domain="mail.google.com">Gmail</option>
-              <option value="Canvas" data-domain="instructure.com">Canvas</option>
-              <option value="Canva" data-domain="canva.com">Canva</option>
-              <option value="Microsoft 365" data-domain="microsoft365.com">Microsoft 365</option>
-              <option value="NoRedInk" data-domain="noredink.com">NoRedInk</option>
-              <option value="Neptune Navigate" data-domain="neptunenavigate.com">Neptune Navigate</option>
-              <option value="Pear Assessment" data-domain="peardeck.com">Pear Assessment</option>
-              <option value="Membean" data-domain="membean.com">Membean</option>
-              <option value="i-Ready Reading" data-domain="i-ready.com">i-Ready Reading</option>
-              <option value="i-Ready Math" data-domain="i-ready.com">i-Ready Math</option>
-              <option value="DeltaMath" data-domain="deltamath.com">DeltaMath</option>
-              <option value="ExploreLearning Gizmos" data-domain="explorelearning.com">ExploreLearning Gizmos</option>
-              <option value="Progress Learning" data-domain="progresslearning.com">Progress Learning</option>
-              <option value="Student Support Time" data-domain="studentsupporttime.com">Student Support Time</option>
-              <option value="Kahoot" data-domain="kahoot.it">Kahoot</option>
-              <option value="Nearpod" data-domain="nearpod.com">Nearpod</option>
+              <optgroup label="School sites" id="cloakSitesGroup"></optgroup>
               <optgroup label="Games" id="cloakGamesGroup"></optgroup>
             </select>
             <div id="cloak-preview" style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,138,0,0.25); border-radius: 8px; max-width: 420px;">
@@ -341,7 +327,7 @@
   </div>
 
   <script src="../themes/themes.js?v=20261213purple1"></script>
-  <script src="standalone-settings.js?v=20261213prefs2"></script>
+  <script src="standalone-settings.js?v=20261213cloaks1"></script>
   <script src="../customcrosshair/loader.js"></script>
 </body>
 </html>

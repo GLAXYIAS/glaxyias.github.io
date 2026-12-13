@@ -29,29 +29,8 @@
 
   var SITE_ICON = 'https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
 
-  /* Same school sites as the Settings list. The tab shows the picked name,
-     which is also what the Settings preview shows; the picture comes from
-     the site's own favicon. */
-  var CLOAK_SITES = {
-    'Google Classroom': 'classroom.google.com',
-    'Google Drive': 'drive.google.com',
-    'Gmail': 'mail.google.com',
-    'Canvas': 'instructure.com',
-    'Canva': 'canva.com',
-    'Microsoft 365': 'microsoft365.com',
-    'NoRedInk': 'noredink.com',
-    'Neptune Navigate': 'neptunenavigate.com',
-    'Pear Assessment': 'peardeck.com',
-    'Membean': 'membean.com',
-    'i-Ready Reading': 'i-ready.com',
-    'i-Ready Math': 'i-ready.com',
-    'DeltaMath': 'deltamath.com',
-    'ExploreLearning Gizmos': 'explorelearning.com',
-    'Progress Learning': 'progresslearning.com',
-    'Student Support Time': 'studentsupporttime.com',
-    'Kahoot': 'kahoot.it',
-    'Nearpod': 'nearpod.com'
-  };
+  /* Names and pictures come from JS/nx-cloak-list.js, the one shared list
+     used by Settings, this tab, game tabs and the auto-launch tab. */
 
   var originalTitle = document.title || 'Null X';
   var originalIcons = null;
@@ -105,8 +84,8 @@
       return { title: title, image: read('savedCloakImage', '') || SITE_ICON };
     }
 
-    var domain = CLOAK_SITES[saved];
-    if (domain) return { title: saved, image: iconFor(domain) };
+    var site = window.NXCloakList ? window.NXCloakList.resolve(saved) : null;
+    if (site) return { title: site.title, image: site.image };
     return null;
   }
 

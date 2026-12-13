@@ -635,12 +635,13 @@
          empty popup flashes before the page changes. */
       if (entry && entry.noIframe) return original.apply(this, arguments);
 
-      /* Keep the player's existing choice: the library opens in the game tab
-         by default, or straight in this tab when the player turned the tab
-         off. A game from another site always needs the guarded tab. */
-      var useIframe = true;
+      /* Settings -> Games: the player is off by default. Then the game opens
+         in this tab and replaces the launcher, so no extra tab is left behind.
+         Turn the player on to get the blank-tab shell. A game from another
+         site always needs the guarded tab. */
+      var useIframe = false;
       try {
-        if (window.localStorage.getItem('nx_use_iframe_v2') === 'false') useIframe = false;
+        useIframe = window.localStorage.getItem('nx_use_iframe_v2') === 'true';
       } catch (e) {}
       var forceShell = externalGame(entry);
 

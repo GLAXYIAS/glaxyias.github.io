@@ -119,26 +119,7 @@ function attachChatEventListeners() {
 /* The tab name and picture used by the about:blank shell and the game player.
    A cloak can be a school site from Settings or a game ("game:<id>"). */
 var NX_SITE_ICON = "https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png";
-var NX_CLOAK_HOSTS = {
-  'Google Classroom': 'classroom.google.com',
-  'Google Drive': 'drive.google.com',
-  'Gmail': 'mail.google.com',
-  'Canvas': 'instructure.com',
-  'Canva': 'canva.com',
-  'Microsoft 365': 'microsoft365.com',
-  'NoRedInk': 'noredink.com',
-  'Neptune Navigate': 'neptunenavigate.com',
-  'Pear Assessment': 'peardeck.com',
-  'Membean': 'membean.com',
-  'i-Ready Reading': 'i-ready.com',
-  'i-Ready Math': 'i-ready.com',
-  'DeltaMath': 'deltamath.com',
-  'ExploreLearning Gizmos': 'explorelearning.com',
-  'Progress Learning': 'progresslearning.com',
-  'Student Support Time': 'studentsupporttime.com',
-  'Kahoot': 'kahoot.it',
-  'Nearpod': 'nearpod.com'
-};
+
 
 function nxAbsoluteUrl(raw) {
   var value = String(raw || '').trim();
@@ -183,11 +164,12 @@ function nxTabCloakInfo(maskType) {
       redirect: 'https://classroom.google.com/'
     };
   }
-  if (NX_CLOAK_HOSTS[value]) {
+  var site = window.NXCloakList ? window.NXCloakList.resolve(value) : null;
+  if (site) {
     return {
-      title: value,
-      image: nxFaviconForDomain(NX_CLOAK_HOSTS[value]),
-      redirect: ''
+      title: site.title,
+      image: site.image,
+      redirect: site.redirect || ''
     };
   }
   return null;
@@ -229,142 +211,15 @@ function launchStealthWindow(maskType, targetEnv, quiet) {
   let title = "Null X";
   let escapeRedirect = "https://about:blank";
 
-  const customCloaks = {
-    'Google Classroom': { t: "Home", r: "https://classroom.google.com/" },
-    'Google Drive': { t: "My Drive - Google Drive", r: "https://drive.google.com/" },
-    'Gmail': { t: "Inbox (12) - Google Mail", r: "https://mail.google.com/" },
-    'Canvas': { t: "Dashboard", r: "https://www.instructure.com/" },
-    'Canva': { t: "Home - Canva", r: "https://www.canva.com/" },
-    'Microsoft 365': { t: "Search | M365 Copilot", r: "https://m365.cloud.microsoft/search?from=PortalHome&auth=2&origindomain=microsoft365&client-request-id=8f00c2ca-b9d5-43f0-9056-d1cca74442ba" },
-    'NoRedInk': { t: "Student Home | NoRedInk", r: "https://www.noredink.com/learn/home" },
-    'Neptune Navigate': { t: "Universal - Portal", r: "https://universal.neptunenavigate.com/course/view/j6orc8CW0xCrSodEmuZ4rAMl32Ml32" },
-    'Pear Assessment': { t: "Assignments - Pear Assessment", r: "https://assessment.peardeck.com/home/assignments" },
-    'Membean': { t: "Dashboard", r: "https://membean.com/dashboard" },
-    'i-Ready Reading': { t: "Reading Home Page, i-Ready", r: "https://login.i-ready.com/mspro/dashboard/home" },
-    'i-Ready Math': { t: "Math Home Page, i-Ready", r: "https://login.i-ready.com/mspro/dashboard/home" },
-    'DeltaMath': { t: "DeltaMath Student Application", r: "https://www.deltamath.com/app/student/4796542/upcoming" },
-    'ExploreLearning Gizmos': { t: "ExploreLearning Gizmos", r: "https://apps.explorelearning.com/gizmos?altRedirectID=0" },
-    'Progress Learning': { t: "Assignments | Progress Learning", r: "https://app.progresslearning.com/classlink?code=c1774361678626941d7d1c9cfefa3f6fbd4cbdf674eca2&response_type=code" },
-    'Student Support Time': { t: "Thrive - Dashboard", r: "https://forsyth.studentsupporttime.com/SHome#!/app/dashboard" },
-    'Kahoot': { t: "Kahoot!", r: "https://kahoot.it/" },
-    'Nearpod': { t: "Nearpod", r: "https://nearpod.com/student/" },
-    'Khan Academy': { t: "Khan Academy | Free Online Courses, Lessons & Practice", r: "https://www.khanacademy.org/" },
-    'Coursera': { t: "Coursera | Online Courses & Credentials", r: "https://www.coursera.org/" },
-    'edX': { t: "edX | Online Courses from the World's Best Universities", r: "https://www.edx.org/" },
-    'Quizlet': { t: "Quizlet - Flashcards, Study Guides & More", r: "https://quizlet.com/" },
-    'Grammarly': { t: "Grammarly: Free Writing AI Assistant", r: "https://www.grammarly.com/" },
-    'Clever': { t: "Clever | Single Sign-On for Education", r: "https://clever.com/" },
-    'Blackboard': { t: "Blackboard | Education Delivery Platform", r: "https://www.blackboard.com/" },
-    'Moodle': { t: "Moodle - Open-source learning platform", r: "https://moodle.org/" },
-    'Schoology': { t: "Schoology - Learning Management System", r: "https://www.scholology.com/" },
-    'Null X': { t: "Null X", r: "https://about:blank/" },
-    'Google Slides': { t: "Google Slides", r: "https://slides.google.com/" },
-    'Google Sheets': { t: "Google Sheets", r: "https://sheets.google.com/" },
-    'IXL': { t: "IXL | Math, Language Arts, Science, Social Studies", r: "https://www.ixl.com/" },
-    'Prodigy': { t: "Prodigy | Math Game for Students", r: "https://www.prodigygame.com/" },
-    'BrainPOP': { t: "BrainPOP - Animated Educational Site", r: "https://www.brainpop.com/" },
-    'PBS Kids': { t: "PBS KIDS", r: "https://pbskids.org/" },
-    'Starfall': { t: "Starfall Education: Learn to Read", r: "https://www.starfall.com/" },
-    'ABCmouse': { t: "ABCmouse.com - Early Learning Academy", r: "https://www.abcmouse.com/" },
-    'Duolingo': { t: "Duolingo - The world's best way to learn a language", r: "https://www.duolingo.com/" },
-    'Code.org': { t: "Code.org - Learn Computer Science", r: "https://code.org/" },
-    'Scholastic': { t: "Scholastic | Books for Kids", r: "https://www.scholastic.com/" },
-    'National Geographic Kids': { t: "National Geographic Kids", r: "https://kids.nationalgeographic.com/" },
-    'Wolfram Alpha': { t: "Wolfram|Alpha: Computational Knowledge Engine", r: "https://www.wolframalpha.com/" },
-    'Chegg': { t: "Chegg - Get 24/7 Homework Help", r: "https://www.chegg.com/" },
-    'Pearson': { t: "Pearson | The world's learning company", r: "https://www.pearson.com/" },
-    'Houghton Mifflin Harcourt': { t: "HMH | Education Resources", r: "https://www.hmhco.com/" },
-    'McGraw Hill': { t: "McGraw Hill - Education", r: "https://www.mheducation.com/" },
-    'Desmos': { t: "Desmos | Graphing Calculator", r: "https://www.desmos.com/" },
-    'CK-12': { t: "CK-12 Foundation", r: "https://www.ck12.org/" },
-    'TED-Ed': { t: "TED-Ed | Lessons Worth Sharing", r: "https://ed.ted.com/" },
-    'Britannica': { t: "Encyclopædia Britannica", r: "https://www.britannica.com/" },
-    'Smithsonian Learning Lab': { t: "Smithsonian Learning Lab", r: "https://learninglab.si.edu/" },
-    'Common App': { t: "Common App | Apply to College", r: "https://www.commonapp.org/" },
-    'College Board': { t: "College Board - SAT, AP, College Search", r: "https://www.collegeboard.org/" },
-    'Khan Academy Kids': { t: "Khan Academy Kids - Free Educational App", r: "https://www.khanacademy.org/khan-academy-kids" },
-    'SplashLearn': { t: "SplashLearn - Fun Math & ELA Learning", r: "https://www.splashlearn.com/" },
-    'Quizizz': { t: "Quizizz | Make Learning Fun", r: "https://quizizz.com/" },
-    'Edpuzzle': { t: "Edpuzzle - Make Any Video Your Lesson", r: "https://edpuzzle.com/" },
-    'Notion': { t: "Notion - All-in-one Workspace", r: "https://www.notion.so/" },
-    'OpenStax': { t: "OpenStax - Free Textbooks", r: "https://openstax.org/" },
-    'Crash Course': { t: "Crash Course", r: "https://thecrashcourse.com/" },
-    'BBC Bitesize': { t: "BBC Bitesize - Learning Resources", r: "https://www.bbc.co.uk/bitesize" },
-    'Skillshare': { t: "Skillshare - Online Classes", r: "https://www.skillshare.com/" },
-    'Udemy': { t: "Udemy - Online Courses", r: "https://www.udemy.com/" },
-    'LinkedIn Learning': { t: "LinkedIn Learning", r: "https://www.linkedin.com/learning/" },
-    'Harvard Online': { t: "Harvard Online Courses", r: "https://online.harvard.edu/" },
-    'Mystery Science': { t: "Mystery Science", r: "https://mysteryscience.com/" },
-    'Reading IQ': { t: "ReadingIQ - Digital Library", r: "https://www.readingiq.com/" },
-    'CodeSpark': { t: "codeSpark Academy", r: "https://codespark.org/" },
-    'Brighterly': { t: "Brighterly - Math for Kids", r: "https://brighterly.com/" },
-    'Storynory': { t: "Storynory - Free Audio Stories", r: "https://www.storynory.com/" },
-    'CoolMath': { t: "Cool Math Games & Lessons", r: "https://www.coolmath.com/" },
-    'DOGOnews': { t: "DOGOnews - Kid News", r: "https://www.dogonews.com/" },
-    'Brainscape': { t: "Brainscape - Flashcards", r: "https://www.brainscape.com/" },
-    'Piazza': { t: "Piazza - Q&A Platform", r: "https://piazza.com/" },
-    'Quizalize': { t: "Quizalize - Adaptive Quizzes", r: "https://www.quizalize.com/" },
-    'Classkick': { t: "Classkick - Real-time Feedback", r: "https://www.classkick.com/" },
-    'Peergrade': { t: "Peergrade - Peer Assessment", r: "https://www.peergrade.io/" },
-    'Open Yale Courses': { t: "Open Yale Courses", r: "https://oyc.yale.edu/" },
-    'MIT OpenCourseWare': { t: "MIT OpenCourseWare", r: "https://ocw.mit.edu/" },
-    'FutureLearn': { t: "FutureLearn - Online Courses", r: "https://www.futurelearn.com/" },
-    'MasterClass': { t: "MasterClass - Learn from the Best", r: "https://www.masterclass.com/" },
-    'Codecademy': { t: "Codecademy - Learn to Code", r: "https://www.codecademy.com/" },
-    'freeCodeCamp': { t: "freeCodeCamp.org", r: "https://www.freecodecamp.org/" },
-    'Pluralsight': { t: "Pluralsight - Tech Skills Platform", r: "https://www.pluralsight.com/" },
-    'DataCamp': { t: "DataCamp - Learn Data Science", r: "https://www.datacamp.com/" },
-    'Tynker': { t: "Tynker - Coding for Kids", r: "https://www.tynker.com/" },
-    'Scratch': { t: "Scratch - Imagine, Program, Share", r: "https://scratch.mit.edu/" },
-    'Outschool': { t: "Outschool - Live Online Classes", r: "https://outschool.com/" },
-    'Epic!': { t: "Epic - Kids' Books and Videos", r: "https://www.getepic.com/" },
-    'XtraMath': { t: "XtraMath - Math Fact Fluency", r: "https://xtramath.org/" },
-    'Babbel': { t: "Babbel - Language Learning", r: "https://www.babbel.com/" },
-    'Rosetta Stone': { t: "Rosetta Stone - Language Learning", r: "https://www.rosettastone.com/" },
-    'Memrise': { t: "Memrise - Learn Languages", r: "https://www.memrise.com/" },
-    'Busuu': { t: "Busuu - Learn Languages Online", r: "https://www.busuu.com/" },
-    'Fluenz': { t: "Fluenz - Language Learning", r: "https://fluenz.com/" },
-    'Mango Languages': { t: "Mango Languages", r: "https://mangolanguages.com/" },
-    'Pimsleur': { t: "Pimsleur - Learn a New Language", r: "https://www.pimsleur.com/" },
-    'Glossika': { t: "Glossika - Language Training", r: "https://ai.glossika.com/" },
-    'Lingodeer': { t: "LingoDeer - Learn Languages", r: "https://www.lingodeer.com/" },
-    'Drops': { t: "Drops - Learn Languages", r: "https://languagedrops.com/" },
-    'Yousician': { t: "Yousician - Learn Guitar, Piano, Bass & Ukulele", r: "https://yousician.com/" },
-    'Simply Piano': { t: "Simply Piano - Learn Piano", r: "https://www.joytunes.com/simply-piano" },
-    'Flowkey': { t: "flowkey - Learn Piano", r: "https://www.flowkey.com/" },
-    'Synthesia': { t: "Synthesia - Piano Game", r: "https://synthesiagame.com/" },
-    'Skoove': { t: "Skoove - Learn to Play Piano", r: "https://www.skoove.com/" },
-    'Perfect Ear': { t: "Perfect Ear - Ear Training", r: "https://www.perfectear.app/" },
-    'ToneGym': { t: "ToneGym - Ear Training for Musicians", r: "https://www.tonegym.co/" },
-    'Soundgym': { t: "SoundGym - Audio Ear Training", r: "https://www.soundgym.co/" },
-    'Musictheory.net': { t: "Musictheory.net", r: "https://www.musictheory.net/" },
-    'Teoria': { t: "Teoria - Music Theory Web", r: "https://www.teoria.com/" },
-    'Audible': { t: "Audible - Audiobooks & Podcasts", r: "https://www.audible.com/" },
-    'Libby': { t: "Libby, by OverDrive", r: "https://libbyapp.com/" },
-    'Hoopla': { t: "hoopla - Streaming Audiobooks, Music, Video & eBooks", r: "https://www.hoopladigital.com/" },
-    'Scribd': { t: "Scribd - Audiobooks & Ebooks", r: "https://www.scribd.com/" },
-    'Wattpad': { t: "Wattpad - Where stories live", r: "https://www.wattpad.com/" },
-    'Goodreads': { t: "Goodreads - Book Reviews & Recommendations", r: "https://www.goodreads.com/" },
-    'StoryGraph': { t: "The StoryGraph", r: "https://app.thestorygraph.com/" },
-    'BookBub': { t: "BookBub - Great Deals on Bestselling Ebooks", r: "https://www.bookbub.com/" },
-    'LibraryThing': { t: "LibraryThing - Catalog your books online", r: "https://www.librarything.com/" },
-    'Project Gutenberg': { t: "Project Gutenberg - free ebooks", r: "https://www.gutenberg.org/" }
-  };
+  
 
-  var gameCloak = /^game:/.test(String(maskType || '')) ? nxTabCloakInfo(maskType) : null;
-  if (gameCloak) {
-    title = gameCloak.title;
-    escapeRedirect = gameCloak.redirect || "https://classroom.google.com/";
-  }
-
-  if (maskType && customCloaks[maskType]) {
-    title = customCloaks[maskType].t;
-    escapeRedirect = customCloaks[maskType].r;
-  }
-
+  var cloakInfo = nxTabCloakInfo(maskType);
   var tabIcon = NX_SITE_ICON;
-  if (gameCloak) tabIcon = gameCloak.image;
-  else if (maskType && customCloaks[maskType]) tabIcon = nxFaviconForDomain(nxHostOf(escapeRedirect));
+  if (cloakInfo) {
+    title = cloakInfo.title;
+    escapeRedirect = cloakInfo.redirect || "https://about:blank";
+    tabIcon = cloakInfo.image;
+  }
 
   let win = window.open("about:blank", "_blank");
   if (win) {
