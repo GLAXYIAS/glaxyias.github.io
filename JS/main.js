@@ -653,6 +653,17 @@ function launchGame(gameId) {
   /* Some sites refuse to be framed (Poki does), so always open them directly. */
   if (game.noIframe) useIframe = false;
   if (!useIframe) {
+    /* Settings -> Games: open the game in its own tab and keep this page.
+       If the browser blocks the new tab, fall through to this tab. */
+    var openInNewTab = false;
+    try { openInNewTab = localStorage.getItem("nx_open_new_tab") === "true"; } catch (e) {}
+    if (openInNewTab) {
+      var gameTab = window.open(gameSrc, "_blank");
+      if (gameTab) {
+        try { gameTab.opener = null; } catch (e) {}
+        return;
+      }
+    }
     window.location.assign(gameSrc);
     return;
   }
@@ -2024,7 +2035,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const doc = new DOMParser().parseFromString(html, 'text/html');
           const wrap = document.createElement('div');
           wrap.className = 'nx-settings-inline';
-          wrap.style.cssText = 'padding:20px 18px 40px; box-sizing:border-box; min-height:100%; background:#000; color:#ffb25e; font-family:sans-serif;';
+          wrap.style.cssText = 'padding:20px 18px 40px; box-sizing:border-box; min-height:100%; background:var(--bg-dashboard,#0b0813); color:var(--text-main,#fff); font-family:sans-serif;';
 
           Array.from(doc.body.children).forEach((node) => {
             if (node.tagName === 'SCRIPT' || node.tagName === 'LINK') return;
@@ -2046,7 +2057,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const link = document.createElement('link');
             link.id = 'nx-settings-backgrounds-css';
             link.rel = 'stylesheet';
-            link.href = '/Settings/backgrounds.css?v=20261213tabs1';
+            link.href = '/Settings/backgrounds.css?v=20261213purple1';
             document.head.appendChild(link);
           }
 

@@ -1,17 +1,19 @@
 :root {
-  /* Dynamic Variable Fallbacks / Black & Orange Configuration */
-  --accent: #e07a00;
-  --accent-hover: #f59e0b;
-  --bg-gradient: #000000;
-  --container-bg: #000000;
-  --text: #f0922a;
-  
+  /* Dynamic Variable Fallbacks / Starter Purple Configuration.
+     themes/themes.js overwrites these with the picked background on every
+     page; they are here so the first paint is already purple, not orange. */
+  --accent: #8b00ff;
+  --accent-hover: #a033ff;
+  --bg-gradient: #0b0813;
+  --container-bg: #130d22;
+  --text: #ffffff;
+
   /* Layout Architecture Color Tokens Linked to Theme Customizations */
-  --bg-dashboard: #000000;   /* Black */
-  --bg-sidebar: #000000;     /* Pitch Black */
-  --border-color: #e07a00;   /* Orange Outline */
-  --text-main: #f0922a;      /* Orange Text */
-  --text-muted: #b86a12;
+  --bg-dashboard: #0b0813;   /* Near-black purple */
+  --bg-sidebar: #130d22;     /* Dark purple */
+  --border-color: #3f2566;   /* Violet outline */
+  --text-main: #ffffff;      /* White Text */
+  --text-muted: #a99cc0;
 }
 
 /* Base Reset */
@@ -2059,4 +2061,89 @@ body.profile-modal-open { overflow: hidden; }
 .game-filter-btn:focus-visible {
   outline: 2px solid var(--accent-hover, #f59e0b);
   outline-offset: 2px;
+}
+
+/* ==========================================================
+   SETTINGS SWITCHES THAT CHANGE THE SITE (JS/nx-site-prefs.js)
+   ========================================================== */
+
+/* Appearance -> Game cards: more cards per row, smaller caption. */
+html.nx-compact-cards .game-grid,
+html.nx-compact-cards .games-grid {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important;
+  gap: 8px !important;
+}
+html.nx-compact-cards .game-card h3 {
+  font-size: 0.72rem !important;
+  padding: 6px 8px !important;
+}
+
+/* Appearance -> Game cards: name only, no cover art. */
+html.nx-hide-covers .game-card img,
+html.nx-hide-covers .game-card .game-card-img {
+  display: none !important;
+}
+html.nx-hide-covers .game-card h3 {
+  background: transparent !important;
+  text-shadow: none !important;
+}
+
+/* Appearance -> Text: brighter body text and dim labels. */
+html.nx-high-contrast body,
+html.nx-high-contrast p,
+html.nx-high-contrast li,
+html.nx-high-contrast small,
+html.nx-high-contrast .setting-label,
+html.nx-high-contrast .subtitle,
+html.nx-high-contrast .game-card p {
+  color: #f4f0ff !important;
+}
+html.nx-high-contrast h1,
+html.nx-high-contrast h2,
+html.nx-high-contrast h3,
+html.nx-high-contrast .game-card h3 {
+  color: #ffffff !important;
+}
+
+/* Safety -> Panic button. Hidden until the switch is on. */
+#nx-panic-btn {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 2147483000;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 12px;
+  border: 1px solid #ff5555;
+  border-radius: 999px;
+  background: #1b0505;
+  color: #ffc9c9;
+  font: 700 13px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+#nx-panic-btn span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ff5555;
+  color: #1b0505;
+  font-size: 13px;
+  font-weight: 900;
+}
+#nx-panic-btn:hover,
+#nx-panic-btn:focus-visible {
+  background: #2a0808;
+  border-color: #ff8080;
+  color: #fff;
+  outline: none;
+}
+html.nx-panic-on #nx-panic-btn { display: inline-flex; }
+
+@media (max-width: 620px) {
+  #nx-panic-btn { left: 12px; bottom: 12px; padding: 9px 13px 9px 10px; }
 }

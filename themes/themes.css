@@ -24,15 +24,16 @@
 }
 
 
-/* 1. DEFAULT BLACK & ORANGE THEME */
+/* 1. STARTER PURPLE THEME (the old Null X look) */
 :root, [data-theme="default"], body.theme-default {
-  --bg-dashboard: #000000;
-  --bg-sidebar: #000000;
-  --accent-color: #e07a00;
-  --accent-hover: #f59e0b;
-  --border-color: #e07a00;
-  --text-main: #f0922a;
-  --text-muted: #b86a12;
+  --bg-dashboard: #0b0813;
+  --bg-sidebar: #130d22;
+  --accent: #8b00ff;
+  --accent-color: #8b00ff;
+  --accent-hover: #a033ff;
+  --border-color: #3f2566;
+  --text-main: #ffffff;
+  --text-muted: #a99cc0;
 }
 
 /* 2. MIDNIGHT (Pitch Black, Grey Borders, White Text) */

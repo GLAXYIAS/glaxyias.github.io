@@ -268,6 +268,23 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   line-height: 1 !important;
 }
 
+/* The picker sits outside .settings-standalone-container, so its two buttons
+   need their own colours or they fall back to the browser's white default. */
+.nx-bg-close,
+.nx-bg-foot button {
+  border: 1px solid var(--nx-orange) !important;
+  border-radius: 8px !important;
+  background: var(--nx-page-bg) !important;
+  color: var(--nx-orange-text) !important;
+  cursor: pointer;
+}
+.nx-bg-close:hover,
+.nx-bg-foot button:hover {
+  border-color: var(--nx-orange-hover) !important;
+  color: var(--nx-orange-hover) !important;
+}
+.nx-bg-foot button { padding: 8px 14px; font: inherit; font-size: .85rem; }
+
 .nx-bg-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
@@ -419,12 +436,12 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   .nx-set-layout { grid-template-columns: 1fr; gap: 14px; }
   .nx-set-nav {
     position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
   }
   .settings-standalone-container .nx-set-tab {
-    width: auto;
-    flex: 1 1 auto;
+    width: 100%;
     justify-content: center !important;
     padding: 10px 12px !important;
   }

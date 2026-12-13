@@ -277,9 +277,37 @@
         }
       }
       setPreview();
+      if (window.NXSitePrefs) window.NXSitePrefs.refreshCloak();
     });
 
     nxCollectGames(fillGames);
+  }
+
+  /* Site-wide switches from the Appearance, Games, Privacy and Safety tabs.
+     JS/nx-site-prefs.js is loaded on this page and on the homepage, so it
+     applies each value at once here and on the next page load. */
+  var SITE_PREF_SWITCHES = [
+    ['toggle-compact-cards', 'compact'],
+    ['toggle-hide-covers', 'hideCovers'],
+    ['toggle-high-contrast', 'contrast'],
+    ['toggle-new-tab', 'newTab'],
+    ['toggle-cloak-base-tab', 'cloakBase'],
+    ['toggle-panic-button', 'panicButton']
+  ];
+
+  function initSitePrefs() {
+    var prefs = window.NXSitePrefs;
+    if (!prefs) return;
+    for (var i = 0; i < SITE_PREF_SWITCHES.length; i++) {
+      (function (id, name) {
+        var box = byId(id);
+        if (!box) return;
+        box.checked = prefs.get(name);
+        box.addEventListener('change', function () {
+          prefs.set(name, box.checked);
+        });
+      })(SITE_PREF_SWITCHES[i][0], SITE_PREF_SWITCHES[i][1]);
+    }
   }
 
   function initAutoLaunch() {
@@ -349,7 +377,7 @@
   function themeAccent() {
     var key = window.NXThemes && window.NXThemes.current ? window.NXThemes.current() : 'purple';
     var pal = window.NXThemes && window.NXThemes.palettes ? window.NXThemes.palettes[key] : null;
-    return (pal && pal.accent) || '#e07a00';
+    return (pal && pal.accent) || '#8b00ff';
   }
 
   function themeChoices() {
@@ -561,6 +589,7 @@
     initCloak();
     initAutoLaunch();
     initPanic();
+    initSitePrefs();
     initCustomization();
   }
 
