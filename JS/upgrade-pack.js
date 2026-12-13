@@ -9,7 +9,7 @@
    1. Command palette (Ctrl/Cmd + K) - search every game, run quick actions
    2. Keyboard shortcuts sheet (press ?)
    3. XP + levels with a chip in the top bar
-   4. 17 unlockable achievements with pop-ups and confetti
+   4. 45 unlockable achievements with pop-ups and confetti
    5. Personal stats (games played, unique games, play time, favorites, streak)
    6. Daily check-in streak bonus
    7. "Continue playing" row on the home screen + a daily pick with bonus XP
@@ -82,7 +82,26 @@
       nightOwl: !!savedStats.nightOwl,
       earlyBird: !!savedStats.earlyBird,
       usedPalette: !!savedStats.usedPalette,
-      themeChanged: !!savedStats.themeChanged
+      usedShortcuts: !!savedStats.usedShortcuts,
+      usedRandom: !!savedStats.usedRandom,
+      usedLock: !!savedStats.usedLock,
+      themeChanged: !!savedStats.themeChanged,
+      themes: Array.isArray(savedStats.themes) ? savedStats.themes.slice(0, 12) : [],
+      dailyPicks: num(savedStats.dailyPicks, 0),
+      daysVisited: num(savedStats.daysVisited, 0),
+      weekendLaunches: num(savedStats.weekendLaunches, 0),
+      sessions: num(savedStats.sessions, 0),
+      longestSessionMs: num(savedStats.longestSessionMs, 0),
+      daily: (savedStats.daily && typeof savedStats.daily === 'object' && !Array.isArray(savedStats.daily))
+        ? {
+            day: String(savedStats.daily.day || ''),
+            ids: (savedStats.daily.ids && typeof savedStats.daily.ids === 'object') ? savedStats.daily.ids : {}
+          }
+        : { day: '', ids: {} },
+      xpDay: String(savedStats.xpDay || ''),
+      xpToday: num(savedStats.xpToday, 0),
+      playXpDay: String(savedStats.playXpDay || ''),
+      playXpToday: num(savedStats.playXpToday, 0)
     },
     ach: read(KEY.ach, {}) || {},
     streak: read(KEY.streak, { day: '', count: 0 }) || { day: '', count: 0 }
@@ -161,10 +180,11 @@
 
   /* ------------------------------------------------------------------ */
   /* Level maths                                                         */
-  /*   Level 1 at 0 XP, level 2 at 100, 3 at 400, 4 at 900, 5 at 1600...  */
+  /*   Level 1 at 0 XP, level 2 at 100, 3 at 300, 4 at 600, 5 at 1000...  */
   /* ------------------------------------------------------------------ */
   function xpForLevel(level) {
-    return 100 * Math.pow(Math.max(1, level) - 1, 2);
+    var n = Math.max(1, level);
+    return 50 * (n - 1) * n;
   }
 
   function levelInfo(xp) {
@@ -175,12 +195,13 @@
     var next = xpForLevel(level + 1);
     var span = Math.max(1, next - base);
     var into = xp - base;
+    var maxed = level >= 99;
     return {
       level: level,
       xp: xp,
       into: into,
-      need: Math.max(0, next - xp),
-      pct: Math.max(0, Math.min(100, (into / span) * 100))
+      need: maxed ? 0 : Math.max(0, next - xp),
+      pct: maxed ? 100 : Math.max(0, Math.min(100, (into / span) * 100))
     };
   }
 
@@ -193,41 +214,169 @@
     return '';
   }
 
+  function uniqueCount() {
+    return Object.keys(state.stats.unique || {}).length;
+  }
+
+  function maxGamePlays() {
+    var best = 0;
+    var per = state.stats.perGame || {};
+    for (var id in per) {
+      if (!Object.prototype.hasOwnProperty.call(per, id)) continue;
+      var n = num(per[id] && per[id].count, 0);
+      if (n > best) best = n;
+    }
+    return best;
+  }
+
+  function todayUniqueCount() {
+    var daily = state.stats.daily;
+    if (!daily || daily.day !== dayKey(new Date())) return 0;
+    return Object.keys(daily.ids || {}).length;
+  }
+
+  function playHours() {
+    return num(state.stats.playMs, 0) / 3600000;
+  }
+
+  function levelNow() {
+    return levelInfo(state.xp).level;
+  }
+
+  function unlockedCount() {
+    return Object.keys(state.ach || {}).length;
+  }
+
   var ACHIEVEMENTS = [
     { id: 'first_launch', icon: 'sports_esports', title: 'Press Start', desc: 'Launch your first game', xp: 20,
+      progress: function () { return [state.stats.launches, 1]; },
       test: function () { return state.stats.launches >= 1; } },
     { id: 'launch_5', icon: 'local_fire_department', title: 'Warmed Up', desc: 'Launch 5 games', xp: 25,
+      progress: function () { return [state.stats.launches, 5]; },
       test: function () { return state.stats.launches >= 5; } },
     { id: 'launch_10', icon: 'bolt', title: 'Regular', desc: 'Launch 10 games', xp: 30,
+      progress: function () { return [state.stats.launches, 10]; },
       test: function () { return state.stats.launches >= 10; } },
     { id: 'launch_25', icon: 'videogame_asset', title: 'Arcade Rat', desc: 'Launch 25 games', xp: 50,
+      progress: function () { return [state.stats.launches, 25]; },
       test: function () { return state.stats.launches >= 25; } },
     { id: 'launch_50', icon: 'smart_toy', title: 'No-Life Legend', desc: 'Launch 50 games', xp: 80,
+      progress: function () { return [state.stats.launches, 50]; },
       test: function () { return state.stats.launches >= 50; } },
     { id: 'unique_10', icon: 'explore', title: 'Explorer', desc: 'Play 10 different games', xp: 40,
-      test: function () { return Object.keys(state.stats.unique).length >= 10; } },
+      progress: function () { return [uniqueCount(), 10]; },
+      test: function () { return uniqueCount() >= 10; } },
     { id: 'unique_25', icon: 'map', title: 'Cartographer', desc: 'Play 25 different games', xp: 70,
-      test: function () { return Object.keys(state.stats.unique).length >= 25; } },
+      progress: function () { return [uniqueCount(), 25]; },
+      test: function () { return uniqueCount() >= 25; } },
     { id: 'favorite_1', icon: 'star', title: 'Collector', desc: 'Favorite your first game', xp: 15,
+      progress: function () { return [state.stats.favs, 1]; },
       test: function () { return state.stats.favs >= 1; } },
     { id: 'favorite_5', icon: 'favorite', title: 'Curator', desc: 'Favorite 5 games', xp: 30,
+      progress: function () { return [state.stats.favs, 5]; },
       test: function () { return state.stats.favs >= 5; } },
     { id: 'streak_3', icon: 'event', title: 'On a Roll', desc: 'Visit 3 days in a row', xp: 40,
+      progress: function () { return [state.streak.count, 3]; },
       test: function () { return state.streak.count >= 3; } },
     { id: 'streak_7', icon: 'emoji_events', title: 'Week Warrior', desc: 'Visit 7 days in a row', xp: 90,
+      progress: function () { return [state.streak.count, 7]; },
       test: function () { return state.streak.count >= 7; } },
     { id: 'night_owl', icon: 'bedtime', title: 'Night Owl', desc: 'Start a game between midnight and 4 AM', xp: 30,
       test: function () { return !!state.stats.nightOwl; } },
     { id: 'early_bird', icon: 'wb_twilight', title: 'Early Bird', desc: 'Start a game between 5 AM and 8 AM', xp: 30,
       test: function () { return !!state.stats.earlyBird; } },
     { id: 'play_1h', icon: 'timer', title: 'One More Game', desc: 'Play for 1 hour in total', xp: 60,
+      progress: function () { return [state.stats.playMs / 3600000, 1]; },
       test: function () { return state.stats.playMs >= 60 * 60 * 1000; } },
     { id: 'level_5', icon: 'rocket_launch', title: 'Rising Star', desc: 'Reach level 5', xp: 50,
-      test: function () { return levelInfo(state.xp).level >= 5; } },
+      progress: function () { return [levelNow(), 5]; },
+      test: function () { return levelNow() >= 5; } },
     { id: 'power_user', icon: 'keyboard', title: 'Power User', desc: 'Open the command palette', xp: 20,
       test: function () { return !!state.stats.usedPalette; } },
     { id: 'makeover', icon: 'palette', title: 'Makeover', desc: 'Change the site colour theme', xp: 20,
-      test: function () { return !!state.stats.themeChanged; } }
+      test: function () { return !!state.stats.themeChanged; } },
+
+    /* Harder goals. Each one shows how close you are. */
+    { id: 'launch_100', icon: 'sports_esports', title: 'Century Club', desc: 'Launch 100 games', xp: 120,
+      progress: function () { return [state.stats.launches, 100]; },
+      test: function () { return state.stats.launches >= 100; } },
+    { id: 'launch_250', icon: 'emoji_events', title: 'Arcade Legend', desc: 'Launch 250 games', xp: 280,
+      progress: function () { return [state.stats.launches, 250]; },
+      test: function () { return state.stats.launches >= 250; } },
+    { id: 'unique_50', icon: 'explore', title: 'World Tour', desc: 'Play 50 different games', xp: 140,
+      progress: function () { return [uniqueCount(), 50]; },
+      test: function () { return uniqueCount() >= 50; } },
+    { id: 'unique_100', icon: 'map', title: 'Game Hopper', desc: 'Play 100 different games', xp: 320,
+      progress: function () { return [uniqueCount(), 100]; },
+      test: function () { return uniqueCount() >= 100; } },
+    { id: 'favorite_10', icon: 'star', title: 'Shelf of Fame', desc: 'Favorite 10 games', xp: 70,
+      progress: function () { return [state.stats.favs, 10]; },
+      test: function () { return state.stats.favs >= 10; } },
+    { id: 'favorite_25', icon: 'favorite', title: 'Museum Curator', desc: 'Favorite 25 games', xp: 180,
+      progress: function () { return [state.stats.favs, 25]; },
+      test: function () { return state.stats.favs >= 25; } },
+    { id: 'streak_14', icon: 'event', title: 'Two Week Titan', desc: 'Visit 14 days in a row', xp: 180,
+      progress: function () { return [state.stats.bestStreak, 14]; },
+      test: function () { return state.stats.bestStreak >= 14; } },
+    { id: 'streak_30', icon: 'local_fire_department', title: 'Monthly Master', desc: 'Visit 30 days in a row', xp: 420,
+      progress: function () { return [state.stats.bestStreak, 30]; },
+      test: function () { return state.stats.bestStreak >= 30; } },
+    { id: 'play_10h', icon: 'timer', title: 'Dedicated', desc: 'Play for 10 hours in total', xp: 180,
+      progress: function () { return [playHours(), 10]; },
+      test: function () { return state.stats.playMs >= 10 * 60 * 60 * 1000; } },
+    { id: 'play_50h', icon: 'rocket_launch', title: 'Time Traveler', desc: 'Play for 50 hours in total', xp: 600,
+      progress: function () { return [playHours(), 50]; },
+      test: function () { return state.stats.playMs >= 50 * 60 * 60 * 1000; } },
+    { id: 'level_10', icon: 'bolt', title: 'Double Digits', desc: 'Reach level 10', xp: 150,
+      progress: function () { return [levelNow(), 10]; },
+      test: function () { return levelNow() >= 10; } },
+    { id: 'level_25', icon: 'emoji_events', title: 'Quarter Century', desc: 'Reach level 25', xp: 450,
+      progress: function () { return [levelNow(), 25]; },
+      test: function () { return levelNow() >= 25; } },
+    { id: 'daily_10', icon: 'gps_fixed', title: 'Daily Devotee', desc: 'Play 10 daily picks', xp: 120,
+      progress: function () { return [state.stats.dailyPicks, 10]; },
+      test: function () { return state.stats.dailyPicks >= 10; } },
+    { id: 'daily_50', icon: 'event', title: 'Daily Champion', desc: 'Play 50 daily picks', xp: 380,
+      progress: function () { return [state.stats.dailyPicks, 50]; },
+      test: function () { return state.stats.dailyPicks >= 50; } },
+    { id: 'game_10', icon: 'videogame_asset', title: 'Loyal Player', desc: 'Play the same game 10 times', xp: 90,
+      progress: function () { return [maxGamePlays(), 10]; },
+      test: function () { return maxGamePlays() >= 10; } },
+    { id: 'game_25', icon: 'sports_esports', title: 'True Fan', desc: 'Play the same game 25 times', xp: 240,
+      progress: function () { return [maxGamePlays(), 25]; },
+      test: function () { return maxGamePlays() >= 25; } },
+    { id: 'marathon', icon: 'timer', title: 'Marathon', desc: 'Play for 2 hours in one session', xp: 150,
+      progress: function () { return [state.stats.longestSessionMs / 3600000, 2]; },
+      test: function () { return state.stats.longestSessionMs >= 2 * 60 * 60 * 1000; } },
+    { id: 'weekend_10', icon: 'event', title: 'Weekend Warrior', desc: 'Launch 10 games on a weekend', xp: 80,
+      progress: function () { return [state.stats.weekendLaunches, 10]; },
+      test: function () { return state.stats.weekendLaunches >= 10; } },
+    { id: 'daily_5_games', icon: 'explore', title: 'Busy Day', desc: 'Play 5 different games in one day', xp: 80,
+      progress: function () { return [todayUniqueCount(), 5]; },
+      test: function () { return todayUniqueCount() >= 5; } },
+    { id: 'daily_10_games', icon: 'map', title: 'Game Marathon', desc: 'Play 10 different games in one day', xp: 200,
+      progress: function () { return [todayUniqueCount(), 10]; },
+      test: function () { return todayUniqueCount() >= 10; } },
+    { id: 'night_and_early', icon: 'wb_twilight', title: 'Around the Clock', desc: 'Earn Night Owl and Early Bird', xp: 90,
+      test: function () { return !!state.stats.nightOwl && !!state.stats.earlyBird; } },
+    { id: 'themes_5', icon: 'palette', title: 'Interior Designer', desc: 'Try 5 colour themes', xp: 70,
+      progress: function () { return [state.stats.themes.length, 5]; },
+      test: function () { return state.stats.themes.length >= 5; } },
+    { id: 'shortcuts', icon: 'keyboard', title: 'Read the Manual', desc: 'Open the keyboard shortcuts', xp: 25,
+      test: function () { return !!state.stats.usedShortcuts; } },
+    { id: 'random', icon: 'casino', title: 'Feeling Lucky', desc: 'Launch a random game', xp: 30,
+      test: function () { return !!state.stats.usedRandom; } },
+    { id: 'lock', icon: 'lock', title: 'Locked Down', desc: 'Use the site lock', xp: 30,
+      test: function () { return !!state.stats.usedLock; } },
+    { id: 'xp_10000', icon: 'star', title: 'XP Hoarder', desc: 'Collect 10,000 XP', xp: 300,
+      progress: function () { return [state.xp, 10000]; },
+      test: function () { return state.xp >= 10000; } },
+    { id: 'hunter_10', icon: 'emoji_events', title: 'Achievement Hunter', desc: 'Unlock 10 achievements', xp: 120,
+      progress: function () { return [unlockedCount(), 10]; },
+      test: function () { return unlockedCount() >= 10; } },
+    { id: 'hunter_25', icon: 'local_fire_department', title: 'Completionist', desc: 'Unlock 25 achievements', xp: 400,
+      progress: function () { return [unlockedCount(), 25]; },
+      test: function () { return unlockedCount() >= 25; } }
   ];
 
   var checking = false;
@@ -237,6 +386,7 @@
     checking = true;
 
     var unlocked = [];
+    var levelBefore = levelInfo(state.xp).level;
     for (var pass = 0; pass < 4; pass++) {
       var found = false;
       for (var i = 0; i < ACHIEVEMENTS.length; i++) {
@@ -246,7 +396,7 @@
         try { ok = !!a.test(); } catch (e) { ok = false; }
         if (!ok) continue;
         state.ach[a.id] = Date.now();
-        state.xp += a.xp;
+        addXp(a.xp, { silent: true });
         unlocked.push(a);
         found = true;
       }
@@ -255,7 +405,7 @@
 
     if (unlocked.length) {
       write(KEY.ach, state.ach);
-      write(KEY.xp, state.xp);
+      announceLevelUp(levelBefore);
       updateLevelChip();
       unlocked.forEach(function (a, index) {
         setTimeout(function () {
@@ -574,20 +724,47 @@
 
     if (!opts.silent) {
       var theme = window.NXThemes && window.NXThemes.get ? window.NXThemes.get(key) : null;
+      if (!Array.isArray(state.stats.themes)) state.stats.themes = [];
+      var firstUse = state.stats.themes.indexOf(key) === -1;
+      if (firstUse) state.stats.themes.push(key);
       state.stats.themeChanged = true;
       saveStats();
-      addXp(10);
-      toast('palette', 'Theme changed: ' + (theme ? theme.name : key), 'Saved for next time', '+10 XP');
+      if (firstUse) {
+        addXp(10);
+        toast('palette', 'Theme changed: ' + (theme ? theme.name : key), 'New theme found', '+10 XP');
+      } else {
+        toast('palette', 'Theme changed: ' + (theme ? theme.name : key), 'Saved for next time', '');
+      }
       checkAchievements();
     }
   }
 
-  function addXp(amount) {
+  var lastLevelToast = 0;
+
+  function announceLevelUp(beforeLevel) {
+    var after = levelInfo(state.xp).level;
+    if (after <= beforeLevel) return;
+    if (Date.now() - lastLevelToast < 1500) return;
+    lastLevelToast = Date.now();
+    toast('emoji_events', 'Level up!', 'You reached level ' + after + '.', '');
+    confetti();
+  }
+
+  function addXp(amount, opts) {
     amount = num(amount, 0);
     if (!amount) return;
+    var beforeLevel = levelInfo(state.xp).level;
+    var day = dayKey(new Date());
+    if (state.stats.xpDay !== day) {
+      state.stats.xpDay = day;
+      state.stats.xpToday = 0;
+    }
     state.xp += amount;
+    state.stats.xpToday = num(state.stats.xpToday, 0) + amount;
     write(KEY.xp, state.xp);
+    saveStats();
     updateLevelChip();
+    if (!opts || !opts.silent) announceLevelUp(beforeLevel);
   }
 
   /* ------------------------------------------------------------------ */
@@ -642,13 +819,23 @@
     id = String(id);
     if (isLinkOnlyId(id)) return;
     var game = gameById(id);
-    var now = Date.now();
-    var hour = new Date().getHours();
+    var nowDate = new Date();
+    var now = nowDate.getTime();
+    var hour = nowDate.getHours();
+    var today = dayKey(nowDate);
     var st = state.stats;
 
     st.launches = num(st.launches, 0) + 1;
     var isNew = !st.unique[id];
     st.unique[id] = num(st.unique[id], 0) + 1;
+
+    if (!st.daily || st.daily.day !== today) st.daily = { day: today, ids: {} };
+    if (!st.daily.ids || typeof st.daily.ids !== 'object') st.daily.ids = {};
+    st.daily.ids[id] = 1;
+
+    if (nowDate.getDay() === 0 || nowDate.getDay() === 6) {
+      st.weekendLaunches = num(st.weekendLaunches, 0) + 1;
+    }
 
     var rec = st.perGame[id];
     if (!rec || typeof rec !== 'object') rec = st.perGame[id] = { title: id, image: '', count: 0, ms: 0 };
@@ -674,13 +861,13 @@
       addXp(25);
       toast('sports_esports', 'New game: ' + rec.title, 'First time playing this one', '+25 XP');
     } else {
-      addXp(10);
+      addXp(5);
     }
 
     var pick = dailyPick();
-    var today = dayKey(new Date());
     if (pick && String(pick.id) === id && state.stats.dailyPickDay !== today) {
       state.stats.dailyPickDay = today;
+      state.stats.dailyPicks = num(state.stats.dailyPicks, 0) + 1;
       saveStats();
       addXp(20);
       toast('gps_fixed', "Today's pick played", '+20 XP bonus', '+20 XP');
@@ -733,7 +920,13 @@
     var lastId = state.stats.history[0] ? String(state.stats.history[0].id) : '';
     var pool = list.filter(function (g) { return g.id !== lastId; });
     if (!pool.length) pool = list;
-    return launchGameSafe(pool[Math.floor(Math.random() * pool.length)].id);
+    var launched = launchGameSafe(pool[Math.floor(Math.random() * pool.length)].id);
+    if (launched) {
+      state.stats.usedRandom = true;
+      saveStats();
+      checkAchievements();
+    }
+    return launched;
   }
 
   function creditPlayTime() {
@@ -746,9 +939,25 @@
 
     var capped = Math.min(delta, 4 * 60 * 60 * 1000);
     state.stats.playMs = num(state.stats.playMs, 0) + capped;
+    state.stats.sessions = num(state.stats.sessions, 0) + 1;
+    state.stats.longestSessionMs = Math.max(num(state.stats.longestSessionMs, 0), capped);
 
     var rec = state.stats.perGame[String(session.id)];
     if (rec && typeof rec === 'object') rec.ms = num(rec.ms, 0) + capped;
+
+    var today = dayKey(new Date());
+    if (state.stats.playXpDay !== today) {
+      state.stats.playXpDay = today;
+      state.stats.playXpToday = 0;
+    }
+    var earned = Math.floor(capped / (5 * 60 * 1000));
+    var left = Math.max(0, 60 - num(state.stats.playXpToday, 0));
+    var gain = Math.min(earned, left);
+    if (gain > 0) {
+      state.stats.playXpToday = num(state.stats.playXpToday, 0) + gain;
+      addXp(gain);
+      toast('timer', 'Play time rewarded', formatTime(capped) + ' played', '+' + gain + ' XP');
+    }
     saveStats();
   }
 
@@ -769,11 +978,14 @@
 
     state.streak = { day: today, count: count };
     state.stats.bestStreak = Math.max(num(state.stats.bestStreak, 0), count);
+    state.stats.daysVisited = num(state.stats.daysVisited, 0) + 1;
     write(KEY.streak, state.streak);
     saveStats();
 
-    addXp(25);
-    toast('local_fire_department', 'Day ' + count + ' streak', 'Come back tomorrow for +25 XP', '+25 XP');
+    var bonus = 20 + Math.min(10, count) * 5;
+    var nextBonus = 20 + Math.min(10, count + 1) * 5;
+    addXp(bonus);
+    toast('local_fire_department', 'Day ' + count + ' streak', 'Come back tomorrow for +' + nextBonus + ' XP', '+' + bonus + ' XP');
     checkAchievements();
   }
 
@@ -1175,6 +1387,7 @@
           '<div class="nxup-stat"><b>' + st.favs + '</b><span>Favorites</span></div>' +
           '<div class="nxup-stat"><b>' + state.streak.count + '</b><span>Day streak</span></div>' +
           '<div class="nxup-stat"><b>' + st.bestStreak + '</b><span>Best streak</span></div>' +
+          '<div class="nxup-stat"><b>+' + ((st.xpDay === dayKey(new Date())) ? num(st.xpToday, 0) : 0) + '</b><span>XP today</span></div>' +
           '<div class="nxup-stat"><b>' + unlocked + ' / ' + total + '</b><span>Achievements</span></div>' +
         '</div>' +
         '<h3 class="nxup-subhead">Most played</h3>' +
@@ -1189,18 +1402,29 @@
         var dateText = when && !isNaN(when.getTime())
           ? when.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
           : '';
+        var progressText = '';
+        if (!unlockedAt && typeof a.progress === 'function') {
+          try {
+            var p = a.progress();
+            if (p && p.length >= 2) {
+              var cur = Math.max(0, Math.floor(num(p[0], 0)));
+              var target = Math.max(1, num(p[1], 1));
+              progressText = Math.min(cur, target) + ' / ' + target + ' · ';
+            }
+          } catch (e) { /* ignore a broken progress helper */ }
+        }
         return '<div class="nxup-ach' + (unlockedAt ? ' nxup-unlocked' : '') + '">' +
           '<span class="nxup-ach-icon" aria-hidden="true">' + svgIcon(a.icon, 20) + '</span>' +
           '<span class="nxup-ach-text">' +
             '<b>' + esc(a.title) + '</b>' +
             '<small>' + esc(a.desc) + '</small>' +
-            '<em>' + (unlockedAt ? 'Unlocked ' + esc(dateText) : '+' + a.xp + ' XP · locked') + '</em>' +
+            '<em>' + (unlockedAt ? 'Unlocked ' + esc(dateText) : progressText + '+' + a.xp + ' XP · locked') + '</em>' +
           '</span>' +
         '</div>';
       }).join('');
 
       achPanel.innerHTML =
-        '<p class="nxup-muted" style="margin-bottom:10px">' + unlocked + ' of ' + total + ' unlocked. They pop up while you browse.</p>' +
+        '<p class="nxup-muted" style="margin-bottom:10px">' + unlocked + ' of ' + total + ' unlocked. Harder ones pay more XP.</p>' +
         '<div class="nxup-ach-grid">' + cards + '</div>';
     }
 
@@ -1249,6 +1473,9 @@
     openDialog(shortcutsEl, shortcutsEl.querySelector('.nxup-close'));
     state.helpSeen = true;
     write(KEY.help, true);
+    state.stats.usedShortcuts = true;
+    saveStats();
+    checkAchievements();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1307,6 +1534,9 @@
   }
 
   function lockSiteNow() {
+    state.stats.usedLock = true;
+    saveStats();
+    checkAchievements();
     if (typeof window.nxLockSite === 'function') {
       window.nxLockSite();
       return;
@@ -1607,7 +1837,7 @@
 
   // Small public handle so future scripts / the console can poke at it.
   window.NXUpgrade = {
-    version: '1.0.0',
+    version: '1.1.0',
     openPalette: openPalette,
     openDashboard: openDashboard,
     openShortcuts: openShortcuts,
