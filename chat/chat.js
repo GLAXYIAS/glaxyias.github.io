@@ -875,6 +875,7 @@ let messagesFetchSeq = 0;             // newest message load wins
 let chatMessageCache = [];            // all loaded rows, oldest first
 let chatMessageCacheReady = false;    // false until the first full load
 let chatRenderLimit = CHAT_RENDER_LIMIT; // newest rows drawn at once
+window.nxChatReady = false;           // true after the first load finishes
 let pmFetchSeq = 0;                   // newest PM load wins
 
 // Track active menu state
@@ -3014,6 +3015,7 @@ window.initializeChatEngine = async function() {
                 chatMessageCache = batch.slice();
                 chatMessageCacheReady = true;
             }
+            window.nxChatReady = true;
             const allMessages = chatMessageCache;
             // Draw only the newest window. Older loaded rows stay in memory and
             // come back with the "Show older" button, so the page stays light.

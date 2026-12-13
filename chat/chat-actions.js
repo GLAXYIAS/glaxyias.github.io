@@ -1094,13 +1094,19 @@
         var tries = 0;
         (function waitForEngine() {
             if (window.nxChatCtx) {
+                // Wait for the first load to finish. Refreshing before it does
+                // would start a second full download of the same messages.
+                if (window.nxChatReady === false) {
+                    if (tries++ < 200) setTimeout(waitForEngine, 150);
+                    return;
+                }
                 // Only a re-render is needed here. Do not throw away the loaded
                 // message cache and fetch the first window again.
                 if (window.nxChatCtx.forceRefresh) window.nxChatCtx.forceRefresh();
                 else refreshChat();
                 return;
             }
-            if (tries++ < 40) setTimeout(waitForEngine, 150);
+            if (tries++ < 200) setTimeout(waitForEngine, 150);
         })();
     }
 
