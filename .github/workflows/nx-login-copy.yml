@@ -1,0 +1,71 @@
+name: NX sign-up copy
+on: workflow_dispatch
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fix sign-up wording
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('JS/nx-auth.js')
+          s = p.read_text()
+
+          old_sub = "      ? 'Pick a username and password. No email needed.'"
+          new_sub = "      ? 'Pick a username, an @handle and a password. No email needed.'"
+          assert old_sub in s
+          s = s.replace(old_sub, new_sub, 1)
+
+          old_foot = (
+              "    var foot = gate.querySelector('.nx-auth-foot');\n"
+              "    if (foot) foot.textContent = 'Use your username or @handle, then your password. No email needed.';"
+          )
+          new_foot = (
+              "    var foot = gate.querySelector('.nx-auth-foot');\n"
+              "    if (foot) foot.textContent = mode === 'signup'\n"
+              "      ? 'Pick a username and @handle, then a password. No email needed.'\n"
+              "      : 'Use your username or @handle, then your password. No email needed.';"
+          )
+          assert old_foot in s
+          s = s.replace(old_foot, new_foot, 1)
+          p.write_text(s)
+          PY
+
+      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add JS/nx-auth.js
+          if git diff --cached --quiet; then
+            echo 'No changes to commit'
+          else
+            git commit -m 'Fix sign-up wording for @handle'
+            git push origin main
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/GLAXYIAS/glaxyias.github.io/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
+
+      - name: Remove helper
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git pull --rebase origin main
+          git rm -q .github/workflows/nx-login-copy.yml
+          git commit -m 'Remove temporary sign-up helper'
+          git push origin main
