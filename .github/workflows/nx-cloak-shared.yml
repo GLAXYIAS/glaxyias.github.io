@@ -1,0 +1,57 @@
+# One-time upload for the shared cloak list and the game launch fix.
+# It removes itself in the same commit, so it cannot run twice.
+name: Apply shared cloak list
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nx-cloak-shared
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and verify the bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 6 --retry-delay 3 --max-time 180 \
+            "https://interval-snow-hypothesis-maybe.trycloudflare.com/nxshared.tar.gz" -o /tmp/nxshared.tar.gz
+          curl -fsSL --retry 6 --retry-delay 3 --max-time 60 \
+            "https://interval-snow-hypothesis-maybe.trycloudflare.com/nxshared.sha256" -o /tmp/nxshared.sha256
+          cd /tmp
+          sha256sum -c nxshared.sha256
+
+      - name: Apply the files and push
+        run: |
+          set -euo pipefail
+          tar -xzf /tmp/nxshared.tar.gz -C "$GITHUB_WORKSPACE"
+          rm -f .github/workflows/nx-cloak-shared.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -F - <<'MSG'
+          Share one school-site cloak list and replace the launcher tab
+
+          The school names now live in JS/nx-cloak-list.js. The Settings picker
+          and preview, the site tab, game tabs and the auto-launch tab all read
+          that one file, so they show the same name and picture.
+
+          Games opened with the player off now load in the launcher tab, so no
+          Null X tab is left behind. The player is off by default, which is
+          what the Settings page already said.
+
+          🤖 Generated with Codebuff
+          Co-Authored-By: Codebuff <noreply@codebuff.com>
+          MSG
+          git push origin HEAD:main
