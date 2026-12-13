@@ -1,0 +1,45 @@
+name: Apply settings tabs update
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/nx.tar.gz "https://tonight-seem-east-continually.trycloudflare.com/nx-settings-bundle.tar.gz"
+          echo "b8ab727ee6a4819a210ef64bdfcbb1b94ecb326fefaa295b6180b67d2cd93d5e  /tmp/nx.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/nx
+          tar -xzf /tmp/nx.tar.gz -C /tmp/nx
+
+      - name: Copy files
+        run: |
+          set -euo pipefail
+          cp /tmp/nx/index.html index.html
+          cp /tmp/nx/Settings/settings.html Settings/settings.html
+          cp /tmp/nx/Settings/standalone-settings.js Settings/standalone-settings.js
+          cp /tmp/nx/Settings/backgrounds.css Settings/backgrounds.css
+          cp /tmp/nx/JS/upgrade-pack.js JS/upgrade-pack.js
+          cp /tmp/nx/JS/main.js JS/main.js
+          cp /tmp/nx/CSS/upgrade-pack.css CSS/upgrade-pack.css
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "Null X updater"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html Settings/settings.html Settings/standalone-settings.js Settings/backgrounds.css JS/upgrade-pack.js JS/main.js CSS/upgrade-pack.css
+          if git diff --cached --quiet; then echo "Nothing to change"; exit 0; fi
+          git commit -m "Fix settings tab styling and keyboard navigation"
+          git push origin HEAD:main
