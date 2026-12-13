@@ -327,6 +327,14 @@
 
   function friendlyError(err) {
     var message = String((err && (err.message || err.error)) || '');
+    // Only this coded error means the server rejected the password. A server
+    // fault, a blocked network or a timeout must not look like a wrong login.
+    if (err && err.code === 'invalid_credentials') {
+      return 'That username and password do not match.';
+    }
+    if (err && err.status >= 500) {
+      return 'The sign-in server is having a problem. Try again.';
+    }
     if (/abort|timed out/i.test(message)) {
       return 'The sign-in server took too long. Try again.';
     }
@@ -335,9 +343,6 @@
     }
     if (/failed to fetch|network|load failed/i.test(message)) {
       return 'Cannot reach the sign-in server. Check your internet and try again.';
-    }
-    if (/incorrect|invalid|credentials|unauthorized|not found/i.test(message)) {
-      return 'That username and password do not match.';
     }
     if (/already|taken|unique|duplicate|constraint/i.test(message)) {
       return 'That username is already taken.';
@@ -499,10 +504,17 @@
 
   function errorFrom(res, data, fallback) {
     var message = data && (data.error || data.message || data.details);
-    if (res && res.status === 401) message = 'Incorrect credentials.';
-    if (res && res.status === 403) message = 'This network is blocked. You cannot sign in from here.';
+    if (res && res.status === 401) message = 'Your sign-in expired. Sign in again.';
+    if (res && res.status === 403) {
+      var serverMessage = String((data && (data.message || data.error)) || '');
+      message = /network|blocked/i.test(serverMessage)
+        ? 'This network is blocked. You cannot sign in from here.'
+        : (serverMessage || 'You are not allowed to do that.');
+    }
     if (res && res.status === 429) message = 'Too many tries. Wait a minute and try again.';
-    return new Error(message || fallback);
+    var error = new Error(message || fallback);
+    error.status = res && res.status;
+    return error;
   }
 
   function sha256Hex(text) {
@@ -608,11 +620,25 @@
   }
 
   function login(name, password) {
-    return sha256Hex(password).then(function (hash) {
+    var typed = String(password);
+    var variants = [typed];
+    try {
+      if (typeof typed.normalize === 'function') {
+        var nfc = typed.normalize('NFC');
+        var nfd = typed.normalize('NFD');
+        if (variants.indexOf(nfc) === -1) variants.push(nfc);
+        if (variants.indexOf(nfd) === -1) variants.push(nfd);
+      }
+    } catch (e) { /* ignore */ }
+
+    return Promise.all(variants.map(function (value) { return sha256Hex(value); })).then(function (hashes) {
+      var hash = hashes[0];
       return resolveName(name).then(function (who) {
         // The old page accepted the plain password or the same hash in any
         // letter case. Try those only after the normal hash is rejected.
-        var candidates = [hash, password, hash.toUpperCase()];
+        // The extra hashes cover the same visible password typed with a
+        // different Unicode form.
+        var candidates = [hash, typed, hash.toUpperCase()].concat(hashes.slice(1));
         var seen = {};
         candidates = candidates.filter(function (value) {
           var key = String(value);
@@ -623,7 +649,9 @@
 
         function attempt(index) {
           if (index >= candidates.length) {
-            throw new Error('Incorrect credentials.');
+            var rejected = new Error('That username and password do not match.');
+            rejected.code = 'invalid_credentials';
+            throw rejected;
           }
           var candidate = candidates[index];
           return api('/login', 'POST', { username: who, password: candidate }).then(function (res) {
@@ -631,7 +659,9 @@
               if (data && data.needsPasswordReset) {
                 return { needsReset: true, data: data };
               }
-              if (res.ok && data && data.success === true && data.user) {
+              // A real sign-in answer is enough; do not fail just because an
+              // older server did not send the `success` flag.
+              if (res.ok && data && data.user && data.token) {
                 saveSession(data, hash);
                 if (candidate === hash) {
                   return { username: data.user.username || who };
@@ -644,7 +674,7 @@
                 });
               }
               if (res.status !== 401) {
-                throw errorFrom(res, data, 'Incorrect credentials.');
+                throw errorFrom(res, data, 'The sign-in server gave an unexpected answer. Try again.');
               }
               return attempt(index + 1);
             });
