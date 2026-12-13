@@ -1403,7 +1403,7 @@
           '<h3>How XP works</h3>' +
           '<ul>' +
             '<li><b>Play time:</b> 1 XP for every 5 minutes, up to 60 XP a day.</li>' +
-            '<li><b>Streaks:</b> 25 XP for the first day in a row, then more each day.</li>' +
+            '<li><b>Streaks:</b> 25 XP for the first day in a row, up to 70 XP a day.</li>' +
             '<li><b>New themes:</b> 10 XP the first time you use one.</li>' +
             '<li><b>New games:</b> 25 XP. <b>Favorites:</b> 5 XP. <b>Achievements:</b> bonus XP.</li>' +
           '</ul>' +

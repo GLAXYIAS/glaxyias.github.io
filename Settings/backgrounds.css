@@ -369,37 +369,45 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
   background: var(--nx-page-panel);
 }
 
-.nx-set-tab {
+/* These need to beat the generic ".settings-standalone-container button"
+   rule above, which is why each one carries !important. */
+.settings-standalone-container .nx-set-tab {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-start !important;
+  gap: 10px !important;
   width: 100%;
-  padding: 11px 12px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--nx-orange-text);
+  min-height: 44px;
+  padding: 11px 12px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--nx-orange-text) !important;
   font: inherit;
-  font-size: .92rem;
-  justify-content: flex-start;
+  font-size: .92rem !important;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  box-shadow: none !important;
   transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
-.nx-set-tab i { width: 18px; text-align: center; color: var(--nx-orange-soft); }
+.settings-standalone-container .nx-set-tab i { width: 18px; text-align: center; color: var(--nx-orange-soft); }
 
-.nx-set-tab:hover { background: var(--nx-page-bg); border-color: var(--nx-orange); }
-
-.nx-set-tab.is-active {
-  background: var(--nx-page-bg);
-  border-color: var(--nx-orange);
-  color: var(--nx-orange-hover);
-  box-shadow: inset 3px 0 0 var(--nx-orange);
+.settings-standalone-container .nx-set-tab:hover {
+  background: var(--nx-page-bg) !important;
+  border-color: var(--nx-orange) !important;
+  color: var(--nx-orange-hover) !important;
 }
 
-.nx-set-tab.is-active i { color: var(--nx-orange-hover); }
+.settings-standalone-container .nx-set-tab.is-active {
+  background: var(--nx-page-bg) !important;
+  border-color: var(--nx-orange) !important;
+  color: var(--nx-orange-hover) !important;
+  box-shadow: inset 3px 0 0 var(--nx-orange) !important;
+}
+
+.settings-standalone-container .nx-set-tab.is-active i { color: var(--nx-orange-hover); }
 
 .nx-set-tab:focus-visible { outline: 2px solid var(--nx-orange); outline-offset: 2px; }
 
@@ -414,14 +422,19 @@ html.nx-bg-open, html.nx-bg-open body { overflow: hidden !important; }
     flex-direction: row;
     flex-wrap: wrap;
   }
-  .nx-set-tab { width: auto; flex: 1 1 auto; justify-content: center; padding: 10px 12px; }
-  .nx-set-tab.is-active { box-shadow: inset 0 -3px 0 var(--nx-orange); }
+  .settings-standalone-container .nx-set-tab {
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: center !important;
+    padding: 10px 12px !important;
+  }
+  .settings-standalone-container .nx-set-tab.is-active { box-shadow: inset 0 -3px 0 var(--nx-orange) !important; }
 }
 
 @media (max-width: 620px) {
   .settings-standalone-container { padding: 22px 16px 32px !important; }
   .nx-set-nav { gap: 4px; padding: 6px; }
-  .nx-set-tab { font-size: .86rem; padding: 9px 10px; }
+  .settings-standalone-container .nx-set-tab { font-size: .86rem !important; padding: 9px 10px !important; }
   .nx-bg-current { flex-wrap: wrap; }
   .nx-bg-current img { width: 100%; }
   .nx-bg-current .nx-outline-btn { width: 100%; }

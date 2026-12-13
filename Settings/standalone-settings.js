@@ -65,11 +65,16 @@
         show(this.getAttribute('data-nx-tab'), false);
       });
       tabs[t].addEventListener('keydown', function (event) {
+        var key = event.key;
+        if (key === 'Home' || key === 'End') {
+          event.preventDefault();
+          var edge = key === 'Home' ? 0 : tabs.length - 1;
+          show(tabs[edge].getAttribute('data-nx-tab'), true);
+          return;
+        }
         var step = 0;
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') step = 1;
-        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') step = -1;
-        else if (event.key === 'Home') step = -tabs.length;
-        else if (event.key === 'End') step = tabs.length;
+        if (key === 'ArrowDown' || key === 'ArrowRight') step = 1;
+        else if (key === 'ArrowUp' || key === 'ArrowLeft') step = -1;
         else return;
         event.preventDefault();
         var at = Array.prototype.indexOf.call(tabs, this);
