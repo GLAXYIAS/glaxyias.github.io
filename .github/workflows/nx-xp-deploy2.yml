@@ -1,0 +1,24 @@
+name: NX XP fix
+on: workflow_dispatch
+permissions:
+  contents: write
+  actions: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          curl -fsSL 'https://apithingy.jlsniperelite4.workers.dev/media/v/nxxp20261213b.js' -o JS/upgrade-pack.js
+          echo 'c9a0efc3295c1b1ec6b0e9065ef563216ead61332c2de768deac14993eefd07f  JS/upgrade-pack.js' | sha256sum -c -
+          node --check JS/upgrade-pack.js
+          sed -i -e 's#JS/upgrade-pack.js?v=20261207portal5#JS/upgrade-pack.js?v=20261213xp3#' -e 's#JS/upgrade-pack.js?v=20261213xp2#JS/upgrade-pack.js?v=20261213xp3#' index.html
+          grep -q '20261213xp3' index.html
+          git config user.name 'Null X Deploy'
+          git config user.email 'actions@users.noreply.github.com'
+          git rm -f .github/workflows/nx-xp-deploy2.yml
+          git add JS/upgrade-pack.js index.html
+          git commit -m 'Fix XP dashboard refresh and mass unlocks'
+          git push origin HEAD:main
+          curl -fsS -X POST -H "Authorization: Bearer ${{ github.token }}" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" -d '{"ref":"main"}'
