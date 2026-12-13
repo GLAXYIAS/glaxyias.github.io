@@ -23,6 +23,7 @@
   var fieldEl = null;
   var fieldInput = null;
   var fieldError = null;
+  var wasVisible = false;
   var allowSubmit = false;
   var checking = false;
 
@@ -127,7 +128,13 @@
     if (!fieldEl) return;
     var show = isSignup();
     fieldEl.hidden = !show;
-    if (show) suggestHandle();
+    if (show && !wasVisible) {
+      // Only a fresh view of the sign-up form starts from the username. A
+      // handle the member typed stays even when the username changes.
+      fieldInput.removeAttribute('data-touched');
+      suggestHandle();
+    }
+    wasVisible = show;
   }
 
   function setFieldError(message) {
@@ -164,7 +171,7 @@
     });
     if (userEl) {
       userEl.addEventListener('input', function () {
-        fieldInput.removeAttribute('data-touched');
+        if (fieldInput.getAttribute('data-touched') === '1') return;
         suggestHandle();
       });
     }
@@ -327,12 +334,18 @@
 
   // ---------------------------------------------------------------- account
 
+  function handlerValue(row) {
+    var value = row && row.handler;
+    if (!value || typeof value === 'object') return '';
+    return String(value).trim();
+  }
+
   function applyPending(row, name) {
     var pending = pendingHandle();
     if (!pending) return false;
     if (String(pending.u).toLowerCase() !== String(name).toLowerCase()) return false;
 
-    if (String(row.handler || '').toLowerCase() === String(pending.h).toLowerCase()) {
+    if (handlerValue(row).toLowerCase() === String(pending.h).toLowerCase()) {
       storageRemove(PENDING_KEY);
       return false;
     }
@@ -353,8 +366,8 @@
     return true;
   }
 
-  function checkAccount() {
-    var name = signedName();
+  function checkAccount(validatedName) {
+    var name = String(validatedName || '').trim() || signedName();
     if (!name || checking) return;
     checking = true;
 
@@ -363,20 +376,36 @@
       return readJson(res);
     }).then(function (row) {
       if (!row || row.id == null) return;
+      // A prompt for a different account is stale. Close it before this one.
+      if (promptEl && !promptEl.hidden && promptAccount &&
+          String(promptAccount.username || '').toLowerCase() !== name.toLowerCase()) {
+        closePrompt();
+      }
       if (applyPending(row, name)) return;
-      if (!row.handler) openPrompt(row, '');
+      if (handlerValue(row)) {
+        if (promptEl && !promptEl.hidden) closePrompt();
+        return;
+      }
+      openPrompt(row, '');
     }).catch(function () { /* ignore */ }).then(function () {
       checking = false;
     });
   }
 
-  document.addEventListener('nx-auth-ready', function () {
-    setTimeout(checkAccount, 30);
+  document.addEventListener('nx-auth-ready', function (event) {
+    var user = event && event.detail && event.detail.user;
+    setTimeout(function () {
+      checkAccount(user && user.username);
+    }, 30);
   });
 
   function boot() {
     buildField();
-    if (signedName() && token()) checkAccount();
+    // Only ask for a handle after the sign-in gate has checked the session.
+    // An old or expired token must not open the prompt on its own.
+    var auth = window.NXAuth;
+    var user = auth && typeof auth.getUser === 'function' ? auth.getUser() : null;
+    if (user && user.username) checkAccount(user.username);
   }
 
   if (document.readyState === 'loading') {

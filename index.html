@@ -137,6 +137,7 @@
   </script>
 
   <link rel="stylesheet" href="./BAN/guard.css">
+  <!-- Load the icon font without holding up the page. The icons appear a moment later. -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" data-rel="stylesheet" onload="this.onload=null;this.rel=this.dataset.rel">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
   <script src="/JS/tos-gate.js"></script>
@@ -866,23 +867,6 @@
     </div>
   </div>
 
-  <div id="handlerModal" class="modal-overlay hidden">
-    <div class="modal-content">
-      <h2>Set Your Handler</h2>
-      <p>Since you joined before handlers were introduced, please choose your unique @handler to continue!</p>
-      
-      <form onsubmit="submitNewHandler(event)">
-        <div class="modal-form-group">
-          <label for="modalHandlerInput">Choose Handler</label>
-          <input type="text" id="modalHandlerInput" placeholder="@username" required maxlength="20">
-        </div>
-        <button type="submit" class="modal-submit-btn" id="modalSubmitBtn">Save Handler</button>
-      </form>
-      
-      <div class="modal-msg-box" id="modalMessageBox"></div>
-    </div>
-  </div>
-
   <div id="warning-modal-overlay" class="hidden">
     <div class="warning-modal-content">
       <svg viewBox="0 0 24 24" style="width: 48px; height: 48px; fill: #ff4444; margin-bottom: 10px;">
@@ -927,83 +911,6 @@
       return null;
     }
 
-
-    async function checkForMissingHandler(username) {
-      if (!username || username === 'Guest') return;
-      try {
-        const response = await fetch(`${TURSO_API_BASE}/users?username=${encodeURIComponent(username)}`, {
-          method: 'GET',
-          headers: TURSO_HEADERS
-        });
-
-        if (!response.ok) return;
-
-        const data = await response.json();
-        
-        if (data && (data.handler == null || String(data.handler).trim() === '')) {
-          document.getElementById('handlerModal').classList.remove('hidden');
-        }
-      } catch (err) {
-        console.error('Error checking user handler:', err);
-      }
-    }
-
-    async function submitNewHandler(event) {
-      event.preventDefault();
-      
-      const currentUsername = localStorage.getItem('chatUser');
-      let handlerVal = document.getElementById('modalHandlerInput').value.trim();
-      const msgBox = document.getElementById('modalMessageBox');
-      
-      if (!handlerVal.startsWith('@')) {
-        handlerVal = '@' + handlerVal;
-      }
-
-      if (handlerVal.length < 3) {
-        msgBox.textContent = 'Handler must be at least 2 characters long.';
-        msgBox.className = 'modal-msg-box error';
-        return;
-      }
-
-      try {
-        const getRes = await fetch(`${TURSO_API_BASE}/users?username=${encodeURIComponent(currentUsername)}`, {
-          headers: TURSO_HEADERS
-        });
-        if (!getRes.ok) {
-          msgBox.textContent = 'Could not load your account.';
-          msgBox.className = 'modal-msg-box error';
-          return;
-        }
-        const userRow = await getRes.json();
-        const response = await fetch(`${TURSO_API_BASE}/users`, {
-          method: 'PATCH',
-          headers: TURSO_HEADERS,
-          body: JSON.stringify({ id: userRow.id, handler: handlerVal })
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          if (errorData.message && errorData.message.includes('duplicate key value')) {
-            msgBox.textContent = 'That handler is already taken!';
-          } else {
-            msgBox.textContent = 'Failed to save handler. Try another one.';
-          }
-          msgBox.className = 'modal-msg-box error';
-          return;
-        }
-
-        msgBox.textContent = 'Handler saved successfully!';
-        msgBox.className = 'modal-msg-box success';
-
-        setTimeout(() => {
-          document.getElementById('handlerModal').classList.add('hidden');
-          window.location.reload();
-        }, 1200);
-
-      } catch (err) {
-        msgBox.textContent = 'Connection error: ' + err.message;
-      }
-    }
 
     async function checkForWarnings(username) {
       if (!username || username === 'Guest') return;
@@ -1052,6 +959,8 @@
     document.addEventListener('DOMContentLoaded', () => {
       const loggedUser = localStorage.getItem('chatUser');
       if (loggedUser) {
+        // The @handle prompt now comes from JS/nx-auth.js, which runs on every
+        // signed-in page and saves the handle with the account's sign-in pass.
         checkForWarnings(loggedUser);
       }
     });
