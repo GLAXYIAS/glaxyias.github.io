@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Null_X Upgrade Pack  v1.0
+   Null_X Upgrade Pack  v1.1.1
    --------------------------------------------------------------------------
    Everything here is additive. It does not modify main.js; it reads the game
    list that main.js already builds and wraps window.launchGame() so it can
@@ -407,12 +407,19 @@
       write(KEY.ach, state.ach);
       announceLevelUp(levelBefore);
       updateLevelChip();
-      unlocked.forEach(function (a, index) {
-        setTimeout(function () {
-          toast(a.icon, 'Achievement unlocked: ' + a.title, a.desc, '+' + a.xp + ' XP');
-          confetti();
-        }, index * 450);
-      });
+      if (unlocked.length > 3) {
+        var gainedXp = 0;
+        for (var u = 0; u < unlocked.length; u++) gainedXp += num(unlocked[u].xp, 0);
+        toast('emoji_events', unlocked.length + ' achievements unlocked!', 'Open your progress to see them', '+' + gainedXp + ' XP');
+        confetti();
+      } else {
+        unlocked.forEach(function (a, index) {
+          setTimeout(function () {
+            toast(a.icon, 'Achievement unlocked: ' + a.title, a.desc, '+' + a.xp + ' XP');
+            confetti();
+          }, index * 450);
+        });
+      }
       setDockDot(true);
       renderDashboardIfOpen();
     }
@@ -959,6 +966,7 @@
       toast('timer', 'Play time rewarded', formatTime(capped) + ' played', '+' + gain + ' XP');
     }
     saveStats();
+    checkAchievements();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1312,6 +1320,7 @@
     if (tab === 'themes') { openThemePicker(); return; }
     if (!dashEl) buildDashboard();
     if (!dashEl) return;
+    renderDashboard();
     showDashTab(tab || dashTab || 'overview');
     if (dashTab === 'achievements') setDockDot(false);
     openDialog(dashEl, dashEl.querySelector('.nxup-close'));
@@ -1837,7 +1846,7 @@
 
   // Small public handle so future scripts / the console can poke at it.
   window.NXUpgrade = {
-    version: '1.1.0',
+    version: '1.1.1',
     openPalette: openPalette,
     openDashboard: openDashboard,
     openShortcuts: openShortcuts,
