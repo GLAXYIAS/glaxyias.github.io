@@ -259,16 +259,23 @@
     setText(titleEl, mode === 'signup' ? 'Create your account' : 'Sign in to play');
     setText(subEl, mode === 'signup'
       ? 'Pick a username and password. No email needed.'
-      : 'Games and chat are for members only. Sign in with your username.');
+      : 'Games and chat are for members only. Sign in with your username or @handle.');
 
+    var userLabel = document.querySelector('label[for="nx-auth-user"]');
+    if (userLabel) userLabel.textContent = mode === 'signup' ? 'Username' : 'Username or @handle';
+    var foot = gate.querySelector('.nx-auth-foot');
+    if (foot) foot.textContent = 'Use your username or @handle, then your password. No email needed.';
     if (hintEl) {
-      hintEl.hidden = mode !== 'signup';
-      hintEl.textContent = '3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.';
+      hintEl.hidden = false;
+      hintEl.textContent = mode === 'signup'
+        ? '3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.'
+        : 'Forgot your username? Use your @handle instead, then your password.';
     }
     if (userEl) {
       userEl.maxLength = mode === 'signup' ? 22 : 64;
-      userEl.placeholder = mode === 'signup' ? 'Pick a username' : 'Your username';
+      userEl.placeholder = mode === 'signup' ? 'Pick a username' : 'Username or @handle';
     }
+
     if (passEl) {
       passEl.autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
       passEl.placeholder = mode === 'signup' ? 'Pick a password' : 'Your password';
@@ -330,7 +337,7 @@
     // Only this coded error means the server rejected the password. A server
     // fault, a blocked network or a timeout must not look like a wrong login.
     if (err && err.code === 'invalid_credentials') {
-      return 'That username and password do not match.';
+      return 'That username or @handle and password do not match.';
     }
     if (err && err.status >= 500) {
       return 'The sign-in server is having a problem. Try again.';
@@ -530,39 +537,10 @@
       });
   }
 
-  function unwrapUser(data) {
-    if (!data) return null;
-    if (Array.isArray(data)) return data[0] || null;
-    if (data.users && Array.isArray(data.users)) return data.users[0] || null;
-    if (data.user) return data.user;
-    if (data.username !== undefined || data.id !== undefined) return data;
-    return null;
-  }
-
+  // Send the typed name to the server unchanged. The server checks usernames
+  // and @handles, and the password picks the right account.
   function resolveName(input) {
-    var name = String(input || '').trim();
-    if (!name) return Promise.resolve('');
-
-    if (name.charAt(0) === '@') {
-      return api('/users?handler=' + encodeURIComponent(name), 'GET')
-        .then(function (res) { return res.ok ? readJson(res) : null; })
-        .then(function (data) {
-          var user = unwrapUser(data);
-          return (user && user.username) || name.replace(/^@+/, '');
-        })
-        .catch(function () { return name.replace(/^@+/, ''); });
-    }
-
-    // Usernames keep the capitalisation they were created with, and the
-    // account table is case-insensitive here, so ask for the exact stored
-    // name before the password is checked against it.
-    return api('/users?username=' + encodeURIComponent(name), 'GET')
-      .then(function (res) { return res.ok ? readJson(res) : null; })
-      .then(function (data) {
-        var user = unwrapUser(data);
-        return (user && user.username) || name;
-      })
-      .catch(function () { return name; });
+    return Promise.resolve(String(input || '').trim());
   }
 
   function saveSession(data, passwordHash) {
@@ -656,7 +634,7 @@
 
         function attempt(index) {
           if (index >= candidates.length) {
-            var rejected = new Error('That username and password do not match.');
+            var rejected = new Error('That username or @handle and password do not match.');
             rejected.code = 'invalid_credentials';
             throw rejected;
           }
@@ -785,6 +763,8 @@
     if (userEl) {
       userEl.value = user.username;
       userEl.disabled = true;
+      var resetLabel = document.querySelector('label[for="nx-auth-user"]');
+      if (resetLabel) resetLabel.textContent = 'Username';
     }
     if (passEl) {
       passEl.value = '';
@@ -865,7 +845,7 @@
     }
 
     if (!name) {
-      setError('Enter your username.');
+      setError('Enter your username or @handle.');
       if (userEl) userEl.focus();
       return;
     }
@@ -875,7 +855,7 @@
       return;
     }
     if (mode !== 'signup' && name.length > 64) {
-      setError('That username is too long.');
+      setError('That username or @handle is too long.');
       if (userEl) userEl.focus();
       return;
     }
