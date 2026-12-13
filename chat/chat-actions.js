@@ -75,6 +75,7 @@
     function chatInput() { return byId('message-input'); }
     function chatForm() { return byId('chat-form'); }
     function refreshChat() {
+        if (window.nxChatCtx && window.nxChatCtx.reloadAll) return window.nxChatCtx.reloadAll();
         if (window.nxChatCtx && window.nxChatCtx.forceRefresh) return window.nxChatCtx.forceRefresh();
         if (window.refreshChatMessages) return window.refreshChatMessages();
     }

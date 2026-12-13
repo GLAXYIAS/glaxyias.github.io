@@ -286,10 +286,11 @@ const NOTIF_MENTIONS_KEY = 'nullchat_notif_mentions';   // @me in general chat
 const NOTIF_ANNOUNCEMENTS_KEY = 'nullchat_notif_announcements';
 const NOTIF_MODERATION_KEY = 'nullchat_notif_moderation';
 const MOD_SIGNATURE_KEY = 'nullchat_mod_signature';
-// The messages API returns oldest-first and ignores offset/order, so a
-// limit=200 request permanently hides messages after row 200. Pull a wide
-// window and render only the newest page.
-const CHAT_FETCH_LIMIT = 1000;
+// First load asks for the newest window. Later polls ask only for rows newer
+// than the last one held, so the whole history never downloads again.
+const CHAT_FETCH_LIMIT = 500;
+const CHAT_RENDER_LIMIT = 120;
+const CHAT_RENDER_STEP = 120;
 const NOTIF_ICON = 'https://glaxyias.github.io/imgs/download.jpeg';
 
 const VAPID_PUBLIC_KEY = 'BIwwvnF9JUMYs-q5qeCj8CHrXqtwBOjcC0WtvWtDMu_XniMQOlFIq-09hZmdnYCvQS7fnjC0dhC-em9UNrd3WWw';
@@ -871,6 +872,9 @@ let heartbeatInterval = null;
 let pmPollingInterval = null;
 let lastFetchedMessagesHash = null; // Track message hash to prevent re-renders
 let messagesFetchSeq = 0;             // newest message load wins
+let chatMessageCache = [];            // all loaded rows, oldest first
+let chatMessageCacheReady = false;    // false until the first full load
+let chatRenderLimit = CHAT_RENDER_LIMIT; // newest rows drawn at once
 let pmFetchSeq = 0;                   // newest PM load wins
 
 // Track active menu state
@@ -2965,7 +2969,8 @@ window.initializeChatEngine = async function() {
     }
 
     // --- MESSAGE ENGINE (MAIN CHAT) WITH ANTI-FLICKER OPTIMIZATION ---
-    async function fetchMessages() {
+    async function fetchMessages(options) {
+        const opts = options && typeof options === 'object' ? options : {};
         const fetchSeq = ++messagesFetchSeq;
         if (!document.getElementById('chat-messages')) {
             clearInterval(chatPollingInterval);
@@ -2973,18 +2978,43 @@ window.initializeChatEngine = async function() {
             return;
         }
         try {
-            const mRes = await fetch(`${TURSO_API_BASE}/messages?limit=${CHAT_FETCH_LIMIT}`, { 
+            // First load: newest window. After that: only rows newer than the
+            // last one already held, so a poll stays small as history grows.
+            const sinceId = chatMessageCache.length
+                ? chatMessageCache[chatMessageCache.length - 1].id
+                : 0;
+            const messagesUrl = chatMessageCacheReady
+                ? `${TURSO_API_BASE}/messages?since=${encodeURIComponent(sinceId)}`
+                : `${TURSO_API_BASE}/messages?limit=${CHAT_FETCH_LIMIT}`;
+            const mRes = await fetch(messagesUrl, {
                 headers: TURSO_HEADERS
             });
-            const rRes = await fetch(`${TURSO_API_BASE}/user-roles`, { 
+            const rRes = await fetch(`${TURSO_API_BASE}/user-roles`, {
                 headers: TURSO_HEADERS
             });
+            if (!mRes.ok) throw new Error('Messages HTTP ' + mRes.status);
             const messagesRaw = await mRes.json();
-            const allMessages = Array.isArray(messagesRaw) ? messagesRaw : (messagesRaw && messagesRaw.messages) ? messagesRaw.messages : [];
-            // API is oldest-first and ignores offset/order. Render the whole
-            // fetched window (older ones stay behind the "Show older" button)
-            // so a quoted reply can still jump back to them.
-            const messages = allMessages.slice(-CHAT_FETCH_LIMIT);
+            const batch = Array.isArray(messagesRaw) ? messagesRaw : (messagesRaw && messagesRaw.messages) ? messagesRaw.messages : [];
+            if (chatMessageCacheReady) {
+                const seen = new Set(chatMessageCache.map(m => String(m.id)));
+                let added = 0;
+                batch.forEach(msg => {
+                    if (!msg || msg.id == null) return;
+                    const key = String(msg.id);
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    chatMessageCache.push(msg);
+                    added += 1;
+                });
+                if (added) chatMessageCache.sort((a, b) => Number(a.id) - Number(b.id));
+            } else {
+                chatMessageCache = batch.slice();
+                chatMessageCacheReady = true;
+            }
+            const allMessages = chatMessageCache;
+            // Draw only the newest window. Older loaded rows stay in memory and
+            // come back with the "Show older" button, so the page stays light.
+            const messages = allMessages.slice(-chatRenderLimit);
             const rolesRaw = await rRes.json();
             const roles = Array.isArray(rolesRaw) ? rolesRaw : (rolesRaw && Array.isArray(rolesRaw.roles) ? rolesRaw.roles : (rolesRaw ? [rolesRaw] : []));
             const myProfile = roles.find(r => r && r.username && r.username.trim().toLowerCase() === myUsernameGlobal.trim().toLowerCase());
@@ -3053,6 +3083,8 @@ window.initializeChatEngine = async function() {
             }
 
             const isAtBottom = msgContainer.scrollHeight - msgContainer.scrollTop <= msgContainer.clientHeight + 100;
+            const prevScrollTop = msgContainer.scrollTop;
+            const prevScrollHeight = msgContainer.scrollHeight;
             const myBubbleStyle = getSavedBubbleStyle();
 
             nxImageRawById.clear();
@@ -3146,34 +3178,29 @@ window.initializeChatEngine = async function() {
                 msgContainer.appendChild(div);
             });
 
-            if (isAtBottom) msgContainer.scrollTop = msgContainer.scrollHeight;
+            if (opts.keepScroll) {
+                // Older rows were added above: keep the same message in view.
+                msgContainer.scrollTop = prevScrollTop + Math.max(0, msgContainer.scrollHeight - prevScrollHeight);
+            } else if (isAtBottom) {
+                msgContainer.scrollTop = msgContainer.scrollHeight;
+            } else {
+                msgContainer.scrollTop = prevScrollTop;
+            }
 
-            // Hide older messages to reduce lag (keep last 80 visible)
-            (function trimOldMessages() {
-                const kids = Array.from(msgContainer.querySelectorAll('.message-wrapper'));
-                const MAX = 80;
-                if (kids.length <= MAX) {
-                    const b = document.getElementById('load-older-messages');
-                    if (b) b.style.display = 'none';
-                    return;
-                }
-                const hideCount = kids.length - MAX;
-                for (let i = 0; i < hideCount; i++) kids[i].style.display = 'none';
-                let btn = document.getElementById('load-older-messages');
-                if (!btn) {
-                    btn = document.createElement('button');
-                    btn.id = 'load-older-messages';
-                    btn.type = 'button';
-                    btn.className = 'nx-load-older';
-                    btn.onclick = function () {
-                        msgContainer.querySelectorAll('.message-wrapper').forEach(el => { el.style.display = ''; });
-                        btn.style.display = 'none';
-                    };
-                    msgContainer.insertBefore(btn, msgContainer.firstChild);
-                }
-                btn.style.display = 'block';
-                btn.textContent = 'Show ' + hideCount + ' older messages';
-            })();
+            const olderCount = allMessages.length - messages.length;
+            if (olderCount > 0) {
+                const olderBtn = document.createElement('button');
+                olderBtn.id = 'load-older-messages';
+                olderBtn.type = 'button';
+                olderBtn.className = 'nx-load-older';
+                olderBtn.textContent = 'Show ' + olderCount + ' older message' + (olderCount === 1 ? '' : 's');
+                olderBtn.onclick = function () {
+                    chatRenderLimit += CHAT_RENDER_STEP;
+                    lastFetchedMessagesHash = null;
+                    fetchMessages({ keepScroll: true });
+                };
+                msgContainer.insertBefore(olderBtn, msgContainer.firstChild);
+            }
         } catch (e) { console.error(e); }
     }
 
@@ -3187,7 +3214,16 @@ window.initializeChatEngine = async function() {
         get isAdmin() { return currentUserIsAdmin; },
         get input() { return document.getElementById('message-input'); },
         get form() { return document.getElementById('chat-form'); },
+        // A new-message alert only needs the rows after the last one we have.
         forceRefresh: () => { lastFetchedMessagesHash = null; return fetchMessages(); },
+        // Edits, recalls and deletes change rows we already hold, so reload the
+        // newest window from scratch.
+        reloadAll: () => {
+            chatMessageCache = [];
+            chatMessageCacheReady = false;
+            lastFetchedMessagesHash = null;
+            return fetchMessages();
+        },
         forceRefreshPm: () => {
             if (typeof fetchMyPrivateConversations !== 'function') return;
             // A push can land while a new PM is opening, when the list is paused
@@ -3367,7 +3403,9 @@ window.initializeChatEngine = async function() {
             headers: TURSO_HEADERS,
             body: JSON.stringify({ id: id })
         });
-        lastFetchedMessagesHash = null; // Force refresh
+        chatMessageCache = [];
+        chatMessageCacheReady = false;
+        lastFetchedMessagesHash = null;
         fetchMessages();
     };
 

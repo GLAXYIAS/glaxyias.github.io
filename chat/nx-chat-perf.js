@@ -1,15 +1,13 @@
 /*
  * Null_X chat speed-ups (loaded before chat.js)
  *
- * 1. The chat asks the service for a fixed number of messages, and the service
- *    always answers with the OLDEST ones it has. So once the chat grew past
- *    that number, new messages fell off the end and looked lost. The request
- *    is now sent with a limit high enough to always include everything, so the
- *    number never has to be raised again.
- * 2. The whole list is over 3 MB right now, because picture messages are
- *    stored inline as base64. Each picture is turned into a local blob link
- *    once, so later polls reuse the already-decoded image instead of hundreds
- *    of KB of text being parsed and redrawn every few seconds.
+ * 1. The chat loads its newest messages once, then asks only for rows newer
+ *    than the last one it has. A poll stays small no matter how long the
+ *    history gets.
+ * 2. The first load is large because picture messages are stored inline as
+ *    base64. Each picture is turned into a local blob link once, so later
+ *    polls reuse the already-decoded image instead of hundreds of KB of text
+ *    being parsed and redrawn every few seconds.
  * 3. Nothing is downloaded while the tab is in the background; the last answer
  *    is reused, so a chat left open in another tab stops using the network.
  * 4. The chat no longer downloads the whole list every 3 seconds. It refreshes
@@ -26,7 +24,6 @@
   window.__nxChatPerf = true;
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
-  var ALL_MESSAGES = 100000;
   var nativeFetch = window.fetch;
   if (typeof nativeFetch !== 'function') return;
 
@@ -168,14 +165,6 @@
 
     if (method !== 'GET' || url.indexOf(API) === -1) return nativeFetch.apply(window, arguments);
 
-    // Ask for the full history every time (the service only understands
-    // "how many of the oldest", so the number has to cover everything).
-    var bigger = url.replace(/(\/messages\?[^#]*\blimit=)\d+/, '$1' + ALL_MESSAGES);
-    if (bigger !== url) {
-      input = bigger;
-      url = bigger;
-    }
-
     var isMessages = url.indexOf('/messages') !== -1 && url.indexOf('/private-messages') === -1;
     var isPm = url.indexOf('/private-messages') !== -1;
     var isRoles = url.indexOf('/user-roles') !== -1;
@@ -208,6 +197,13 @@
         }
         lastGood[url] = { text: out, at: Date.now(), tail: body.slice(-120) };
         if (isMessages) {
+          // Only the newest "since" answer is useful. Drop older ones so a long
+          // session does not keep every poll in memory.
+          if (url.indexOf('since=') !== -1) {
+            for (var oldUrl in lastGood) {
+              if (oldUrl !== url && oldUrl.indexOf('/messages?since=') !== -1) delete lastGood[oldUrl];
+            }
+          }
           messagePoll.last = Date.now();
           messagePoll.delay = 1000; // a slow backup check sets the pace
         }
