@@ -557,6 +557,7 @@
   </style>
   <link rel="stylesheet" href="CSS/nx-auth.css?v=20261207auth9">
   <script src="JS/nx-auth.js?v=20261213login5"></script>
+  <script src="JS/nx-handle.js?v=20261213handle1" defer></script>
 </head>
 <body>
 
@@ -1051,7 +1052,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       const loggedUser = localStorage.getItem('chatUser');
       if (loggedUser) {
-        checkForMissingHandler(loggedUser);
         checkForWarnings(loggedUser);
       }
     });
