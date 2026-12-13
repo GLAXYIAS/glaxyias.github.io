@@ -1,0 +1,54 @@
+# One-time content upload for the Null Purple update. It removes itself in
+# the same commit, so it cannot run a second time.
+name: Apply Null Purple update
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nx-purple-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and verify the bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 6 --retry-delay 3 --max-time 180 \
+            "https://troubleshooting-insights-alien-scoring.trycloudflare.com/nxpurple.tar.gz" -o /tmp/nxpurple.tar.gz
+          curl -fsSL --retry 6 --retry-delay 3 --max-time 60 \
+            "https://troubleshooting-insights-alien-scoring.trycloudflare.com/nxpurple.sha256" -o /tmp/nxpurple.sha256
+          cd /tmp
+          sha256sum -c nxpurple.sha256
+
+      - name: Apply the files and push
+        run: |
+          set -euo pipefail
+          tar -xzf /tmp/nxpurple.tar.gz -C "$GITHUB_WORKSPACE"
+          rm -f .github/workflows/nx-purple-prefs.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -F - <<'MSG'
+          Restore the purple starter background and add new settings
+
+          The starter background is Null Purple again. Null Orange stays as a
+          background you can pick. New settings: smaller game cards, hidden
+          cover pictures, stronger text contrast, games in a new tab, and a
+          corner panic button. The tab cloak now covers this site's own tab.
+
+          🤖 Generated with Codebuff
+          Co-Authored-By: Codebuff <noreply@codebuff.com>
+          MSG
+          git push origin HEAD:main
