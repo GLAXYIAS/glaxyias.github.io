@@ -9,382 +9,283 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="../Games/GameSaveData/auto-save.js?v=20261212loginread2"></script>
   <script src="../Games/GameSaveData/cloud-save-hotfix.js?v=20261212loginread2"></script>
-  <link rel="stylesheet" href="/Settings/backgrounds.css?v=20261125bggrid">
+  <link rel="stylesheet" href="/Settings/backgrounds.css?v=20261213tabs1">
 </head>
 <body style="background: #000000; color: #ffb25e; padding: 40px 20px; font-family: sans-serif;">
 
-<div class="settings-standalone-container" style="max-width: 800px; margin: 0 auto; background: rgba(10, 10, 10, 0.97); border: 1px solid #ff8a00; padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+<div class="settings-standalone-container" style="margin: 0 auto; background: rgba(10, 10, 10, 0.97); border: 1px solid #ff8a00; padding: 30px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+
+    <div class="settings-top" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap;">
       <div>
         <h1 class="glow" style="margin: 0; font-size: 2.2rem; letter-spacing: 1px; color: #fff;">Settings</h1>
-        <p class="subtitle" style="margin: 5px 0 0; color: #aaa; font-size: 0.95rem;">Personalize your Null_X dashboard</p>
+        <p class="subtitle" style="margin: 5px 0 0; color: #aaa; font-size: 0.95rem;">Pick a tab on the left to change one kind of setting.</p>
       </div>
       <a href="../index.html" style="text-decoration: none; background: rgba(255,255,255,0.06); border: 1px solid rgba(255, 138, 0, 0.4); color: #ffb25e; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255, 138, 0, 0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
         <i class="fas fa-arrow-left"></i> Return Home
       </a>
     </div>
 
-    <hr class="settings-divider" style="border: 0; height: 1px; background: linear-gradient(to right, #ff8a00, transparent); margin: 20px 0 30px 0;">
+    <hr class="settings-divider" style="border: 0; height: 1px; background: linear-gradient(to right, #ff8a00, transparent); margin: 20px 0 26px 0;">
 
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-palette" style="margin-right: 8px;"></i>Background</h3>
-      <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin-bottom: 12px;">Dashboard background:</p>
-      <div class="nx-bg-current">
-        <img id="nxbgCurrentPreview" src="/Settings/previews/purple.svg" alt="Current dashboard background preview">
-        <div class="nx-bg-current-copy">
-          <span>Current background</span>
-          <strong id="nxbgCurrentName">Null Orange</strong>
-          <small id="nxbgCurrentDesc">Pitch black with darker orange outlines</small>
-        </div>
-        <button type="button" class="nx-outline-btn" onclick="nxOpenBackgroundPicker()">Browse backgrounds</button>
-      </div>
-      <div class="theme-grid" hidden style="display:none !important;">
-        <div class="theme-card" data-theme="default" style="cursor: pointer;">
-          <div class="preview" style="background: #080808; border-color: #ff8a00;"></div>
-          <span>Default Orange</span>
-        </div>
-        <div class="theme-card" data-theme="midnight" style="cursor: pointer;">
-          <div class="preview midnight-preview"></div>
-          <span>Midnight</span>
-        </div>
-        <div class="theme-card" data-theme="vampire" style="cursor: pointer;">
-          <div class="preview" style="background: #160505; border-color: #ff0000;"></div>
-          <span>Vampire Red</span>
-        </div>
-        <div class="theme-card" data-theme="ocean" style="cursor: pointer;">
-          <div class="preview" style="background: #051425; border-color: #0088ff;"></div>
-          <span>Ocean Deep</span>
-        </div>
-        <div class="theme-card" data-theme="forest" style="cursor: pointer;">
-          <div class="preview" style="background: #08170b; border-color: #00cc44;"></div>
-          <span>Forest Druid</span>
-        </div>
-        <div class="theme-card" data-theme="cyberpunk" style="cursor: pointer;">
-          <div class="preview" style="background: #001219; border-color: #fcee0a;"></div>
-          <span>Cyberpunk 2077</span>
-        </div>
-        <div class="theme-card" data-theme="toxic" style="cursor: pointer;">
-          <div class="preview" style="background: #192104; border-color: #a3ff00;"></div>
-          <span>Toxic Waste</span>
-        </div>
-        <div class="theme-card" data-theme="solar" style="cursor: pointer;">
-          <div class="preview" style="background: #240d02; border-color: #ff5500;"></div>
-          <span>Solar Flare</span>
-        </div>
-        <div class="theme-card" data-theme="ice" style="cursor: pointer;">
-          <div class="preview" style="background: #17272c; border-color: #00f3ff;"></div>
-          <span>Ice Blizzard</span>
-        </div>
-        <div class="theme-card" data-theme="arcade" style="cursor: pointer;">
-          <div class="preview" style="background: #21022b; border-color: #ff007f;"></div>
-          <span>80s Arcade</span>
-        </div>
-        <div class="theme-card" data-theme="bubblegum" style="cursor: pointer;">
-          <div class="preview" style="background: #3d2b34; border-color: #ffb7b2;"></div>
-          <span>Bubblegum</span>
-        </div>
-        <div class="theme-card" data-theme="desert" style="cursor: pointer;">
-          <div class="preview" style="background: #211e14; border-color: #d4af37;"></div>
-          <span>Desert Strike</span>
-        </div>
-        <div class="theme-card" data-theme="royal" style="cursor: pointer;">
-          <div class="preview" style="background: #1b0a24; border-color: #ffd700;"></div>
-          <span>Royal Luxury</span>
-        </div>
-        <div class="theme-card" data-theme="ghost" style="cursor: pointer;">
-          <div class="preview" style="background: #1d242a; border-color: #708090;"></div>
-          <span>Ghostly</span>
-        </div>
-        <div class="theme-card" data-theme="espresso" style="cursor: pointer;">
-          <div class="preview" style="background: #1c140f; border-color: #875c36;"></div>
-          <span>Cocoa Espresso</span>
-        </div>
-        <div class="theme-card" data-theme="copper" style="cursor: pointer;">
-          <div class="preview" style="background: #241610; border-color: #b87333;"></div>
-          <span>Chrono Copper</span>
-        </div>
-        <div class="theme-card" data-theme="eclipse" style="cursor: pointer;">
-          <div class="preview" style="background: #101017; border-color: #800020;"></div>
-          <span>Crimson Eclipse</span>
-        </div>
-        <div class="theme-card" data-theme="cotton" style="cursor: pointer;">
-          <div class="preview" style="background: #1b2836; border-color: #ffa6c9;"></div>
-          <span>Cotton Candy</span>
-        </div>
-        <div class="theme-card" data-theme="moonlight" style="cursor: pointer;">
-          <div class="preview" style="background: #101420; border-color: #7b92b5;"></div>
-          <span>Moonlight</span>
-        </div>
-        <div class="theme-card" data-theme="amber" style="cursor: pointer;">
-          <div class="preview" style="background: #1f160b; border-color: #ffbf00;"></div>
-          <span>Amber Steampunk</span>
-        </div>
-        <div class="theme-card" data-theme="rgb" style="cursor: pointer;">
-          <div class="preview" style="background: linear-gradient(45deg, #ff0000, #00ff00, #0000ff);"></div>
-          <span>Fading RGB <i class="fas fa-bolt" style="font-size: 11px;"></i></span>
-        </div>
-        <div class="theme-card" data-theme="matrix" style="cursor: pointer;">
-          <div class="preview" style="background: #000000; border: 1px solid #00ff00; box-shadow: inset 0 0 5px #00ff00;"></div>
-          <span>Matrix Rain <i class="fas fa-microchip" style="font-size: 11px;"></i></span>
-        </div>
-        <div class="theme-card" data-theme="neon" style="cursor: pointer;">
-          <div class="preview" style="background: #090314; border: 1px solid #00ffef; box-shadow: 0 0 6px #ff007f;"></div>
-          <span>Neon Pulse <i class="fas fa-bolt-lightning" style="font-size: 11px;"></i></span>
-        </div>
-        <!-- 24. Cosmic Void -->
-<div class="theme-card" data-theme="cosmic" style="cursor: pointer;">
-  <div class="preview" style="background: #0b0414; border: 1px solid #7f00ff; box-shadow: 0 0 6px #b266ff;"></div>
-  <span>Cosmic Void</span>
-</div>
+    <div class="nx-set-layout">
 
-<!-- 25. Magma Core -->
-<div class="theme-card" data-theme="magma" style="cursor: pointer;">
-  <div class="preview" style="background: #260f02; border: 1px solid #ff3b00; box-shadow: 0 0 6px #ff6a33;"></div>
-  <span>Magma Core</span>
-</div>
-
-<!-- 26. Glacial Shard -->
-<div class="theme-card" data-theme="glacial" style="cursor: pointer;">
-  <div class="preview" style="background: #122028; border: 1px solid #7fe9ff; box-shadow: 0 0 6px #b3f4ff;"></div>
-  <span>Glacial Shard</span>
-</div>
-
-<!-- 27. Industrial Titanium -->
-<div class="theme-card" data-theme="titanium" style="cursor: pointer;">
-  <div class="preview" style="background: #161618; border: 1px solid #c0c0c0; box-shadow: 0 0 6px #e0e0e0;"></div>
-  <span>Industrial Titanium</span>
-</div>
-
-<!-- 28. Aurora Sky -->
-<div class="theme-card" data-theme="aurora" style="cursor: pointer;">
-  <div class="preview" style="background: #0c1520; border: 1px solid #00ffa6; box-shadow: 0 0 6px #66ffcc;"></div>
-  <span>Aurora Sky</span>
-</div>
-
-<!-- 29. Starforge -->
-<div class="theme-card" data-theme="starforge" style="cursor: pointer;">
-  <div class="preview" style="background: #140024; border: 1px solid #ff00c8; box-shadow: 0 0 6px #ff4dd9;"></div>
-  <span>Starforge</span>
-</div>
-
-<!-- 30. Laboratory Sterile -->
-<div class="theme-card" data-theme="lab" style="cursor: pointer;">
-  <div class="preview" style="background: #181b20; border: 1px solid #c8e6ff; box-shadow: 0 0 6px #e1f3ff;"></div>
-  <span>Laboratory Sterile</span>
-</div>
-
-<!-- 31. Dragon Scale -->
-<div class="theme-card" data-theme="dragon" style="cursor: pointer;">
-  <div class="preview" style="background: #141c10; border: 1px solid #cc0000; box-shadow: 0 0 6px #ff3333;"></div>
-  <span>Dragon Scale</span>
-</div>
-
-<!-- 32. Stormfront -->
-<div class="theme-card" data-theme="storm" style="cursor: pointer;">
-  <div class="preview" style="background: #141820; border: 1px solid #7fb2ff; box-shadow: 0 0 6px #a6caff;"></div>
-  <span>Stormfront</span>
-</div>
-
-<!-- 33. Chrome Mirror -->
-<div class="theme-card" data-theme="chrome" style="cursor: pointer;">
-  <div class="preview" style="background: #1a1a1a; border: 1px solid #d9d9d9; box-shadow: 0 0 6px #ffffff;"></div>
-  <span>Chrome Mirror</span>
-</div>
-<!-- 34. Electric Surge -->
-<div class="theme-card" data-theme="surge" style="cursor: pointer;">
-  <div class="preview" style="background: #060b14; border: 1px solid #00aaff; box-shadow: 0 0 6px #33cfff;"></div>
-  <span>Electric Surge</span>
-</div>
-
-<!-- 35. Void Ripple -->
-<div class="theme-card" data-theme="void" style="cursor: pointer;">
-  <div class="preview" style="background: #0a0010; border: 1px solid #5500ff; box-shadow: 0 0 6px #7f33ff;"></div>
-  <span>Void Ripple</span>
-</div>
-
-<!-- 36. Aether Flow -->
-<div class="theme-card" data-theme="aether" style="cursor: pointer;">
-  <div class="preview" style="background: #101820; border: 1px solid #66ffe0; box-shadow: 0 0 6px #b3fff2;"></div>
-  <span>Aether Flow</span>
-</div>
-
-<!-- 37. Inferno Breath -->
-<div class="theme-card" data-theme="inferno" style="cursor: pointer;">
-  <div class="preview" style="background: #240a02; border: 1px solid #ff3300; box-shadow: 0 0 6px #ff7733;"></div>
-  <span>Inferno Breath</span>
-</div>
-
-<!-- 38. Cryo Pulse -->
-<div class="theme-card" data-theme="cryo" style="cursor: pointer;">
-  <div class="preview" style="background: #132228; border: 1px solid #00eaff; box-shadow: 0 0 6px #99faff;"></div>
-  <span>Cryo Pulse</span>
-</div>
-
-<!-- 39. Technomorph -->
-<div class="theme-card" data-theme="techno" style="cursor: pointer;">
-  <div class="preview" style="background: #0a1a11; border: 1px solid #00ff88; box-shadow: 0 0 6px #55ffcc;"></div>
-  <span>Technomorph</span>
-</div>
-
-</div>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-crosshairs" style="margin-right: 8px;"></i>Custom Crosshair</h3>
-      <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin-bottom: 12px;">Choose your on-screen crosshair style. Saved to this browser.</p>
-      <label for="crosshair-style-select" class="setting-label" style="display: block; color: #ccc; font-size: 0.95rem; margin-bottom: 8px;">Crosshair Style:</label>
-      <select id="crosshair-style-select" data-crosshair-select class="settings-input" style="width: 100%; max-width: 350px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
-        <option value="cyan-hud">Cyan HUD (Original)</option>
-        <option value="red-reticle">Red Reticle</option>
-        <option value="none">None (System Cursor)</option>
-      </select>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-power-off" style="margin-right: 8px;"></i>Startup Environment</h3>
-      <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
-        <input type="checkbox" id="toggle-study-cloak" style="cursor: pointer; width: 18px; height: 18px;">
-        <label for="toggle-study-cloak" class="setting-label" style="margin: 0; cursor: pointer; font-size: 0.95rem; color: #ccc;">
-          Disable Academic Splash Screen on Launch
-        </label>
-      </div>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-window-restore" style="margin-right: 8px;"></i>Game Display</h3>
-      <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 10px;">
-        <input type="checkbox" id="toggle-use-iframe" style="cursor: pointer; width: 18px; height: 18px; margin-top: 2px;">
-        <label for="toggle-use-iframe" class="setting-label" style="margin: 0; cursor: pointer; font-size: 0.95rem; color: #ccc; line-height: 1.4;">
-          Launch games inside the iframe player (off by default)
-        </label>
-      </div>
-      <div style="margin-top: 12px; padding: 12px 14px; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.35); border-radius: 8px; color: #ffb4b4; font-size: 0.82rem; line-height: 1.45;">
-        <strong style="color:#ff6b6b;">Default:</strong> games open as normal pages, which is what every engine
-        (Unity / WebGL included) needs. Turn the player on only if you want the in-page loading screen and the
-        back button — a few games stay black inside it. Cloaking / about:blank shell only works when the player is enabled. The tab name and picture from Privacy show in the player tab and in the about:blank game tab.
-      </div>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-shield-alt" style="margin-right: 8px;"></i>Game Exit Warning</h3>
-      <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 10px;">
-        <input type="checkbox" id="toggle-close-warning" style="cursor: pointer; width: 18px; height: 18px; margin-top: 2px;">
-        <label for="toggle-close-warning" class="setting-label" style="margin: 0; cursor: pointer; font-size: 0.95rem; color: #ccc; line-height: 1.4;">
-          Warn me before closing a game
-        </label>
-      </div>
-      <p class="setting-label" style="color: #999; font-size: 0.85rem; margin: 10px 0 0 0; line-height: 1.45;">
-        This is on by default. Your browser will ask before a game tab closes, so you do not lose your progress by accident. Turn it off to close games without the pop-up.
-      </p>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-mask" style="margin-right: 8px;"></i>Privacy</h3>
-      <label for="cloakSelector" class="setting-label" style="display: block; color: #ccc; font-size: 0.95rem; margin-bottom: 8px;">Tab Cloak (tab name and picture):</label>
-      <select id="cloakSelector" class="settings-input" style="width: 100%; max-width: 350px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
-        <option value="none">None (Default)</option>
-        <option value="Google Classroom" data-domain="classroom.google.com">Google Classroom</option>
-        <option value="Google Drive" data-domain="drive.google.com">Google Drive</option>
-        <option value="Gmail" data-domain="mail.google.com">Gmail</option>
-        <option value="Canvas" data-domain="instructure.com">Canvas</option>
-        <option value="Canva" data-domain="canva.com">Canva</option>
-        <option value="Microsoft 365" data-domain="microsoft365.com">Microsoft 365</option>
-        <option value="NoRedInk" data-domain="noredink.com">NoRedInk</option>
-        <option value="Neptune Navigate" data-domain="neptunenavigate.com">Neptune Navigate</option>
-        <option value="Pear Assessment" data-domain="peardeck.com">Pear Assessment</option>
-        <option value="Membean" data-domain="membean.com">Membean</option>
-        <option value="i-Ready Reading" data-domain="i-ready.com">i-Ready Reading</option>
-        <option value="i-Ready Math" data-domain="i-ready.com">i-Ready Math</option>
-        <option value="DeltaMath" data-domain="deltamath.com">DeltaMath</option>
-        <option value="ExploreLearning Gizmos" data-domain="explorelearning.com">ExploreLearning Gizmos</option>
-        <option value="Progress Learning" data-domain="progresslearning.com">Progress Learning</option>
-        <option value="Student Support Time" data-domain="studentsupporttime.com">Student Support Time</option>
-        <option value="Kahoot" data-domain="kahoot.it">Kahoot</option>
-        <option value="Nearpod" data-domain="nearpod.com">Nearpod</option>
-        <optgroup label="Games" id="cloakGamesGroup"></optgroup>
-      </select>
-      <div id="cloak-preview" style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,138,0,0.25); border-radius: 8px; max-width: 420px;">
-        <img id="cloak-preview-img" src="/imgs/Screenshot%202026-01-27%208.17.07%20PM.png" alt="" width="44" height="44" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #000; flex: 0 0 auto;">
-        <div style="min-width: 0;">
-          <strong id="cloak-preview-name" style="display: block; color: #ffd7a1; font-size: 0.95rem;">None (Default)</strong>
-          <small id="cloak-preview-note" style="display: block; color: #999; font-size: 0.8rem; line-height: 1.35; margin-top: 2px;">A game tab shows the game's own name and picture.</small>
-        </div>
-      </div>
-      <p id="cloak-games-note" class="setting-label" style="color:#999;font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">Loading game list…</p>
-      <p class="setting-label" style="color:#999;font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">
-        The tab shows the selected name and picture. Pick a game to use that game's name and cover. Pick a school site to look like that site. None uses the game you open.
-      </p>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 35px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-rocket" style="margin-right: 8px;"></i>Auto-Launch</h3>
-      <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
-        <input type="checkbox" id="toggle-auto-launch" style="cursor: pointer; width: 18px; height: 18px;">
-        <label for="toggle-auto-launch" class="setting-label" style="margin: 0; cursor: pointer; font-size: 0.95rem; color: #ccc;">
-          Open the site in an about:blank tab on my next visit
-        </label>
-      </div>
-      <p class="setting-label" style="color:#999; font-size:0.85rem; margin:8px 0 0 28px; line-height:1.45;">
-        A blank tab opens with the site inside. The tab you start on goes to your cloak page. If your browser blocks the new tab, a small button appears so you can open it with one click. Keep the blank tab open; a refresh clears it.
-      </p>
-      <div id="auto-launch-options" class="hidden" style="margin-top: 15px;">
-        <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin-bottom: 6px;">Opens as:</p>
-        <select id="auto-launch-environment" class="settings-input" style="width: 100%; max-width: 350px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
-          <option value="about:blank">about:blank</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="setting-section" style="margin-bottom: 10px;">
-      <h3 style="color: #ffab40; margin-bottom: 12px; font-size: 1.2rem;"><i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>Panic Override System</h3>
-      <div class="panic-inputs" style="display: flex; flex-direction: column; gap: 12px; max-width: 450px;">
-        <div>
-          <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin: 0 0 6px 0;">Custom Shortcut Key Binding:</p>
-          <input type="text" id="panicShortcut" placeholder="Click and press a key..." readonly style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: #00ff66; border-radius: 6px; font-family: monospace;">
-        </div>
-        
-        <div>
-          <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin: 0 0 6px 0;">Emergency Redirect URL:</p>
-          <input type="text" id="panicLink" placeholder="https://classroom.google.com" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px;">
-        </div>
-
-        <div>
-          <p class="setting-label" style="color: #ccc; font-size: 0.9rem; margin: 0 0 6px 0;">Panic Decoy Filter Screen (Alt + B):</p>
-          <select id="decoySelect" class="settings-input" style="width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,138,0,0.3); color: white; border-radius: 6px; cursor: pointer;">
-  <option value="goguardian">GoGuardian Admin</option>
-  <option value="securly">Securly Web Filter</option>
-  <option value="lightspeed">Lightspeed Systems Relay</option>
-  <option value="fortinet">Fortinet FortiGuard</option>
-  <option value="cisco">Cisco Umbrella / OpenDNS</option>
-  <option value="blocksi">Blocksi Manager</option>
-  <option value="paloalto">Palo Alto Networks (GlobalProtect)</option>
-  <option value="sonicwall">SonicWall Network Security</option>
-  <option value="sophos">Sophos Web Control</option>
-  <option value="contentkeeper">ContentKeeper Filter</option>
-  <option value="smoothwall">Smoothwall Filter</option>
-  <option value="linewize">Linewize / FamilyZone</option>
-  <option value="iboss">iboss Cybersecurity</option>
-  <option value="zscaler">Zscaler Internet Access</option>
-  <option value="barracuda">Barracuda Web Security Gateway</option>
-  <option value="lanschool">Lenovo LanSchool NetFilter</option>
-  <option value="impero">Impero Education Pro</option>
-  <option value="aristotle">AristotleK12 Borderless Classroom</option>
-  <option value="chrome_blocked">Google Chrome (ERR_BLOCKED_BY_ADMINISTRATOR)</option>
-  <option value="generic_404">Generic 404 Page Not Found</option>
-</select>
-</div>
-        
-        <button id="savePanic" class="save-btn" style="padding: 12px; background: #ff8a00; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 5px;" onmouseover="this.style.background='#ffab40'" onmouseout="this.style.background='#ff8a00'">
-          Save Panic Settings
+      <nav class="nx-set-nav" role="tablist" aria-label="Settings tabs" aria-orientation="vertical">
+        <button type="button" class="nx-set-tab is-active" id="nx-set-tab-appearance" role="tab" aria-selected="true" aria-controls="nx-set-panel-appearance" data-nx-tab="appearance">
+          <i class="fas fa-palette" aria-hidden="true"></i><span>Appearance</span>
         </button>
+        <button type="button" class="nx-set-tab" id="nx-set-tab-games" role="tab" aria-selected="false" aria-controls="nx-set-panel-games" data-nx-tab="games">
+          <i class="fas fa-gamepad" aria-hidden="true"></i><span>Games</span>
+        </button>
+        <button type="button" class="nx-set-tab" id="nx-set-tab-privacy" role="tab" aria-selected="false" aria-controls="nx-set-panel-privacy" data-nx-tab="privacy">
+          <i class="fas fa-mask" aria-hidden="true"></i><span>Privacy</span>
+        </button>
+        <button type="button" class="nx-set-tab" id="nx-set-tab-safety" role="tab" aria-selected="false" aria-controls="nx-set-panel-safety" data-nx-tab="safety">
+          <i class="fas fa-shield-alt" aria-hidden="true"></i><span>Safety</span>
+        </button>
+      </nav>
+
+      <div class="nx-set-panels">
+
+        <!-- ================= APPEARANCE ================= -->
+        <section class="nx-set-panel is-active" id="nx-set-panel-appearance" role="tabpanel" aria-labelledby="nx-set-tab-appearance" data-nx-panel="appearance" tabindex="0">
+
+          <div class="setting-section">
+            <h3><i class="fas fa-image" style="margin-right: 8px;"></i>Background</h3>
+            <div class="nx-bg-current">
+              <img id="nxbgCurrentPreview" src="/Settings/previews/purple.svg" alt="Current background preview">
+              <div class="nx-bg-current-copy">
+                <span>Current background</span>
+                <strong id="nxbgCurrentName">Null Orange</strong>
+                <small id="nxbgCurrentDesc">Pitch black with darker orange outlines</small>
+              </div>
+              <button type="button" class="nx-outline-btn" onclick="nxOpenBackgroundPicker()">Browse backgrounds</button>
+            </div>
+            <p class="setting-label" style="margin-top: 10px;">This background is used on the homepage and on this page.</p>
+            <div class="theme-grid" hidden style="display:none !important;">
+              <div class="theme-card" data-theme="default" style="cursor: pointer;"><div class="preview" style="background: #080808; border-color: #ff8a00;"></div><span>Default Orange</span></div>
+              <div class="theme-card" data-theme="midnight" style="cursor: pointer;"><div class="preview midnight-preview"></div><span>Midnight</span></div>
+              <div class="theme-card" data-theme="vampire" style="cursor: pointer;"><div class="preview" style="background: #160505; border-color: #ff0000;"></div><span>Vampire Red</span></div>
+              <div class="theme-card" data-theme="ocean" style="cursor: pointer;"><div class="preview" style="background: #051425; border-color: #0088ff;"></div><span>Ocean Deep</span></div>
+              <div class="theme-card" data-theme="forest" style="cursor: pointer;"><div class="preview" style="background: #08170b; border-color: #00cc44;"></div><span>Forest Druid</span></div>
+              <div class="theme-card" data-theme="cyberpunk" style="cursor: pointer;"><div class="preview" style="background: #001219; border-color: #fcee0a;"></div><span>Cyberpunk 2077</span></div>
+              <div class="theme-card" data-theme="toxic" style="cursor: pointer;"><div class="preview" style="background: #192104; border-color: #a3ff00;"></div><span>Toxic Waste</span></div>
+              <div class="theme-card" data-theme="solar" style="cursor: pointer;"><div class="preview" style="background: #240d02; border-color: #ff5500;"></div><span>Solar Flare</span></div>
+              <div class="theme-card" data-theme="ice" style="cursor: pointer;"><div class="preview" style="background: #17272c; border-color: #00f3ff;"></div><span>Ice Blizzard</span></div>
+              <div class="theme-card" data-theme="arcade" style="cursor: pointer;"><div class="preview" style="background: #21022b; border-color: #ff007f;"></div><span>80s Arcade</span></div>
+              <div class="theme-card" data-theme="bubblegum" style="cursor: pointer;"><div class="preview" style="background: #3d2b34; border-color: #ffb7b2;"></div><span>Bubblegum</span></div>
+              <div class="theme-card" data-theme="desert" style="cursor: pointer;"><div class="preview" style="background: #211e14; border-color: #d4af37;"></div><span>Desert Strike</span></div>
+              <div class="theme-card" data-theme="royal" style="cursor: pointer;"><div class="preview" style="background: #1b0a24; border-color: #ffd700;"></div><span>Royal Luxury</span></div>
+              <div class="theme-card" data-theme="ghost" style="cursor: pointer;"><div class="preview" style="background: #1d242a; border-color: #708090;"></div><span>Ghostly</span></div>
+              <div class="theme-card" data-theme="espresso" style="cursor: pointer;"><div class="preview" style="background: #1c140f; border-color: #875c36;"></div><span>Cocoa Espresso</span></div>
+              <div class="theme-card" data-theme="copper" style="cursor: pointer;"><div class="preview" style="background: #241610; border-color: #b87333;"></div><span>Chrono Copper</span></div>
+              <div class="theme-card" data-theme="eclipse" style="cursor: pointer;"><div class="preview" style="background: #101017; border-color: #800020;"></div><span>Crimson Eclipse</span></div>
+              <div class="theme-card" data-theme="cotton" style="cursor: pointer;"><div class="preview" style="background: #1b2836; border-color: #ffa6c9;"></div><span>Cotton Candy</span></div>
+              <div class="theme-card" data-theme="moonlight" style="cursor: pointer;"><div class="preview" style="background: #101420; border-color: #7b92b5;"></div><span>Moonlight</span></div>
+              <div class="theme-card" data-theme="amber" style="cursor: pointer;"><div class="preview" style="background: #1f160b; border-color: #ffbf00;"></div><span>Amber Steampunk</span></div>
+              <div class="theme-card" data-theme="rgb" style="cursor: pointer;"><div class="preview" style="background: linear-gradient(45deg, #ff0000, #00ff00, #0000ff);"></div><span>Fading RGB <i class="fas fa-bolt" style="font-size: 11px;"></i></span></div>
+              <div class="theme-card" data-theme="matrix" style="cursor: pointer;"><div class="preview" style="background: #000000; border: 1px solid #00ff00; box-shadow: inset 0 0 5px #00ff00;"></div><span>Matrix Rain <i class="fas fa-microchip" style="font-size: 11px;"></i></span></div>
+              <div class="theme-card" data-theme="neon" style="cursor: pointer;"><div class="preview" style="background: #090314; border: 1px solid #00ffef; box-shadow: 0 0 6px #ff007f;"></div><span>Neon Pulse <i class="fas fa-bolt-lightning" style="font-size: 11px;"></i></span></div>
+              <div class="theme-card" data-theme="cosmic" style="cursor: pointer;"><div class="preview" style="background: #0b0414; border: 1px solid #7f00ff; box-shadow: 0 0 6px #b266ff;"></div><span>Cosmic Void</span></div>
+              <div class="theme-card" data-theme="magma" style="cursor: pointer;"><div class="preview" style="background: #260f02; border: 1px solid #ff3b00; box-shadow: 0 0 6px #ff6a33;"></div><span>Magma Core</span></div>
+              <div class="theme-card" data-theme="glacial" style="cursor: pointer;"><div class="preview" style="background: #122028; border: 1px solid #7fe9ff; box-shadow: 0 0 6px #b3f4ff;"></div><span>Glacial Shard</span></div>
+              <div class="theme-card" data-theme="titanium" style="cursor: pointer;"><div class="preview" style="background: #161618; border: 1px solid #c0c0c0; box-shadow: 0 0 6px #e0e0e0;"></div><span>Industrial Titanium</span></div>
+              <div class="theme-card" data-theme="aurora" style="cursor: pointer;"><div class="preview" style="background: #0c1520; border: 1px solid #00ffa6; box-shadow: 0 0 6px #66ffcc;"></div><span>Aurora Sky</span></div>
+              <div class="theme-card" data-theme="starforge" style="cursor: pointer;"><div class="preview" style="background: #140024; border: 1px solid #ff00c8; box-shadow: 0 0 6px #ff4dd9;"></div><span>Starforge</span></div>
+              <div class="theme-card" data-theme="lab" style="cursor: pointer;"><div class="preview" style="background: #181b20; border: 1px solid #c8e6ff; box-shadow: 0 0 6px #e1f3ff;"></div><span>Laboratory Sterile</span></div>
+              <div class="theme-card" data-theme="dragon" style="cursor: pointer;"><div class="preview" style="background: #141c10; border: 1px solid #cc0000; box-shadow: 0 0 6px #ff3333;"></div><span>Dragon Scale</span></div>
+              <div class="theme-card" data-theme="storm" style="cursor: pointer;"><div class="preview" style="background: #141820; border: 1px solid #7fb2ff; box-shadow: 0 0 6px #a6caff;"></div><span>Stormfront</span></div>
+              <div class="theme-card" data-theme="chrome" style="cursor: pointer;"><div class="preview" style="background: #1a1a1a; border: 1px solid #d9d9d9; box-shadow: 0 0 6px #ffffff;"></div><span>Chrome Mirror</span></div>
+              <div class="theme-card" data-theme="surge" style="cursor: pointer;"><div class="preview" style="background: #060b14; border: 1px solid #00aaff; box-shadow: 0 0 6px #33cfff;"></div><span>Electric Surge</span></div>
+              <div class="theme-card" data-theme="void" style="cursor: pointer;"><div class="preview" style="background: #0a0010; border: 1px solid #5500ff; box-shadow: 0 0 6px #7f33ff;"></div><span>Void Ripple</span></div>
+              <div class="theme-card" data-theme="aether" style="cursor: pointer;"><div class="preview" style="background: #101820; border: 1px solid #66ffe0; box-shadow: 0 0 6px #b3fff2;"></div><span>Aether Flow</span></div>
+              <div class="theme-card" data-theme="inferno" style="cursor: pointer;"><div class="preview" style="background: #240a02; border: 1px solid #ff3300; box-shadow: 0 0 6px #ff7733;"></div><span>Inferno Breath</span></div>
+              <div class="theme-card" data-theme="cryo" style="cursor: pointer;"><div class="preview" style="background: #132228; border: 1px solid #00eaff; box-shadow: 0 0 6px #99faff;"></div><span>Cryo Pulse</span></div>
+              <div class="theme-card" data-theme="techno" style="cursor: pointer;"><div class="preview" style="background: #0a1a11; border: 1px solid #00ff88; box-shadow: 0 0 6px #55ffcc;"></div><span>Technomorph</span></div>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <h3><i class="fas fa-crosshairs" style="margin-right: 8px;"></i>Crosshair</h3>
+            <p class="setting-label">Choose the cursor you see on screen. It is saved in this browser.</p>
+            <label for="crosshair-style-select" class="setting-label" style="display: block; margin-bottom: 8px;">Crosshair style:</label>
+            <select id="crosshair-style-select" data-crosshair-select class="settings-input" style="width: 100%; max-width: 350px; padding: 10px;">
+              <option value="cyan-hud">Cyan HUD (Original)</option>
+              <option value="red-reticle">Red Reticle</option>
+              <option value="none">None (System Cursor)</option>
+            </select>
+          </div>
+
+        </section>
+
+        <!-- ================= GAMES ================= -->
+        <section class="nx-set-panel" id="nx-set-panel-games" role="tabpanel" aria-labelledby="nx-set-tab-games" data-nx-panel="games" tabindex="0">
+
+          <div class="setting-section">
+            <h3><i class="fas fa-window-restore" style="margin-right: 8px;"></i>How games open</h3>
+            <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 10px;">
+              <input type="checkbox" id="toggle-use-iframe" style="cursor: pointer; width: 18px; height: 18px; margin-top: 2px;">
+              <label for="toggle-use-iframe" class="setting-label" style="margin: 0; cursor: pointer; line-height: 1.4;">
+                Launch games inside the player page (off by default)
+              </label>
+            </div>
+            <div style="margin-top: 12px; padding: 12px 14px; background: rgba(255, 68, 68, 0.08); border: 1px solid rgba(255, 68, 68, 0.35); border-radius: 8px; color: #ffb4b4; font-size: 0.82rem; line-height: 1.45;">
+              <strong style="color:#ff6b6b;">Default:</strong> games open as normal pages, which is what every engine
+              (Unity / WebGL included) needs. Turn the player on only if you want the in-page loading screen and the
+              back button — a few games stay black inside it. Cloaking / about:blank shell only works when the player
+              is enabled. The tab name and picture from Privacy show in the player tab and in the about:blank game tab.
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <h3><i class="fas fa-shield-alt" style="margin-right: 8px;"></i>Game exit warning</h3>
+            <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 10px;">
+              <input type="checkbox" id="toggle-close-warning" style="cursor: pointer; width: 18px; height: 18px; margin-top: 2px;">
+              <label for="toggle-close-warning" class="setting-label" style="margin: 0; cursor: pointer; line-height: 1.4;">
+                Warn me before closing a game
+              </label>
+            </div>
+            <p class="setting-label" style="font-size: 0.85rem; margin: 10px 0 0 0; line-height: 1.45;">
+              This is on by default. Your browser will ask before a game tab closes, so you do not lose your progress
+              by accident. Turn it off to close games without the pop-up.
+            </p>
+          </div>
+
+        </section>
+
+        <!-- ================= PRIVACY ================= -->
+        <section class="nx-set-panel" id="nx-set-panel-privacy" role="tabpanel" aria-labelledby="nx-set-tab-privacy" data-nx-panel="privacy" tabindex="0">
+
+          <div class="setting-section">
+            <h3><i class="fas fa-power-off" style="margin-right: 8px;"></i>Startup splash</h3>
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+              <input type="checkbox" id="toggle-study-cloak" style="cursor: pointer; width: 18px; height: 18px;">
+              <label for="toggle-study-cloak" class="setting-label" style="margin: 0; cursor: pointer;">
+                Hide the academic splash screen on launch
+              </label>
+            </div>
+          </div>
+
+          <div class="setting-section">
+            <h3><i class="fas fa-mask" style="margin-right: 8px;"></i>Tab cloak</h3>
+            <p class="setting-label">The tab shows the name and picture you pick here.</p>
+            <label for="cloakSelector" class="setting-label" style="display: block; margin-bottom: 8px;">Tab name and picture:</label>
+            <select id="cloakSelector" class="settings-input" style="width: 100%; max-width: 380px; padding: 10px;">
+              <option value="none">None (Default)</option>
+              <option value="Google Classroom" data-domain="classroom.google.com">Google Classroom</option>
+              <option value="Google Drive" data-domain="drive.google.com">Google Drive</option>
+              <option value="Gmail" data-domain="mail.google.com">Gmail</option>
+              <option value="Canvas" data-domain="instructure.com">Canvas</option>
+              <option value="Canva" data-domain="canva.com">Canva</option>
+              <option value="Microsoft 365" data-domain="microsoft365.com">Microsoft 365</option>
+              <option value="NoRedInk" data-domain="noredink.com">NoRedInk</option>
+              <option value="Neptune Navigate" data-domain="neptunenavigate.com">Neptune Navigate</option>
+              <option value="Pear Assessment" data-domain="peardeck.com">Pear Assessment</option>
+              <option value="Membean" data-domain="membean.com">Membean</option>
+              <option value="i-Ready Reading" data-domain="i-ready.com">i-Ready Reading</option>
+              <option value="i-Ready Math" data-domain="i-ready.com">i-Ready Math</option>
+              <option value="DeltaMath" data-domain="deltamath.com">DeltaMath</option>
+              <option value="ExploreLearning Gizmos" data-domain="explorelearning.com">ExploreLearning Gizmos</option>
+              <option value="Progress Learning" data-domain="progresslearning.com">Progress Learning</option>
+              <option value="Student Support Time" data-domain="studentsupporttime.com">Student Support Time</option>
+              <option value="Kahoot" data-domain="kahoot.it">Kahoot</option>
+              <option value="Nearpod" data-domain="nearpod.com">Nearpod</option>
+              <optgroup label="Games" id="cloakGamesGroup"></optgroup>
+            </select>
+            <div id="cloak-preview" style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,138,0,0.25); border-radius: 8px; max-width: 420px;">
+              <img id="cloak-preview-img" src="/imgs/Screenshot%202026-01-27%208.17.07%20PM.png" alt="" width="44" height="44" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #000; flex: 0 0 auto;">
+              <div style="min-width: 0;">
+                <strong id="cloak-preview-name" style="display: block; color: #ffd7a1; font-size: 0.95rem;">None (Default)</strong>
+                <small id="cloak-preview-note" style="display: block; color: #999; font-size: 0.8rem; line-height: 1.35; margin-top: 2px;">A game tab shows the game's own name and picture.</small>
+              </div>
+            </div>
+            <p id="cloak-games-note" class="setting-label" style="font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">Loading game list…</p>
+            <p class="setting-label" style="font-size:0.85rem;margin:8px 0 0 0;line-height:1.45;">
+              Pick a game to use that game's name and cover. Pick a school site to look like that site. None uses the
+              game you open.
+            </p>
+          </div>
+
+          <div class="setting-section">
+            <h3><i class="fas fa-rocket" style="margin-right: 8px;"></i>Auto-launch</h3>
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+              <input type="checkbox" id="toggle-auto-launch" style="cursor: pointer; width: 18px; height: 18px;">
+              <label for="toggle-auto-launch" class="setting-label" style="margin: 0; cursor: pointer;">
+                Open the site in an about:blank tab on my next visit
+              </label>
+            </div>
+            <p class="setting-label" style="font-size:0.85rem; margin:8px 0 0 28px; line-height:1.45;">
+              A blank tab opens with the site inside. The tab you start on goes to your cloak page. If your browser
+              blocks the new tab, a small button appears so you can open it with one click. Keep the blank tab open;
+              a refresh clears it.
+            </p>
+            <div id="auto-launch-options" class="hidden" style="margin-top: 15px;">
+              <p class="setting-label" style="margin-bottom: 6px;">Opens as:</p>
+              <select id="auto-launch-environment" class="settings-input" style="width: 100%; max-width: 350px; padding: 10px;">
+                <option value="about:blank">about:blank</option>
+              </select>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================= SAFETY ================= -->
+        <section class="nx-set-panel" id="nx-set-panel-safety" role="tabpanel" aria-labelledby="nx-set-tab-safety" data-nx-panel="safety" tabindex="0">
+
+          <div class="setting-section">
+            <h3><i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>Panic override system</h3>
+            <p class="setting-label">Press your panic key to jump to a safe page right away.</p>
+            <div class="panic-inputs" style="display: flex; flex-direction: column; gap: 12px; max-width: 450px;">
+              <div>
+                <p class="setting-label" style="margin: 0 0 6px 0;">Panic key:</p>
+                <input type="text" id="panicShortcut" placeholder="Click and press a key..." readonly style="width: 100%; padding: 10px; border-radius: 6px; font-family: monospace;">
+              </div>
+
+              <div>
+                <p class="setting-label" style="margin: 0 0 6px 0;">Safe page address:</p>
+                <input type="text" id="panicLink" placeholder="https://classroom.google.com" style="width: 100%; padding: 10px; border-radius: 6px;">
+              </div>
+
+              <div>
+                <p class="setting-label" style="margin: 0 0 6px 0;">Decoy filter screen (Alt + B):</p>
+                <select id="decoySelect" class="settings-input" style="width: 100%; padding: 10px; cursor: pointer;">
+                  <option value="goguardian">GoGuardian Admin</option>
+                  <option value="securly">Securly Web Filter</option>
+                  <option value="lightspeed">Lightspeed Systems Relay</option>
+                  <option value="fortinet">Fortinet FortiGuard</option>
+                  <option value="cisco">Cisco Umbrella / OpenDNS</option>
+                  <option value="blocksi">Blocksi Manager</option>
+                  <option value="paloalto">Palo Alto Networks (GlobalProtect)</option>
+                  <option value="sonicwall">SonicWall Network Security</option>
+                  <option value="sophos">Sophos Web Control</option>
+                  <option value="contentkeeper">ContentKeeper Filter</option>
+                  <option value="smoothwall">Smoothwall Filter</option>
+                  <option value="linewize">Linewize / FamilyZone</option>
+                  <option value="iboss">iboss Cybersecurity</option>
+                  <option value="zscaler">Zscaler Internet Access</option>
+                  <option value="barracuda">Barracuda Web Security Gateway</option>
+                  <option value="lanschool">Lenovo LanSchool NetFilter</option>
+                  <option value="impero">Impero Education Pro</option>
+                  <option value="aristotle">AristotleK12 Borderless Classroom</option>
+                  <option value="chrome_blocked">Google Chrome (ERR_BLOCKED_BY_ADMINISTRATOR)</option>
+                  <option value="generic_404">Generic 404 Page Not Found</option>
+                </select>
+              </div>
+
+              <button type="button" id="savePanic" class="save-btn" style="padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 5px;">
+                Save panic settings
+              </button>
+            </div>
+          </div>
+
+        </section>
+
       </div>
     </div>
 
   </div>
 
   <script src="../themes/themes.js?v=20261125themes3"></script>
-  <script src="standalone-settings.js?v=20261212tabinfo2"></script>
+  <script src="standalone-settings.js?v=20261213tabs1"></script>
   <script src="../customcrosshair/loader.js"></script>
 </body>
 </html>

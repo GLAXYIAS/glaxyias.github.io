@@ -29,6 +29,58 @@
     return value || fallback || '#e07a00';
   }
 
+  /* Left-side tabs. Each tab shows only the panel it is named for, so the
+     page is not one long column of controls. */
+  function initTabs() {
+    var layout = document.querySelector('.nx-set-layout');
+    if (!layout || layout.getAttribute('data-nx-tabs-ready') === '1') return;
+    layout.setAttribute('data-nx-tabs-ready', '1');
+
+    var tabs = layout.querySelectorAll('.nx-set-tab');
+    var panels = layout.querySelectorAll('.nx-set-panel');
+    if (!tabs.length || !panels.length) return;
+
+    function show(name, focusTab) {
+      var found = false;
+      for (var i = 0; i < panels.length; i++) {
+        if (panels[i].getAttribute('data-nx-panel') === name) found = true;
+      }
+      if (!found) name = 'appearance';
+
+      for (var j = 0; j < tabs.length; j++) {
+        var on = tabs[j].getAttribute('data-nx-tab') === name;
+        tabs[j].classList.toggle('is-active', on);
+        tabs[j].setAttribute('aria-selected', on ? 'true' : 'false');
+        tabs[j].setAttribute('tabindex', on ? '0' : '-1');
+        if (on && focusTab) { try { tabs[j].focus(); } catch (e) {} }
+      }
+      for (var k = 0; k < panels.length; k++) {
+        panels[k].classList.toggle('is-active', panels[k].getAttribute('data-nx-panel') === name);
+      }
+      write('nx_settings_tab', name);
+    }
+
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].addEventListener('click', function () {
+        show(this.getAttribute('data-nx-tab'), false);
+      });
+      tabs[t].addEventListener('keydown', function (event) {
+        var step = 0;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') step = 1;
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') step = -1;
+        else if (event.key === 'Home') step = -tabs.length;
+        else if (event.key === 'End') step = tabs.length;
+        else return;
+        event.preventDefault();
+        var at = Array.prototype.indexOf.call(tabs, this);
+        var next = (at + step + tabs.length) % tabs.length;
+        show(tabs[next].getAttribute('data-nx-tab'), true);
+      });
+    }
+
+    show(read('nx_settings_tab', 'appearance'), false);
+  }
+
   function initSplash() {
     var checkbox = byId('toggle-study-cloak');
     if (!checkbox) return;
@@ -278,11 +330,11 @@
       write('panicUrl', link.value.trim() || 'https://classroom.google.com');
       if (decoy) write('panicBlocker', decoy.value || 'goguardian');
 
-      save.textContent = 'Saved Successfully!';
+      save.textContent = 'Saved!';
       save.style.background = '#10b981';
       setTimeout(function () {
-        save.textContent = 'Save Panic Settings';
-        save.style.background = '#8b00ff';
+        save.textContent = 'Save panic settings';
+        save.style.background = '';
       }, 2000);
     });
   }
@@ -497,6 +549,7 @@
   }
 
   function init() {
+    initTabs();
     initSplash();
     initIframe();
     initCloseWarning();

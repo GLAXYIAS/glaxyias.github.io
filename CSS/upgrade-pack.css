@@ -610,6 +610,28 @@
   color: var(--nxup-muted);
 }
 
+/* Short "How XP works" explainer in the overview */
+.nxup-how {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.nxup-how h3 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffcf9a;
+}
+
+.nxup-how ul { margin: 0; padding-left: 18px; }
+.nxup-how li { font-size: 12px; line-height: 1.55; color: var(--nxup-text); }
+.nxup-how li + li { margin-top: 3px; }
+.nxup-how b { color: #fff3e2; }
+
 .nxup-subhead {
   margin: 4px 0 8px;
   font-size: 0.82rem;

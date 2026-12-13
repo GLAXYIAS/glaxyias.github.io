@@ -2046,7 +2046,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const link = document.createElement('link');
             link.id = 'nx-settings-backgrounds-css';
             link.rel = 'stylesheet';
-            link.href = '/Settings/backgrounds.css?v=20261125bggrid';
+            link.href = '/Settings/backgrounds.css?v=20261213tabs1';
             document.head.appendChild(link);
           }
 

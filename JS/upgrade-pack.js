@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Null_X Upgrade Pack  v1.1.1
+   Null_X Upgrade Pack  v1.1.2
    --------------------------------------------------------------------------
    Everything here is additive. It does not modify main.js; it reads the game
    list that main.js already builds and wraps window.launchGame() so it can
@@ -1399,6 +1399,15 @@
           '<div class="nxup-stat"><b>+' + ((st.xpDay === dayKey(new Date())) ? num(st.xpToday, 0) : 0) + '</b><span>XP today</span></div>' +
           '<div class="nxup-stat"><b>' + unlocked + ' / ' + total + '</b><span>Achievements</span></div>' +
         '</div>' +
+        '<div class="nxup-how">' +
+          '<h3>How XP works</h3>' +
+          '<ul>' +
+            '<li><b>Play time:</b> 1 XP for every 5 minutes, up to 60 XP a day.</li>' +
+            '<li><b>Streaks:</b> 25 XP for the first day in a row, then more each day.</li>' +
+            '<li><b>New themes:</b> 10 XP the first time you use one.</li>' +
+            '<li><b>New games:</b> 25 XP. <b>Favorites:</b> 5 XP. <b>Achievements:</b> bonus XP.</li>' +
+          '</ul>' +
+        '</div>' +
         '<h3 class="nxup-subhead">Most played</h3>' +
         '<div class="nxup-bars">' + barsHtml + '</div>';
     }
@@ -1846,7 +1855,7 @@
 
   // Small public handle so future scripts / the console can poke at it.
   window.NXUpgrade = {
-    version: '1.1.1',
+    version: '1.1.2',
     openPalette: openPalette,
     openDashboard: openDashboard,
     openShortcuts: openShortcuts,
