@@ -258,13 +258,15 @@
 
     setText(titleEl, mode === 'signup' ? 'Create your account' : 'Sign in to play');
     setText(subEl, mode === 'signup'
-      ? 'Pick a username and password. No email needed.'
+      ? 'Pick a username, an @handle and a password. No email needed.'
       : 'Games and chat are for members only. Sign in with your username or @handle.');
 
     var userLabel = document.querySelector('label[for="nx-auth-user"]');
     if (userLabel) userLabel.textContent = mode === 'signup' ? 'Username' : 'Username or @handle';
     var foot = gate.querySelector('.nx-auth-foot');
-    if (foot) foot.textContent = 'Use your username or @handle, then your password. No email needed.';
+    if (foot) foot.textContent = mode === 'signup'
+      ? 'Pick a username and @handle, then a password. No email needed.'
+      : 'Use your username or @handle, then your password. No email needed.';
     if (hintEl) {
       hintEl.hidden = false;
       hintEl.textContent = mode === 'signup'
