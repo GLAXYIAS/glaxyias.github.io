@@ -1,0 +1,31 @@
+name: Sync chat files
+on:
+  push:
+    paths:
+      - .github/workflows/nx-chat-sync.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download chat files
+        run: |
+          base="https://nx-chat-sync.jlsniperelite4.workers.dev"
+          curl -fsSL "$base/chat.js?v=4" -o chat/chat.js
+          curl -fsSL "$base/chat.html?v=4" -o chat/chat.html
+          curl -fsSL "$base/nx-chat-perf.js?v=4" -o chat/nx-chat-perf.js
+          curl -fsSL "$base/chat-actions.js?v=4" -o chat/chat-actions.js
+      - name: Commit chat files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chat/chat.js chat/chat.html chat/nx-chat-perf.js chat/chat-actions.js
+          git commit -m "Fix Show older button"
+          git push
+      - name: Remove this temporary workflow
+        run: |
+          git rm .github/workflows/nx-chat-sync.yml
+          git commit -m "Remove temporary chat sync workflow"
+          git push
