@@ -1,0 +1,44 @@
+name: Refresh handle helper
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-handle-version.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Point the pages at the new helper URL
+        run: |
+          set -e
+          for f in index.html Login/login.html chat/chat.html Settings/newsettings.html; do
+            sed -i 's|nx-handle.js?v=20261213handle1|nx-handle.js?v=20261213handle2|' "$f"
+            grep -q 'nx-handle.js?v=20261213handle2' "$f"
+          done
+
+      - name: Commit, remove this workflow, and deploy
+        run: |
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git rm .github/workflows/nx-handle-version.yml
+          git add index.html Login/login.html chat/chat.html Settings/newsettings.html
+          git commit -m "Load the refreshed @handle helper"
+          git push origin HEAD:main
+          sleep 3
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}' \
+            -w '\nHTTP %{http_code}\n'
