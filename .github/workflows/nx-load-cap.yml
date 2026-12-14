@@ -1,0 +1,44 @@
+# Caps the game loading screen hold at 45 seconds.
+name: Load cap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the cap
+        run: |
+          set -euo pipefail
+          cat > /tmp/cap.js <<'JS'
+          const fs = require('fs');
+          const path = 'JS/main.js';
+          let s = fs.readFileSync(path, 'utf8');
+          const from = '    var began = performance.now();\n    var cap = 45000;\n    if (estSec > 25) cap = Math.min(180000, estSec * 1600);';
+          const to = '    var began = performance.now();\n    /* Never hold the player on this screen longer than this, even if a game\n       keeps a loading word on screen while it waits for a click. */\n    var cap = 45000;';
+          if (s.indexOf(from) === -1) throw new Error('the loading lines are not there');
+          fs.writeFileSync(path, s.replace(from, to));
+          console.log('cap applied');
+          JS
+          node /tmp/cap.js
+
+      - name: Save
+        run: |
+          set -euo pipefail
+          git config user.name "nx-load-time"
+          git config user.email "actions@users.noreply.github.com"
+          git add JS/main.js
+          git commit -m "Cap the loading hold at 45 seconds"
+          git push
+
+      - name: Republish
+        run: |
+          set -euo pipefail
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" -d '{"ref":"main"}'
