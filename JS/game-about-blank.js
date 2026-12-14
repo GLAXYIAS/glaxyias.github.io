@@ -1,4 +1,7 @@
-/* Launch games in a top-level about:blank tab.
+/* Launch games without leaving the launcher behind.
+   No tab cloak: the game opens in this tab (player or game page).
+   With a tab cloak: the game opens in a cloaked about:blank tab and this
+   launcher tab closes, or goes to the cloak page when it cannot close itself.
    Some managed browsers only allow iframes when the top document is about:blank.
    We open the blank tab, capture main.js's existing game shell instead of
    letting it replace the home page, then rebuild the shell with DOM nodes
@@ -635,17 +638,22 @@
          empty popup flashes before the page changes. */
       if (entry && entry.noIframe) return original.apply(this, arguments);
 
-      /* Settings -> Games: the player is off by default. Then the game opens
-         in this tab and replaces the launcher, so no extra tab is left behind.
-         Turn the player on to get the blank-tab shell. A game from another
-         site always needs the guarded tab. */
-      var useIframe = false;
+      /* One rule for every game:
+           - No tab cloak: open the game in this tab. The player may show
+             inside this page, or the game page replaces it.
+           - Tab cloak: open the cloaked game tab, then remove the launcher
+             tab. The cloak is the reason the blank tab exists, so the
+             player switch does not decide this. */
+      var cloak = null;
       try {
-        useIframe = window.localStorage.getItem('nx_use_iframe_v2') === 'true';
+        var savedCloak = window.localStorage.getItem('savedCloak');
+        if (savedCloak && savedCloak !== 'none' && window.NXTabCloak) {
+          cloak = window.NXTabCloak.resolve(savedCloak);
+        }
       } catch (e) {}
-      var forceShell = externalGame(entry);
+      var shellForCloak = !!(cloak && (cloak.title || cloak.image));
 
-      if (!useIframe && !forceShell) return original.apply(this, arguments);
+      if (!shellForCloak) return original.apply(this, arguments);
 
       var popup = null;
       try {
@@ -702,13 +710,11 @@
 
       /* main.js only writes the shell when the player has the iframe option
          on. Turn it on for this one call, then put the player's choice back. */
-      if (forceShell || useIframe) {
-        try {
-          previousSetting = window.localStorage.getItem('nx_use_iframe_v2');
-          window.localStorage.setItem('nx_use_iframe_v2', 'true');
-          settingChanged = true;
-        } catch (e) {}
-      }
+      try {
+        previousSetting = window.localStorage.getItem('nx_use_iframe_v2');
+        window.localStorage.setItem('nx_use_iframe_v2', 'true');
+        settingChanged = true;
+      } catch (e) {}
 
       try {
         doc.open = function () { return doc; };
@@ -741,7 +747,17 @@
         renderShell(popup, popupDoc, shell, entry);
       } catch (e) {
         try { popup.close(); } catch (err) {}
+        return;
       }
+
+      /* The game now lives in its own cloaked tab. Remove the launcher: try
+         to close it, and if the browser refuses (a page cannot close a tab
+         the user opened), send it to the cloak page instead. */
+      try { window.close(); } catch (e) {}
+      var leaveTo = (cloak && cloak.redirect) || 'about:blank';
+      setTimeout(function () {
+        try { window.location.replace(leaveTo); } catch (e) {}
+      }, 250);
     };
 
     window.launchGame.__nxGameAboutBlank = true;

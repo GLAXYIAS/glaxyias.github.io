@@ -181,6 +181,8 @@
     function fillSites() {
       var list = window.NXCloakList;
       if (!sitesGroup || !list || !list.picker) return;
+      if (sitesGroup.getAttribute('data-nx-filled') === '1') return;
+      sitesGroup.setAttribute('data-nx-filled', '1');
       var frag = document.createDocumentFragment();
       for (var i = 0; i < list.picker.length; i++) {
         var site = list.picker[i];

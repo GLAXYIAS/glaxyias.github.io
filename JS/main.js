@@ -145,10 +145,6 @@ function nxFaviconForDomain(domain) {
   return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
 }
 
-function nxHostOf(url) {
-  try { return new URL(String(url || '')).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
-}
-
 /* Work out the tab name and picture. A game cloak wins first, then the school
    cloak names listed in Settings. */
 function nxTabCloakInfo(maskType) {

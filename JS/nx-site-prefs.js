@@ -60,10 +60,6 @@
     apply();
   }
 
-  function iconFor(domain) {
-    return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(domain);
-  }
-
   /* Work out the tab name and picture for a saved cloak. A game cloak
      ("game:<id>") needs the game list, which only the homepage has; there we
      ask main.js. On the Settings page the name and picture were saved next

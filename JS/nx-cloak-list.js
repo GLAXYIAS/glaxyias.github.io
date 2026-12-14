@@ -1,6 +1,6 @@
 /* ONE school-site cloak list for the whole site.
-   The Settings picker and preview, the base tab, game tabs and the
-   auto-launch tab all read this file, so they cannot disagree. */
+   The Settings picker and preview, the site's own tab, the cloaked game tab
+   and the auto-launch tab all read this file, so they cannot disagree. */
 (function () {
   'use strict';
 
