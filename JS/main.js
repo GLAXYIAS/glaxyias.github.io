@@ -1338,8 +1338,9 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     if (waitingForGame) return;
     waitingForGame = true;
     var began = performance.now();
+    /* Never hold the player on this screen longer than this, even if a game
+       keeps a loading word on screen while it waits for a click. */
     var cap = 45000;
-    if (estSec > 25) cap = Math.min(180000, estSec * 1600);
     var calm = 0;
     var poll = setInterval(function () {
       if (done) { clearInterval(poll); return; }
