@@ -576,7 +576,6 @@ function launchGame(gameId) {
     try { return new URL(gameSrc, rootUrl).pathname; } catch (e) { return String(gameId); }
   })();
   const gameKeyJs = String(gameKey).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-  const gameSizeLabel = gameEstimate ? " (&asymp;" + Math.round(gameEstimate[0]) + " MB)" : "";
 
   /* The tab follows the cloak picked in Settings. With no cloak it uses this
      game's own name and cover picture. */
@@ -832,7 +831,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     <div class="logo-graphic">Nx</div>
     <h1 class="logo-text">Glaxyias</h1>
     <div class="logo-subtitle">Bringing You Unblocked Games Since 2025</div>
-    <div class="game-loading-title">Loading ${safeTitle}${gameSizeLabel}</div>
+    <div class="game-loading-title">Loading ${safeTitle}</div>
     <div class="progress-wrap">
       <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
       <div class="progress-meta">
@@ -1309,11 +1308,6 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
       if (full && shown(full)) return true;
       var canvas = d.querySelector('canvas');
       if (canvas && (!canvas.width || !canvas.height)) return true;
-      /* A page with no canvas yet that says it is loading is still loading. */
-      if (!(canvas && shown(canvas)) && d.body) {
-        var bodyText = String(d.body.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 400);
-        if (/(loading|downloading|preparing|initialising|initializing|compiling)/i.test(bodyText) && !/(ready|loaded|complete|finished|click to start)/i.test(bodyText)) return true;
-      }
       var win = frame.contentWindow;
       var vw = win.innerWidth || 800;
       var vh = win.innerHeight || 600;
@@ -1410,7 +1404,16 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
       mbEl.textContent = sizeText || 'Ready';
     }
     if (etaEl) etaEl.textContent = 'Done in ' + fmtTime(secs);
-    saveLoadTime(secs);
+    /* An error page from the server is not a fast game: do not keep its time. */
+    var notTheGame = false;
+    try {
+      var seen = frameDoc();
+      if (seen && seen !== 'other-site' && seen.body) {
+        var headText = String(seen.body.innerText || '').trim().slice(0, 200);
+        if (/file not found|error response/i.test(headText)) notTheGame = true;
+      }
+    } catch (e) {}
+    if (!notTheGame) saveLoadTime(secs);
     setTimeout(function () {
       if (overlay) overlay.classList.add('hide');
     }, 1600);
