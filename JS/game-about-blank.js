@@ -623,24 +623,16 @@
         window.NXSaveGate.whenReady(function () { window.launchGame(gameId); });
         return;
       }
-      if (DIRECT_GAMES[String(gameId)]) {
-        window.location.href = (location.origin || 'https://glaxyias.github.io') + DIRECT_GAMES[String(gameId)];
-        return;
-      }
-
       var entry = null;
       try {
         if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) {
           entry = _0xData.find(function (g) { return g && String(g.id) === String(gameId); });
         }
       } catch (e) {}
-      /* Games that must open in the same tab skip the iframe shell, so no
-         empty popup flashes before the page changes. */
-      if (entry && entry.noIframe) return original.apply(this, arguments);
 
       /* A voice call lives in this page. If a game replaced the page, the
-         call would end. Keep this tab for the call and give the game a new
-         one, so talking while playing keeps working. */
+         call would end. Every launch path below keeps this tab for the call
+         and puts the game in a new tab. */
       var inCall = false;
       try {
         if (typeof window.__nxv === 'function') {
@@ -667,6 +659,33 @@
         } catch (e) {}
       }
 
+      function openGameTab(url) {
+        var tab = null;
+        try { tab = window.open(url, '_blank'); } catch (e) {}
+        if (!tab) return false;
+        try { tab.opener = null; } catch (e) {}
+        return true;
+      }
+
+      /* Cards that leave the site, and games that refuse the player, open as
+         normal pages. During a call they get a new tab, so the call stays. */
+      var directPath = DIRECT_GAMES[String(gameId)];
+      var directUrl = directPath ? new URL(directPath, location.href).href : '';
+      if (inCall) {
+        var callUrl = directUrl || (entry && entry.noIframe ? directSrc(gameId) : '');
+        if (callUrl && openGameTab(callUrl)) return;
+        if (directUrl || (entry && entry.noIframe)) { callNotice(); return; }
+      }
+
+      if (directUrl) {
+        window.location.href = directUrl;
+        return;
+      }
+
+      /* Games that must open in the same tab skip the iframe shell, so no
+         empty popup flashes before the page changes. */
+      if (entry && entry.noIframe) return original.apply(this, arguments);
+
       /* One rule for every game:
            - No tab cloak: open the game in this tab. The player may show
              inside this page, or the game page replaces it.
@@ -691,12 +710,7 @@
       if (inCall && !shellForCloak) {
         var gameUrl = directSrc(gameId);
         if (gameUrl) {
-          var gameWindow = null;
-          try { gameWindow = window.open(gameUrl, '_blank'); } catch (e) {}
-          if (gameWindow) {
-            try { gameWindow.opener = null; } catch (e) {}
-            return;
-          }
+          if (openGameTab(gameUrl)) return;
           callNotice();
           return;
         }

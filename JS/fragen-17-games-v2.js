@@ -7,6 +7,23 @@
     "orbit-kick": "../Games/orbit-kick/index.html"
   };
 
+  /* A live call owns this tab, so these two cards must open a new one. */
+  function callRunning() {
+    var live = false;
+    try {
+      if (typeof window.__nxv === 'function') {
+        var state = window.__nxv();
+        live = !!(state && state.joined);
+      }
+    } catch (e) {}
+    if (!live) {
+      try {
+        live = !!(window.NXCall && typeof window.NXCall.live === 'function' && window.NXCall.live());
+      } catch (e) {}
+    }
+    return live;
+  }
+
   /* ------------------------------------------------ games imported from azgames */
 
   var importedGames = [
@@ -107,11 +124,19 @@
     if (!card) return;
     var url = directGames[String(card.getAttribute("data-game-id"))];
     if (!url) return;
+    if (callRunning()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      var gameTab = null;
+      try { gameTab = window.open(url, '_blank'); } catch (e) {}
+      if (gameTab) { try { gameTab.opener = null; } catch (e) {} }
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
       if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
-      else window.location.assign('/?nxauth=required&next=' + encodeURIComponent(url));
+      else window.location.assign((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(url));
       return;
     }
     window.location.assign(url);
