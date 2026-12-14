@@ -686,6 +686,22 @@
 
       if (!shellForCloak && !inCall) return original.apply(this, arguments);
 
+      /* A call with no cloak only needs the game out of this tab. Open the
+         game's normal page, not the player, so every game still works. */
+      if (inCall && !shellForCloak) {
+        var gameUrl = directSrc(gameId);
+        if (gameUrl) {
+          var gameWindow = null;
+          try { gameWindow = window.open(gameUrl, '_blank'); } catch (e) {}
+          if (gameWindow) {
+            try { gameWindow.opener = null; } catch (e) {}
+            return;
+          }
+          callNotice();
+          return;
+        }
+      }
+
       var popup = null;
       try {
         /* Only this game tab gets the close warning; ordinary blank tabs
