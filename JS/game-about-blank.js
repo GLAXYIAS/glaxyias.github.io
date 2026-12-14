@@ -46,6 +46,7 @@
     };
     var started = nowMs();
     var ready = false;
+    var readyAt = 0;
     var finished = false;
     var phase = 'Connecting…';
     var currentPct = null;
@@ -268,6 +269,15 @@
       var s = Math.ceil(sec % 60);
       return m + 'm ' + s + 's';
     }
+    /* The real time this load took, shown when the game is ready. */
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      if (sec < 60) return (Math.round(sec * 10) / 10).toFixed(1) + 's';
+      var m = Math.floor(sec / 60);
+      var s = Math.round(sec % 60);
+      if (s === 60) { m++; s = 0; }
+      return m + 'm ' + s + 's';
+    }
     function etaSeconds(t) {
       if (ready) return 0;
       var elapsed = (t - started) / 1000;
@@ -369,7 +379,7 @@
         else mbEl.textContent = phase;
       }
       if (etaEl) {
-        if (ready) etaEl.textContent = 'Done';
+        if (ready) etaEl.textContent = 'Done in ' + fmtTime((readyAt - started) / 1000);
         else {
           var e = etaSeconds(t);
           etaEl.textContent = e == null ? 'ETA calculating…' : 'ETA ' + fmtEta(e);
@@ -404,6 +414,7 @@
     function finishWhenReady(t) {
       if (ready) return;
       ready = true;
+      readyAt = t;
       if (mo) { try { mo.disconnect(); } catch (e) {} }
       if (factTimer) { try { popup.clearInterval(factTimer); } catch (e) {} }
       currentPct = 100;

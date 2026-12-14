@@ -431,6 +431,100 @@ function nxShowBannedGameNotice(game) {
 })();
 
 // ========================================================
+// GAME LOAD TIMES
+// ========================================================
+/* How much every game downloads, and how long that takes on a normal 12 Mbit/s
+   connection. Each entry is [megabytes of game files, seconds].
+   The player screen times the real load on the player's own device and saves
+   that number, so from the second launch the ETA is the player's real time. */
+const NX_LOAD_ESTIMATE = {
+  "undead_corridor": [161.1, 108.7],
+  "fireblob": [41.4, 28.9],
+  "zombieroad": [41.4, 28.9],
+  "drift-boss": [38.1, 26.7],
+  "papas-burgeria": [35.1, 24.7],
+  "run-3": [33.4, 23.6],
+  "santa-run": [26.9, 19.2],
+  "age-of-war-2": [26.9, 19.2],
+  "abandoned": [26.9, 19.2],
+  "abandoned-3": [26.9, 19.2],
+  "basketball-legends": [26.9, 19.2],
+  "creeper-world-2": [26.9, 19.2],
+  "flappy-bird": [26.8, 19.2],
+  "binding-of-isaac-demo": [26.8, 19.2],
+  "cellar-door": [26.8, 19.2],
+  "chuzzle": [26.8, 19.2],
+  "curve-ball": [26.8, 19.2],
+  "vex2": [26.8, 19.2],
+  "elytraflight": [25.8, 18.5],
+  "little-alchemy-2": [25.1, 18],
+  "cs-1-6": [23.9, 17.2],
+  "reach-the-core": [20.4, 14.9],
+  "pou": [19.7, 14.5],
+  "codercraft": [18.7, 13.7],
+  "chickencs": [17.4, 12.9],
+  "learn-to-fly-3": [16.7, 12.4],
+  "steep-descent": [16.5, 12.3],
+  "fuchsiax": [16.3, 12.2],
+  "eaglercraft-wasm": [16, 12],
+  "p_tr": [15.2, 11.4],
+  "castle-wars-modern": [14.4, 10.9],
+  "slope": [14, 10.6],
+  "boxing-random": [13.6, 10.3],
+  "big-shot-boxing": [13.2, 10.1],
+  "eaglercraft-nebula": [12.2, 9.4],
+  "bubble-shooter-pirate": [11.1, 8.7],
+  "youarelucky": [11.1, 8.7],
+  "eaglercraft-odd-future": [10.8, 8.5],
+  "idle-dice": [10.2, 8.1],
+  "cleanup-io": [8.9, 7.2],
+  "timeshooter3": [8.4, 6.9],
+  "bigneontowertinysquare": [7.6, 6.4],
+  "ragdoll-archers": [7.4, 6.2],
+  "bigicetowertinysquare": [7.3, 6.1],
+  "y_io": [6.7, 5.7],
+  "balls-and-bricks-good": [6.4, 5.6],
+  "ultimate-mortal-kombat-3": [6.2, 5.5],
+  "b_md": [6, 5.3],
+  "n-gon": [5.2, 4.8],
+  "papas-taco-mia": [5.1, 4.7],
+  "b_bb": [4.7, 4.4],
+  "b_kt": [4.4, 4.2],
+  "asmallworldcup": [3.9, 3.9],
+  "stickman-battle": [3.3, 3.5],
+  "erc_2": [2.9, 3.3],
+  "er_3": [2.9, 3.3],
+  "er_1": [2.9, 3.3],
+  "er_2": [2.9, 3.3],
+  "papas-pizzeria": [2.7, 3.1],
+  "gobble": [2.5, 3],
+  "blackjack": [2.4, 2.9],
+  "akoopas-revenge": [2.2, 2.7],
+  "doodle-jump": [1.8, 2.5],
+  "space-bar-clicker": [1.8, 2.5],
+  "shotout-4": [1.8, 2.5],
+  "strike-force-heroes-3": [1.8, 2.5],
+  "skibidi-in-the-backrooms": [1.8, 2.5],
+  "the-last-stand": [1.8, 2.5],
+  "bank-robbery-2": [1.8, 2.5],
+  "car-king-arena": [1.8, 2.5],
+  "get-on-top": [1.3, 2.2],
+  "crazy-plane-landing": [0.9, 1.9],
+  "t_ts": [0.6, 1.7],
+  "sandboxels": [0.6, 1.7],
+  "2048": [0.5, 1.7],
+  "d_md": [0.4, 1.5],
+  "mx3_s": [0.3, 1.5],
+  "mx3_2": [0.3, 1.5],
+  "mx3": [0.3, 1.5],
+  "mx3_3": [0.3, 1.5],
+  "mx3_p": [0.3, 1.5],
+  "mx3_w": [0.3, 1.5],
+  "v_4": [0.3, 1.5],
+  "space-company": [0.3, 1.5]
+};
+
+// ========================================================
 // CORE GAME LAUNCH ENGINE WITH STABILIZED CONTROLS
 // ========================================================
 function launchGame(gameId) {
@@ -474,6 +568,15 @@ function launchGame(gameId) {
     .replace(/"/g, "&quot;");
   const safeSrc = gameSrc.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const safeSrcJs = gameSrc.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+  /* Load-time data for this game. gameKey names the game in the saved times,
+     so a game keeps its number when it is opened from a different page. */
+  const gameEstimate = (typeof NX_LOAD_ESTIMATE !== "undefined" && NX_LOAD_ESTIMATE[gameId]) || null;
+  const gameKey = (function () {
+    try { return new URL(gameSrc, rootUrl).pathname; } catch (e) { return String(gameId); }
+  })();
+  const gameKeyJs = String(gameKey).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const gameSizeLabel = gameEstimate ? " (&asymp;" + Math.round(gameEstimate[0]) + " MB)" : "";
 
   /* The tab follows the cloak picked in Settings. With no cloak it uses this
      game's own name and cover picture. */
@@ -729,7 +832,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     <div class="logo-graphic">Nx</div>
     <h1 class="logo-text">Glaxyias</h1>
     <div class="logo-subtitle">Bringing You Unblocked Games Since 2025</div>
-    <div class="game-loading-title">Loading ${safeTitle}</div>
+    <div class="game-loading-title">Loading ${safeTitle}${gameSizeLabel}</div>
     <div class="progress-wrap">
       <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
       <div class="progress-meta">
@@ -750,6 +853,10 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
 <script>
 (function () {
   var GAME_SRC = '${safeSrcJs}';
+  /* [megabytes, seconds on a normal connection] for this game, or null. */
+  var GAME_EST = ${JSON.stringify(gameEstimate)};
+  var GAME_KEY = '${gameKeyJs}';
+  var LOAD_TIMES_KEY = 'nx_load_times_v1';
   var HOME_TARGET = 'https://glaxyias.github.io/';
   var POS_KEY = 'nx_back_btn_pos';
 
@@ -1137,17 +1244,138 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
   var lastBytes = 0;
   var lastT = started;
   var speedEma = 0;
+  var shownPct = 0;
+  var done = false;
+
+  /* The time the last load of this game took on this device. */
+  function savedTime() {
+    try {
+      var all = JSON.parse(localStorage.getItem(LOAD_TIMES_KEY) || '{}');
+      var row = all[GAME_KEY];
+      if (row && row.sec > 0) return row.sec;
+    } catch (e) {}
+    return null;
+  }
+  var knownSec = savedTime();
+  /* Seconds this load should take: the player's own last time first, then the
+     measured size of the game at a normal connection speed. 0 means unknown. */
+  var estSec = knownSec ? knownSec : (GAME_EST && GAME_EST[1] ? GAME_EST[1] : 0);
+  /* The measured size of the game's files, shown while it loads. */
+  var sizeText = (GAME_EST && GAME_EST[0] > 0.1) ? '~' + GAME_EST[0].toFixed(1) + ' MB' : '';
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    if (sec < 60) return (Math.round(sec * 10) / 10).toFixed(1) + 's';
+    var m = Math.floor(sec / 60);
+    var s = Math.round(sec % 60);
+    if (s === 60) { m++; s = 0; }
+    return m + 'm ' + s + 's';
+  }
+
+  /* Keep the real time for the next launch of this game on this device. */
+  function saveLoadTime(sec) {
+    try {
+      var all = JSON.parse(localStorage.getItem(LOAD_TIMES_KEY) || '{}');
+      var old = all[GAME_KEY];
+      var keep = old && old.sec > 0 ? old.sec * 0.65 + sec * 0.35 : sec;
+      all[GAME_KEY] = { sec: Math.round(keep * 10) / 10, at: Date.now() };
+      localStorage.setItem(LOAD_TIMES_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  /* A game frame that still shows its own loading screen is not ready. Only
+     games on this site can be looked inside; other sites stay out of reach. */
+  function frameDoc() {
+    try {
+      var d = frame.contentDocument;
+      if (!d || !d.location || d.location.href === 'about:blank') return null;
+      return d;
+    } catch (e) { return 'other-site'; }
+  }
+  function shown(el) {
+    try {
+      var win = frame.contentWindow;
+      var cs = win.getComputedStyle(el);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    } catch (e) { return false; }
+  }
+  function stillLoading(d) {
+    try {
+      var unityBar = d.querySelector('#unity-loading-bar');
+      if (unityBar && shown(unityBar)) return true;
+      var full = d.querySelector('.progress .full');
+      if (full && shown(full)) return true;
+      var canvas = d.querySelector('canvas');
+      if (canvas && (!canvas.width || !canvas.height)) return true;
+      /* A page with no canvas yet that says it is loading is still loading. */
+      if (!(canvas && shown(canvas)) && d.body) {
+        var bodyText = String(d.body.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 400);
+        if (/(loading|downloading|preparing|initialising|initializing|compiling)/i.test(bodyText) && !/(ready|loaded|complete|finished|click to start)/i.test(bodyText)) return true;
+      }
+      var win = frame.contentWindow;
+      var vw = win.innerWidth || 800;
+      var vh = win.innerHeight || 600;
+      var nodes = d.querySelectorAll('[id*="load" i],[class*="load" i],[id*="wait" i],[class*="wait" i]');
+      for (var i = 0; i < nodes.length && i < 40; i++) {
+        var el = nodes[i];
+        if (!shown(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < vw * 0.45 || r.height < vh * 0.45) continue;
+        var txt = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+        if (!txt || txt.length > 160) continue;
+        if (/(loading|downloading|preparing|initialising|initializing|compiling|please wait)/i.test(txt) && !/(ready|loaded|complete|finished)/i.test(txt)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /* Hold the loading screen until the game itself is ready, so the time shown
+     is the time to play, not the time to the first HTML file. */
+  var waitingForGame = false;
+  function waitForGame() {
+    if (waitingForGame) return;
+    waitingForGame = true;
+    var began = performance.now();
+    var cap = 45000;
+    if (estSec > 25) cap = Math.min(180000, estSec * 1600);
+    var calm = 0;
+    var poll = setInterval(function () {
+      if (done) { clearInterval(poll); return; }
+      var d = frameDoc();
+      if (d === 'other-site' || d === null) { clearInterval(poll); finish(); return; }
+      if (stillLoading(d)) { calm = 0; } else { calm++; }
+      /* Two quiet checks in a row, so a page that is still building its
+         first screen is not called ready too early. */
+      if (calm >= 2) { clearInterval(poll); finish(); return; }
+      if (performance.now() - began > cap) { clearInterval(poll); finish(); }
+    }, 300);
+  }
+
+  /* The bar keeps moving while the frame loads, even when the bytes of a game
+     are not visible to this page. */
+  var crawlTimer = setInterval(function () {
+    if (done) { clearInterval(crawlTimer); return; }
+    var elapsed = (performance.now() - started) / 1000;
+    var guess = estSec > 0 ? estSec : 18;
+    var want = 6 + Math.min(90, (elapsed / guess) * 90);
+    if (want > shownPct + 0.5) setProgress(0, 0, want);
+  }, 400);
 
   function setProgress(loaded, total, forcedPct) {
     var pct = 0;
     if (typeof forcedPct === 'number') pct = forcedPct;
     else if (total > 0) pct = Math.min(99, (loaded / total) * 100);
     else pct = Math.min(90, (performance.now() - started) / 200); // soft crawl if unknown size
+    shownPct = pct;
     if (fill) fill.style.width = pct.toFixed(1) + '%';
     if (pctEl) pctEl.textContent = Math.floor(pct) + '%';
 
     if (mbEl) {
-      if (total > 0) mbEl.textContent = fmtMB(loaded) + ' MB / ' + fmtMB(total) + ' MB';
+      if (total > 1) mbEl.textContent = fmtMB(loaded) + ' MB / ' + fmtMB(total) + ' MB';
+      else if (sizeText) mbEl.textContent = sizeText;
+      else if (total > 0) mbEl.textContent = fmtMB(loaded) + ' MB';
       else mbEl.textContent = fmtMB(loaded) + ' MB / ? MB';
     }
 
@@ -1159,28 +1387,32 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
       lastBytes = loaded;
       lastT = now;
     }
-    if (etaEl) {
-      if (total > 0 && speedEma > 500) {
-        etaEl.textContent = 'ETA ' + fmtEta((total - loaded) / speedEma);
-      } else if (pct > 5 && pct < 99) {
-        var elapsed = (now - started) / 1000;
-        var estTotal = elapsed / (pct / 100);
-        etaEl.textContent = 'ETA ' + fmtEta(estTotal - elapsed);
-      } else {
-        etaEl.textContent = 'ETA --';
-      }
+    if (etaEl && !done) {
+      var left = null;
+      if (estSec > 0) left = estSec - (now - started) / 1000;
+      else if (total > 0 && speedEma > 500) left = (total - loaded) / speedEma;
+      if (left == null) etaEl.textContent = 'ETA measuring…';
+      else if (left > 0.6) etaEl.textContent = 'ETA ' + fmtEta(left);
+      else etaEl.textContent = 'Finishing…';
     }
   }
 
+  /* The clock stops when the game is ready, and the real time stays on screen
+     for a moment so the player can read it. */
   function finish() {
+    if (done) return;
     setProgress(1, 1, 100);
-    if (mbEl && mbEl.textContent.indexOf('?') !== -1) {
-      mbEl.textContent = 'Ready';
+    var secs = Math.max(0.1, (performance.now() - started) / 1000);
+    done = true;
+    clearInterval(crawlTimer);
+    if (mbEl) {
+      mbEl.textContent = sizeText || 'Ready';
     }
-    if (etaEl) etaEl.textContent = 'Done';
+    if (etaEl) etaEl.textContent = 'Done in ' + fmtTime(secs);
+    saveLoadTime(secs);
     setTimeout(function () {
       if (overlay) overlay.classList.add('hide');
-    }, 350);
+    }, 1600);
   }
 
   // Try real byte progress via fetch (works when CORS allows — GitHub Pages usually does)
@@ -1222,7 +1454,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     frameLoaded = true;
     clearTimeout(loadTimer);
     hideError();
-    finish();
+    waitForGame();
   }
 
   function startIframe() {
@@ -1275,16 +1507,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
           if (result.done) {
             setProgress(loaded, total || loaded, 45);
             startIframe();
-            // iframe phase: crawl 45% -> 95% until load
-            var phaseStart = performance.now();
-            var tick = setInterval(function () {
-              if (timedOut) return;
-              var p = 45 + Math.min(50, ((performance.now() - phaseStart) / 15000) * 50);
-              setProgress(loaded, total || loaded, p);
-            }, 300);
-            frame.addEventListener('load', function () {
-              clearInterval(tick);
-            });
+            /* The crawl timer now runs the bar until the game is ready. */
             return;
           }
           loaded += result.value.byteLength || 0;
@@ -1294,14 +1517,8 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
       }
       return pump();
     }).catch(function () {
-      // CORS or network — fall back to iframe only + estimated progress
+      // CORS or network — the crawl timer keeps the bar moving.
       startIframe();
-      var phaseStart = performance.now();
-      var tick = setInterval(function () {
-        var p = Math.min(92, ((performance.now() - phaseStart) / 20000) * 92);
-        setProgress(0, 0, p);
-      }, 300);
-      frame.addEventListener('load', function () { clearInterval(tick); });
     });
   } else {
     startIframe();
