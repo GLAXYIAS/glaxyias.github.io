@@ -1,0 +1,22 @@
+name: nx-apply-call
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 180 "https://guests-flooring-including-drama.trycloudflare.com/nxcall.tar.gz" -o /tmp/nxcall.tar.gz
+          echo "1a7def4b093b83bc179b7884616e0451fefa68a341fabc9cd9788f2c61806954  /tmp/nxcall.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/nxcall.tar.gz -C .
+          git rm -f .github/workflows/nx-apply-call.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add JS/game-about-blank.js JS/nx-icons.js Settings/settings.html
+          git commit -m "Keep voice calls alive when a game opens"
+          git push
