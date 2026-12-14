@@ -10,123 +10,294 @@
   :root{
     color-scheme:dark;
     --red:#d23b2e;
+    --amber:#ffca63;
     --paper:#f3e7d8;
     --muted:#b39a91;
+    --ink:#080404;
+    --panel:#100909;
     --line:#3b1d19;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
     margin:0;
-    background:#000;
+    background:var(--ink);
     color:var(--paper);
     font-family:"Trebuchet MS",system-ui,sans-serif;
     overflow:hidden;
   }
+  button{font:inherit}
+  .stage{position:relative;width:100%;height:100%;background:#000}
   #unity-canvas{display:block;width:100%;height:100%;outline:none;background:#000}
-  #loading{
+
+  #select,#loading{
     position:fixed;
     inset:0;
-    z-index:5;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:24px;
+    z-index:4;
+    overflow:auto;
+    padding:clamp(12px,2.4vw,28px);
     background:
-      radial-gradient(ellipse at 12% 12%,rgba(210,59,46,.22),transparent 42%),
-      radial-gradient(ellipse at 88% 88%,rgba(255,202,99,.1),transparent 40%),
-      #080404;
+      radial-gradient(ellipse at 12% 12%,rgba(210,59,46,.2),transparent 38%),
+      radial-gradient(ellipse at 91% 84%,rgba(255,202,99,.09),transparent 35%),
+      #060303;
   }
-  #loading[hidden]{display:none}
-  .card{
-    width:min(520px,100%);
-    padding:34px 30px 30px;
-    border:1px solid var(--line);
-    border-radius:16px;
-    background:rgba(16,9,9,.92);
+  #select[hidden],#loading[hidden]{display:none}
+
+  .shell{
+    width:min(1080px,100%);
+    margin:0 auto;
+    border:1px solid #47231e;
+    background:#0b0707;
     box-shadow:0 30px 90px rgba(0,0,0,.65);
-    text-align:center;
+  }
+  .hero{
+    padding:clamp(24px,5vw,46px);
+    border-bottom:1px solid var(--line);
+    background:
+      linear-gradient(180deg,rgba(6,3,3,.15),#0b0707),
+      radial-gradient(ellipse at 80% 20%,rgba(210,59,46,.28),transparent 55%),
+      #0b0707;
   }
   .kicker{
-    display:block;
-    color:#d4b07d;
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:.2em;
-    text-transform:uppercase;
-    margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;
+    color:#d4b07d;font-size:10px;font-weight:800;
+    letter-spacing:.2em;text-transform:uppercase;margin-bottom:10px;
   }
-  .card h1{
-    margin:0;
+  .kicker::before{content:"";width:20px;height:1px;background:var(--red);box-shadow:0 0 8px var(--red)}
+  .hero h1{
+    margin:0;color:#fff7e9;
     font-family:Impact,"Arial Black",sans-serif;
-    font-size:clamp(34px,6vw,52px);
-    line-height:.92;
-    letter-spacing:.015em;
-    text-transform:uppercase;
-    color:#fff7e9;
+    font-size:clamp(36px,6.4vw,70px);line-height:.88;
+    letter-spacing:.015em;text-transform:uppercase;
     text-shadow:0 3px 0 #4a1511,0 10px 30px rgba(0,0,0,.65);
   }
-  .card h1 em{display:block;font-style:normal;color:var(--red);text-shadow:0 3px 0 #3d0d0a,0 0 28px rgba(210,59,46,.32)}
-  .sub{margin:16px 0 20px;color:var(--muted);font-size:13px;line-height:1.6}
+  .hero h1 span{display:block;color:var(--red);text-shadow:0 3px 0 #3d0d0a,0 0 28px rgba(210,59,46,.32)}
+  .hero p{max-width:430px;margin:14px 0 0;color:#d8c3b3;font-size:13px;line-height:1.6}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .meta span{
+    padding:5px 10px;border:1px solid #5a2c25;border-radius:99px;
+    color:#e8c9a8;background:rgba(24,10,8,.6);font-size:10px;font-weight:700;letter-spacing:.06em;
+  }
+
+  .panel{padding:clamp(18px,3.4vw,30px)}
+  .panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .eyebrow{color:#b08f6e;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .panel h2{margin:4px 0 0;font-size:clamp(20px,3vw,28px);color:#fff4e6}
+  .panel h2 em{color:var(--red);font-style:normal}
+  .note{color:#9b8274;font-size:11px;line-height:1.5;text-align:right}
+  .note b{display:block;color:#e7cfa8}
+
+  .modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .mode{
+    display:flex;flex-direction:column;gap:6px;
+    padding:16px 16px 14px;border:1px solid #3d201b;border-radius:12px;
+    background:linear-gradient(160deg,#150c0a,#0c0706);
+    color:var(--paper);text-decoration:none;
+    transition:border-color .15s ease,transform .15s ease;
+  }
+  .mode:hover,.mode:focus-visible{border-color:var(--tone,#d23b2e);transform:translateY(-2px);outline:none}
+  .mode .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .num{color:#7d6358;font-size:10px;font-weight:800;letter-spacing:.14em}
+  .tone{width:9px;height:9px;border-radius:50%;background:var(--tone,#d23b2e);box-shadow:0 0 12px var(--tone,#d23b2e)}
+  .mode strong{font-size:17px;color:#fff3e4}
+  .mode small{color:#a98e80;font-size:11px;line-height:1.5}
+  .mode .go{margin-top:auto;padding-top:8px;color:var(--tone,#e0a33c);font-size:11px;font-weight:800;letter-spacing:.04em}
+
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:16px;color:#8b7366;font-size:10px}
+  kbd{padding:2px 6px;border:1px solid #4a2a23;border-radius:5px;background:#160c0a;color:#e2c9b3;font:inherit}
+
+  #loading .load-card{
+    width:min(520px,100%);margin:12vh auto 0;padding:30px;
+    border:1px solid var(--line);border-radius:16px;background:rgba(16,9,9,.94);
+    box-shadow:0 30px 90px rgba(0,0,0,.65);text-align:center;
+  }
+  #loading h1{
+    margin:0 0 8px;font-family:Impact,"Arial Black",sans-serif;
+    font-size:clamp(30px,5vw,44px);line-height:.94;text-transform:uppercase;color:#fff7e9;
+    text-shadow:0 3px 0 #4a1511;
+  }
+  #loading h1 span{display:block;color:var(--red)}
+  #loading .sub{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.6}
   .track{height:6px;border-radius:99px;background:#2a1411;overflow:hidden;border:1px solid #46221d}
-  .track .fill{height:100%;width:0;background:linear-gradient(90deg,var(--red),#ffca63);transition:width .25s ease}
+  .track div{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--amber));transition:width .25s ease}
   #status{margin:12px 0 0;font-size:12px;font-weight:700;color:#e7cfb4}
   #error{margin:10px 0 0;font-size:12px;color:#ff9c8a;line-height:1.5}
   #error:empty{display:none}
+
+  #death{
+    position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:rgba(4,2,2,.82);backdrop-filter:blur(5px);
+  }
+  #death[hidden]{display:none}
+  .death-card{
+    width:min(420px,100%);padding:28px 26px;border:1px solid #6d2b22;border-radius:16px;
+    background:#120908;box-shadow:0 30px 90px rgba(0,0,0,.7);text-align:center;
+  }
+  .death-card h2{
+    margin:0 0 8px;font-family:Impact,"Arial Black",sans-serif;
+    font-size:34px;line-height:1;text-transform:uppercase;color:#ffd7c6;text-shadow:0 3px 0 #4a1511;
+  }
+  .death-card p{margin:0 0 18px;color:#d5b3a4;font-size:12px;line-height:1.6}
+  .death-card button{
+    width:100%;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;
+    background:linear-gradient(135deg,#d23b2e,#ff8a4c);color:#1a0906;font-weight:900;font-size:14px;
+  }
+  .death-card small{display:block;margin-top:10px;color:#9e7f70;font-size:10px}
+  #shop-float{
+    position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:6;
+    padding:9px 12px;border:1px solid #6d2b22;border-radius:10px;
+    background:rgba(18,9,8,.9);color:#ffd9c4;font-size:11px;font-weight:800;
+    letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+  #shop-float:hover{border-color:var(--amber);color:#fff}
+  #shop-float[hidden]{display:none}
   #nx-call-launcher{display:none!important}
 </style>
 </head>
 <body>
-  <canvas id="unity-canvas" tabindex="0"></canvas>
+  <main class="stage">
+    <canvas id="unity-canvas" tabindex="0" hidden></canvas>
 
-  <div id="loading">
-    <div class="card">
-      <span class="kicker">Null X &middot; Az Games</span>
-      <h1>Undead<em>Corridor</em></h1>
-      <p class="sub">Hold the line. Reach the door, buy a better gun, and go back in.</p>
-      <div class="track"><div id="fill" class="fill"></div></div>
-      <p id="status" role="status" aria-live="polite">Getting the game ready&hellip;</p>
-      <p id="error"></p>
+    <section id="select" aria-labelledby="hero-title">
+      <div class="shell">
+        <div class="hero">
+          <div class="kicker">Null X &middot; Az Games</div>
+          <h1 id="hero-title">Undead<span>Corridor</span></h1>
+          <p>Hold the line in a city that stopped counting its dead. Pick a mode below and go straight in.</p>
+          <div class="meta"><span>Survival shooter</span><span>8 modes</span><span>No mercy</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">Mode select</span>
+              <h2>Pick your <em>poison</em></h2>
+            </div>
+            <div class="note"><b>One click</b>Choose a mode to launch. No extra step.</div>
+          </div>
+          <div class="modes" id="mode-cards"></div>
+          <div class="foot">
+            <span><kbd>Esc</kbd> while playing returns to this screen.</span>
+            <span>Original mode select &middot; no ads &middot; no redirects</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="loading" hidden>
+      <div class="load-card">
+        <div class="kicker" style="justify-content:center">Loading mode</div>
+        <h1><span id="loading-mode">Training</span></h1>
+        <p class="sub">Pulling on the gloves. The corridor is already waiting.</p>
+        <div class="track"><div id="fill"></div></div>
+        <p id="status" role="status" aria-live="polite">Getting the game ready&hellip;</p>
+        <p id="error"></p>
+      </div>
+    </section>
+
+    <button type="button" id="shop-float" hidden title="Reload the game and return to the weapon shop">Shop</button>
+
+    <div id="death" hidden>
+      <div class="death-card">
+        <h2>You went down</h2>
+        <p>The run is over. Your money is saved. Reloading the shop so you can buy a better gun.</p>
+        <button type="button" id="shop-btn">Back to the shop now</button>
+        <small id="death-count">Reloading in 4 seconds&hellip;</small>
+      </div>
     </div>
-  </div>
+  </main>
 
   <script>
-    var buildUrl = 'Build';
-    var config = {
-      dataUrl: buildUrl + '/undead-corridor-v26041701.data.unityweb',
-      frameworkUrl: buildUrl + '/undead-corridor-v26041701.framework.js.unityweb',
-      codeUrl: buildUrl + '/undead-corridor-v26041701.wasm.unityweb',
-      streamingAssetsUrl: 'StreamingAssets',
-      companyName: 'glaxyias.github.io',
-      productName: 'Undead Corridor',
-      productVersion: '26041701',
-      gameId: 'undead-corridor'
+    var MODE_INFO = {
+      training: { label: 'Training', blurb: 'Every weapon unlocked. Learn the controls before the real thing.', tone: '#7fbf6b' },
+      cleanup: { label: 'Cleanup', blurb: 'Clear the rooms, watch the doors, and keep the building quiet.', tone: '#d39a45' },
+      rooms: { label: 'Rooms', blurb: 'Open every door. One life, no health regen.', tone: '#b482d6' },
+      defense: { label: 'Defense', blurb: 'Hold the barricade while the horde tries to take it apart.', tone: '#4a9fbd' },
+      hospital: { label: 'Hospital', blurb: 'Dark halls and restless patients. The exit is further than it looks.', tone: '#8bb9cf' },
+      street: { label: 'Street', blurb: 'Take the fight outside. Mind the crowd, mind the noise.', tone: '#d0b45a' },
+      rescue: { label: 'Rescue', blurb: 'Get the survivors out before the building fills up.', tone: '#5fc3a0' },
+      waves: { label: 'Waves', blurb: 'They keep coming. You keep shooting. See how long you last.', tone: '#d16b7f' }
     };
+    var MODE_ORDER = ['training', 'cleanup', 'rooms', 'defense', 'hospital', 'street', 'rescue', 'waves'];
+
+    var params = new URLSearchParams(location.search);
+    var requested = params.get('mode');
+    var mode = Object.prototype.hasOwnProperty.call(MODE_INFO, requested || '') ? requested : '';
+    var shouldPlay = params.get('play') === '1' && !!mode;
+    var modeInfo = MODE_INFO[mode] || null;
 
     var canvas = document.getElementById('unity-canvas');
+    var select = document.getElementById('select');
     var loading = document.getElementById('loading');
     var fill = document.getElementById('fill');
     var status = document.getElementById('status');
     var error = document.getElementById('error');
+    var death = document.getElementById('death');
+    var deathCount = document.getElementById('death-count');
+    var shopBtn = document.getElementById('shop-btn');
+
+    if (modeInfo) {
+      document.title = 'Undead Corridor — ' + modeInfo.label;
+      document.getElementById('loading-mode').textContent = modeInfo.label;
+    }
+
+    var cards = document.getElementById('mode-cards');
+    MODE_ORDER.forEach(function (key, index) {
+      var info = MODE_INFO[key];
+      var card = document.createElement('a');
+      card.className = 'mode';
+      card.href = '?mode=' + key + '&play=1';
+      card.dataset.mode = key;
+      card.setAttribute('aria-label', 'Play ' + info.label);
+      card.style.setProperty('--tone', info.tone);
+      card.innerHTML = '<span class="top"><span class="num">' + String(index + 1).padStart(2, '0') + '</span><span class="tone"></span></span><strong>' + info.label + '</strong><small>' + info.blurb + '</small><span class="go">Play mode &rarr;</span>';
+      cards.appendChild(card);
+    });
+
+    function showSelect() {
+      if (started) { location.href = location.pathname; return; }
+      select.hidden = false;
+      loading.hidden = true;
+      canvas.hidden = true;
+      var sf = document.getElementById('shop-float');
+      if (sf) sf.hidden = true;
+    }
+
+    var gameInstance = null;
     var started = false;
 
     function startGame() {
       if (started) return;
       started = true;
+      select.hidden = true;
+      loading.hidden = false;
+      canvas.hidden = false;
+      var buildUrl = 'Build';
+      var config = {
+        dataUrl: buildUrl + '/modes/' + mode + '.data.unityweb?v=setups4',
+        frameworkUrl: buildUrl + '/undead-corridor-v26041701.framework.js.unityweb',
+        codeUrl: buildUrl + '/undead-corridor-v26041701.wasm.unityweb',
+        streamingAssetsUrl: 'StreamingAssets',
+        companyName: 'glaxyias.github.io',
+        productName: 'Undead Corridor',
+        productVersion: '26041701',
+        gameId: 'undead-corridor'
+      };
       var script = document.createElement('script');
       script.src = buildUrl + '/undead-corridor-v26041701.loader.js';
       script.onload = function () {
         createUnityInstance(canvas, config, function (progress) {
           var pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
           fill.style.width = pct + '%';
-          status.textContent = pct < 100 ? 'Preparing the corridor… ' + pct + '%' : 'Opening the game…';
+          status.textContent = pct < 100 ? 'Preparing ' + modeInfo.label + '… ' + pct + '%' : 'Opening the game…';
         }).then(function (instance) {
+          gameInstance = instance;
           window.unityInstance = instance;
           loading.hidden = true;
+          shopFloat.hidden = false;
+          lastInput = Date.now();
           try { canvas.focus(); } catch (e) {}
-          document.addEventListener('pointerdown', function () { try { canvas.focus(); } catch (e) {} }, true);
         }).catch(function (message) {
-          status.textContent = 'Could not start the game.';
+          status.textContent = 'Could not start ' + modeInfo.label + '.';
           error.textContent = String(message);
         });
       };
@@ -137,7 +308,59 @@
       document.body.appendChild(script);
     }
 
-    startGame();
+    var deathShown = false;
+
+    function showDeath() {
+      if (deathShown) return;
+      deathShown = true;
+      death.hidden = false;
+      var left = 4;
+      deathCount.textContent = 'Reloading in ' + left + (left === 1 ? ' second…' : ' seconds…');
+      var tick = setInterval(function () {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(tick);
+          location.reload();
+          return;
+        }
+        deathCount.textContent = 'Reloading in ' + left + (left === 1 ? ' second…' : ' seconds…');
+      }, 1000);
+    }
+
+    shopBtn.addEventListener('click', function () { location.reload(); });
+
+    var shopFloat = document.getElementById('shop-float');
+    var lastInput = Date.now();
+    var timerArmed = false;
+
+    function markInput() {
+      lastInput = Date.now();
+      timerArmed = true;
+    }
+
+    window.addEventListener('pointerdown', markInput, true);
+    window.addEventListener('pointermove', markInput, true);
+    window.addEventListener('keydown', markInput, true);
+
+    shopFloat.addEventListener('click', function () { location.reload(); });
+
+    setInterval(function () {
+      if (!timerArmed || !gameInstance || deathShown || document.hidden) return;
+      if (Date.now() - lastInput > 15000) showDeath();
+    }, 2000);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (select.hidden === false) return;
+      event.preventDefault();
+      showSelect();
+    });
+
+    if (shouldPlay) {
+      startGame();
+    } else {
+      showSelect();
+    }
   </script>
 </body>
 </html>
