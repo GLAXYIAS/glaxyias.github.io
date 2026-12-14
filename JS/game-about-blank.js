@@ -638,12 +638,43 @@
          empty popup flashes before the page changes. */
       if (entry && entry.noIframe) return original.apply(this, arguments);
 
+      /* A voice call lives in this page. If a game replaced the page, the
+         call would end. Keep this tab for the call and give the game a new
+         one, so talking while playing keeps working. */
+      var inCall = false;
+      try {
+        if (typeof window.__nxv === 'function') {
+          var callState = window.__nxv();
+          inCall = !!(callState && callState.joined);
+        }
+      } catch (e) {}
+      if (!inCall) {
+        try {
+          inCall = !!(window.NXCall && typeof window.NXCall.live === 'function' && window.NXCall.live());
+        } catch (e) {}
+      }
+
+      function callNotice() {
+        try {
+          var oldNote = document.getElementById('nx-call-keep-note');
+          if (oldNote) oldNote.remove();
+          var note = document.createElement('div');
+          note.id = 'nx-call-keep-note';
+          note.textContent = 'Allow pop-ups to open a game and keep your call.';
+          note.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;background:#16121f;color:#fff;border:1px solid #6b4fa0;border-radius:12px;padding:12px 18px;font:600 14px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:90vw;text-align:center;';
+          document.body.appendChild(note);
+          setTimeout(function () { try { note.remove(); } catch (e) {} }, 7000);
+        } catch (e) {}
+      }
+
       /* One rule for every game:
            - No tab cloak: open the game in this tab. The player may show
              inside this page, or the game page replaces it.
            - Tab cloak: open the cloaked game tab, then remove the launcher
              tab. The cloak is the reason the blank tab exists, so the
-             player switch does not decide this. */
+             player switch does not decide this.
+           - Voice call running: the call needs this tab, so the game always
+             opens in a new tab and the launcher stays. */
       var cloak = null;
       try {
         var savedCloak = window.localStorage.getItem('savedCloak');
@@ -653,7 +684,7 @@
       } catch (e) {}
       var shellForCloak = !!(cloak && (cloak.title || cloak.image));
 
-      if (!shellForCloak) return original.apply(this, arguments);
+      if (!shellForCloak && !inCall) return original.apply(this, arguments);
 
       var popup = null;
       try {
@@ -667,6 +698,8 @@
       try { window.__nxCloseGuardGameTab = false; } catch (e) {}
       if (!popup || !popup.document) {
         try { if (popup) popup.close(); } catch (e) {}
+        /* Do not send this tab away while a call needs it. */
+        if (inCall) { callNotice(); return; }
         var direct = directSrc(gameId);
         if (direct) { window.location.assign(direct); return; }
         return original.apply(this, arguments);
@@ -677,6 +710,7 @@
         popupDoc = popup.document;
       } catch (e) {
         try { popup.close(); } catch (err) {}
+        if (inCall) { callNotice(); return; }
         return original.apply(this, arguments);
       }
 
@@ -740,6 +774,7 @@
 
       if (!wrote || !shell) {
         try { popup.close(); } catch (e) {}
+        if (inCall) callNotice();
         return;
       }
 
@@ -747,12 +782,15 @@
         renderShell(popup, popupDoc, shell, entry);
       } catch (e) {
         try { popup.close(); } catch (err) {}
+        if (inCall) callNotice();
         return;
       }
 
-      /* The game now lives in its own cloaked tab. Remove the launcher: try
-         to close it, and if the browser refuses (a page cannot close a tab
-         the user opened), send it to the cloak page instead. */
+      /* The game now lives in its own tab. Normally the launcher is removed:
+         close it, and if the browser refuses (a page cannot close a tab the
+         user opened), send it to the cloak page instead. A running call needs
+         this tab, so then the launcher stays and the call keeps going. */
+      if (inCall) return;
       try { window.close(); } catch (e) {}
       var leaveTo = (cloak && cloak.redirect) || 'about:blank';
       setTimeout(function () {
