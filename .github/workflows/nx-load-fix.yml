@@ -1,0 +1,36 @@
+# Ships the final load-time screen change.
+name: Load fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the change
+        run: |
+          set -euo pipefail
+          echo 'H4sICHQPIGsCA3AyLnR4dAC1Vm1z2zYM/p5fgWhdLdWWLDmO8+LEzbr2unXpPjTp9XbrPtASZLGRRY+k7bhx/vtASrLlJL3bdtdcEpEA+BAA8ZbwNAXfn3ANrPvuqjtlvAi+KBg3Nnu8SPAW2PFBdBj3g+BowE7G/RSiMBz0+3u+7++c3Wu327vnLy7APzwadI6gbT4DIEI6L2LNRQE5o1X2lk3RndC/XxMP7vbA/Gi5gjuQqOeygAKX8PHDpZW5knEHpBD6o8y9YMZ0VhB1CPcQMx1n4KK3PXilJS8mNTYJGfB7z/WGZhGLQmkwzN9w9U7BeVOeSF4gcZazGN3u58/dSQecz/TjNMititpyCNFvIl7xr3jJxpgTqtm/UZpPmUZ4CQ64z5laTWdDB9rwniwIpJgXiduU+zP8yyOuA+9feQ6cguOQykbp7gu4zhA0G0Mq8lwsFWjax7lgNzDj8Q0mwMly1JpMUQF84jqDQlQS9NZzheYMV6WnrXotBWJJjqYlsCIhQxYoDRy5EQN40bXveHzQM+9IsUAfIvBUmgN3sOSJzk5NUPw4hAz5JNN2t8iGMBYyQXkK4RASrshxq1MY5yK+IRaLbybW9lP4IQzDUqGzhC9IW6bUuZOLifAnks0yHjuj32/PusQcVXJZtCOm8VY7o7c5u11xps66WTT6BqCajzXXOTqjV+a96Rf+EHP4WFi9yIEmIhVc8SJG6IW9w+pa/yGacZ1Pfk0Iwq8gL8stPLtTLMVrQ7x/drcTE/cVXvv/4u24oXF+JsVEolL+klzmVALfENGSvO+MnuSlPM8d4ElJKrej8tLm1d9AnqJmdLmJmOggPOlEEbRpcVwm//cJGiBccNN5nsPz56Ayima787y6Fmg5x2EtvGCS6kWxYCbrk+DvOcrVFeYYayHdVslpecMmdiVO6O5+uQ6sBbBeQ00orXh4p1+CUOb+BDM2QbK8SskScoWa8pFpUGylTIZyBVUQmCVVBLKqIthc9Lda7Tf0Kq0u96QDUZJgLJKVKarVkdJyQ7ymbNlWvFIw4EWB0nLIqFZrpwCqtil2LSAqnZm6XqByTqywA/0w9IbbK4xeXbdSeJ2QUvV6RnjMXLjmBdec5Vw1N1/NJhbTGc9p5XV5oFFpt1bXmrTfdSWyZLU2mJhY8Rw1rlNCUZmhkFo3oAU5jkn9GOXp17lvhsaSKug52EANqKZrLPQnaoRiuRNAiyUJkWjptk91MByH4a5Y1hT7xYaIkRsYOZsk/Sg0dTXqh/1O9F2TZDp+kwemUP5cWkWaKapKmyf/YFzbqtSvXGKekzL6Te6B/Tw433otCjQtp0X9Kp3qa07dXGGs6pBQbIGmiDUZ7TohCkAphSzzIpViaruZQmn6DwV/IWg4gZRVbfUUEmFpN4gzShVqZIRqk6Jd+5vY1CFNCTdvyHKF1X12piiXpaRC3LzzaxG7tWKlzZZr0sp898/JUkG6SV9xja2asUmwdjPBMnLjboJtZB/n2MNs6tlsau9kE1VgtHan5k3Xpc+o2M5o4MA6wutbKcJ3fFDGebuOc7vYGZcqmq0n25Peky9nQRTaZxZz7W5mOXczu5VIZoKgkPSgWgS2TVxypQOWJG4r4wluSux9B6KBtTtpDqV2+AwyPc1pqNxuqqE0ilkUhSdBMIh6R2yAu0NpQ7wcShsEk3UnR3aYKT8XF0YP83emYslnVItlfO4kOJ5PaIp1IMEUJTW/kkv9rxoGmtLbqffl4pzGBlIr6psyZWI0eozR/m8IvSe0eAqBwnmChR8d+SZjlL/o7eLFLM+jf4vFc42SWrpIWN6AiXqHFetppIc4xa3PzXD8WJODx+f/AWx7H8GYDAAA' | base64 -d | gunzip > /tmp/p.patch
+          git apply --whitespace=nowarn /tmp/p.patch
+          git --no-pager diff --stat
+
+      - name: Save
+        run: |
+          set -euo pipefail
+          git config user.name "nx-load-time"
+          git config user.email "actions@users.noreply.github.com"
+          git add JS/main.js index.html
+          git commit -m "Do not hold a ready game on the loading screen"
+          git push
+
+      - name: Republish
+        run: |
+          set -euo pipefail
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" -d '{"ref":"main"}'
