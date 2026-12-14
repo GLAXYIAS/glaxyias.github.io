@@ -124,25 +124,6 @@
   #error{margin:10px 0 0;font-size:12px;color:#ff9c8a;line-height:1.5}
   #error:empty{display:none}
 
-  #death{
-    position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
-    padding:24px;background:rgba(4,2,2,.82);backdrop-filter:blur(5px);
-  }
-  #death[hidden]{display:none}
-  .death-card{
-    width:min(420px,100%);padding:28px 26px;border:1px solid #6d2b22;border-radius:16px;
-    background:#120908;box-shadow:0 30px 90px rgba(0,0,0,.7);text-align:center;
-  }
-  .death-card h2{
-    margin:0 0 8px;font-family:Impact,"Arial Black",sans-serif;
-    font-size:34px;line-height:1;text-transform:uppercase;color:#ffd7c6;text-shadow:0 3px 0 #4a1511;
-  }
-  .death-card p{margin:0 0 18px;color:#d5b3a4;font-size:12px;line-height:1.6}
-  .death-card button{
-    width:100%;padding:12px 16px;border:0;border-radius:10px;cursor:pointer;
-    background:linear-gradient(135deg,#d23b2e,#ff8a4c);color:#1a0906;font-weight:900;font-size:14px;
-  }
-  .death-card small{display:block;margin-top:10px;color:#9e7f70;font-size:10px}
   #shop-float{
     position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:6;
     padding:9px 12px;border:1px solid #6d2b22;border-radius:10px;
@@ -196,14 +177,6 @@
 
     <button type="button" id="shop-float" hidden title="Reload the game and return to the weapon shop">Shop</button>
 
-    <div id="death" hidden>
-      <div class="death-card">
-        <h2>You went down</h2>
-        <p>The run is over. Your money is saved. Reloading the shop so you can buy a better gun.</p>
-        <button type="button" id="shop-btn">Back to the shop now</button>
-        <small id="death-count">Reloading in 4 seconds&hellip;</small>
-      </div>
-    </div>
   </main>
 
   <script>
@@ -231,9 +204,7 @@
     var fill = document.getElementById('fill');
     var status = document.getElementById('status');
     var error = document.getElementById('error');
-    var death = document.getElementById('death');
-    var deathCount = document.getElementById('death-count');
-    var shopBtn = document.getElementById('shop-btn');
+    var shopFloat = document.getElementById('shop-float');
 
     if (modeInfo) {
       document.title = 'Undead Corridor — ' + modeInfo.label;
@@ -258,8 +229,7 @@
       select.hidden = false;
       loading.hidden = true;
       canvas.hidden = true;
-      var sf = document.getElementById('shop-float');
-      if (sf) sf.hidden = true;
+      shopFloat.hidden = true;
     }
 
     var gameInstance = null;
@@ -294,7 +264,6 @@
           window.unityInstance = instance;
           loading.hidden = true;
           shopFloat.hidden = false;
-          lastInput = Date.now();
           try { canvas.focus(); } catch (e) {}
         }).catch(function (message) {
           status.textContent = 'Could not start ' + modeInfo.label + '.';
@@ -308,46 +277,7 @@
       document.body.appendChild(script);
     }
 
-    var deathShown = false;
-
-    function showDeath() {
-      if (deathShown) return;
-      deathShown = true;
-      death.hidden = false;
-      var left = 4;
-      deathCount.textContent = 'Reloading in ' + left + (left === 1 ? ' second…' : ' seconds…');
-      var tick = setInterval(function () {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(tick);
-          location.reload();
-          return;
-        }
-        deathCount.textContent = 'Reloading in ' + left + (left === 1 ? ' second…' : ' seconds…');
-      }, 1000);
-    }
-
-    shopBtn.addEventListener('click', function () { location.reload(); });
-
-    var shopFloat = document.getElementById('shop-float');
-    var lastInput = Date.now();
-    var timerArmed = false;
-
-    function markInput() {
-      lastInput = Date.now();
-      timerArmed = true;
-    }
-
-    window.addEventListener('pointerdown', markInput, true);
-    window.addEventListener('pointermove', markInput, true);
-    window.addEventListener('keydown', markInput, true);
-
     shopFloat.addEventListener('click', function () { location.reload(); });
-
-    setInterval(function () {
-      if (!timerArmed || !gameInstance || deathShown || document.hidden) return;
-      if (Date.now() - lastInput > 15000) showDeath();
-    }, 2000);
 
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape') return;
