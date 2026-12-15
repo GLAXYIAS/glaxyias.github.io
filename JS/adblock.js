@@ -315,9 +315,9 @@
     var path = location.pathname;
     if (path.indexOf('/chat/') === 0) {
       document.write('<script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"><\/script>');
-      document.write('<script src="/chat/nx-chat-auth.js?v=20261129pm1" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
     } else if (path.indexOf('/Login/') === 0) {
-      document.write('<script src="/chat/nx-chat-auth.js?v=20261129pm1" data-nx-chat-auth="1"><\/script>');
+      document.write('<script src="/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
     }
   } catch (e) {}
 })();

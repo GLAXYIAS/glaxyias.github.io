@@ -161,8 +161,8 @@
     if (!host) return;
     var box = document.createElement('div');
     box.id = 'nx-pm-signin';
-    box.style.cssText = 'margin:10px 0 0;padding:10px 12px;border:1px solid var(--accent, #e07a00);border-radius:8px;background:rgba(224,122,0,0.12);color:var(--text-main, #fff);font-size:13px;';
-    box.innerHTML = 'Your messages need a fresh sign-in. <a href="/Login/login.html" style="color:var(--accent, #e07a00);text-decoration:underline;font-weight:600;">Sign in again</a> and they will load.';
+    box.className = 'nx-pm-signin';
+    box.innerHTML = 'Your messages need a fresh sign-in. <a href="/Login/login.html">Sign in again</a> and they will load.';
     if (layout && layout.parentElement) layout.parentElement.insertBefore(box, layout);
     else host.insertBefore(box, host.firstChild);
   }

@@ -2466,6 +2466,22 @@ window.initializeChatEngine = async function() {
         }
     }
 
+    // Small stamp for the conversation list: time today, weekday this week, else date.
+    function pmStamp(value) {
+        if (!value) return '';
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        if (d.toDateString() === now.toDateString()) {
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const days = Math.round((today - that) / 86400000);
+        if (days > 0 && days < 7) return d.toLocaleDateString([], { weekday: 'short' });
+        return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    }
+
     function renderPmConversationList() {
         const list = document.getElementById('pm-convo-list');
         if (!list) return;
@@ -2480,7 +2496,16 @@ window.initializeChatEngine = async function() {
         });
 
         if (convos.length === 0) {
-            list.innerHTML = `<p class="pm-empty-hint">No conversations yet. Click "+ New PM" to message someone.</p>`;
+            list.innerHTML = `
+                <div class="pm-empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.9 8.9 0 0 1-3.7-.8L3 21l1.9-5.3A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
+                        <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>
+                    </svg>
+                    <strong>No messages yet</strong>
+                    <p>Send a private message to anyone on the site.</p>
+                    <button type="button" class="pm-empty-btn" onclick="document.getElementById('new-pm-btn').click()">New message</button>
+                </div>`;
             return;
         }
 
@@ -2493,6 +2518,8 @@ window.initializeChatEngine = async function() {
                 : (lastAttachment && lastAttachment.isAttachment
                     ? '📷 ' + (lastAttachment.caption || 'Image')
                     : lastText);
+            const lastMine = !!lastMsg && String(lastMsg.sender_username || '').toLowerCase().trim() === String(myUsernameGlobal || '').toLowerCase().trim();
+            const previewLine = (lastMine ? 'You: ' : '') + previewText.replace(/\s+/g, ' ').trim();
             const otherUser = allUsers.find(u => usernameToHandle(u.username) === c.otherHandle);
             const isActive = c.otherHandle === activePmHandle;
             return `
@@ -2502,10 +2529,15 @@ window.initializeChatEngine = async function() {
                         ${nxPresenceDot(otherUser ? otherUser.last_seen : null, 'nx-avatar-dot')}
                     </span>
                     <div class="pm-convo-text">
-                        <div class="pm-convo-name">${c.otherUsername}</div>
-                        <div class="pm-convo-preview">${previewText}</div>
+                        <div class="pm-convo-row">
+                            <span class="pm-convo-name">${c.otherUsername}</span>
+                            <span class="pm-convo-time">${lastMsg ? pmStamp(lastMsg.created_at) : ''}</span>
+                        </div>
+                        <div class="pm-convo-row">
+                            <span class="pm-convo-preview">${previewLine}</span>
+                            ${c.unread > 0 ? `<span class="pm-unread-dot">${c.unread > 9 ? '9+' : c.unread}</span>` : ''}
+                        </div>
                     </div>
-                    ${c.unread > 0 ? '<div class="pm-unread-dot"></div>' : ''}
                 </div>
             `;
         }).join('');
@@ -2556,15 +2588,46 @@ window.initializeChatEngine = async function() {
 
         if (threadTitle) threadTitle.textContent = convo ? convo.otherUsername : otherHandle.replace('@', '');
         const pmStatus = document.getElementById('pm-thread-status');
+        const pmState = document.getElementById('pm-thread-state');
+        const pmAvatar = document.getElementById('pm-thread-avatar');
+        const pmPanel = document.querySelector('.pm-thread-panel');
+        const otherUser = allUsers.find(u => usernameToHandle(u.username) === otherHandle);
+        const presence = typeof nxPresenceState === 'function'
+            ? nxPresenceState(otherUser ? otherUser.last_seen : null)
+            : 'offline';
+        if (pmPanel) pmPanel.classList.toggle('has-thread', !!convo);
+        if (pmAvatar) {
+            if (convo) {
+                pmAvatar.src = pfpForHandle(otherHandle);
+                pmAvatar.alt = convo.otherUsername;
+                pmAvatar.hidden = false;
+            } else {
+                pmAvatar.removeAttribute('src');
+                pmAvatar.hidden = true;
+            }
+        }
         if (pmStatus) {
-            const otherUser = allUsers.find(u => usernameToHandle(u.username) === otherHandle);
             pmStatus.dataset.presenceUser = convo ? convo.otherUsername : otherHandle.replace('@', '');
-            pmStatus.innerHTML = nxPresenceDot(otherUser ? otherUser.last_seen : null);
+            pmStatus.innerHTML = convo ? nxPresenceDot(otherUser ? otherUser.last_seen : null) : '';
+        }
+        if (pmState) {
+            pmState.textContent = !convo
+                ? 'No chat open'
+                : (presence === 'online' ? 'Online now' : (presence === 'idle' ? 'Active recently' : 'Offline'));
+            pmState.className = 'pm-thread-state ' + presence;
         }
         if (threadForm) threadForm.classList.remove('hidden');
 
         if (!convo || convo.messages.length === 0) {
-            threadMessages.innerHTML = `<p class="pm-empty-hint">Send your first message below to start the conversation.</p>`;
+            threadMessages.innerHTML = `
+                <div class="pm-empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="3"/>
+                        <path d="m4 7 8 6 8-6"/>
+                    </svg>
+                    <strong>Say hi${convo && convo.otherUsername ? ' to ' + nxEscapeText(convo.otherUsername) : ''}</strong>
+                    <p>This is the start of your private chat. Send the first message below.</p>
+                </div>`;
             return;
         }
 
