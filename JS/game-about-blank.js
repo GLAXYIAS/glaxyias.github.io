@@ -622,6 +622,28 @@
 
     var original = window.launchGame;
 
+    /* Write the player shell in this tab even when the player switch is off.
+       The player's own choice goes back right after the shell starts. */
+    function launchInShell(ctx, args) {
+      var hadChoice = null;
+      var choiceSaved = false;
+      try {
+        hadChoice = window.localStorage.getItem('nx_use_iframe_v2');
+        window.localStorage.setItem('nx_use_iframe_v2', 'true');
+        choiceSaved = true;
+      } catch (e) {}
+      try {
+        original.apply(ctx, args);
+      } finally {
+        if (choiceSaved) {
+          try {
+            if (hadChoice === null) window.localStorage.removeItem('nx_use_iframe_v2');
+            else window.localStorage.setItem('nx_use_iframe_v2', hadChoice);
+          } catch (e) {}
+        }
+      }
+    }
+
     window.launchGame = function (gameId) {
       if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
         if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
@@ -719,23 +741,7 @@
          own page. With no tab cloak it opens in the player shell in this
          tab, and the shell always asks before the tab closes. */
       if (!shellForCloak && !inCall && external) {
-        var hadIframeChoice = null;
-        var iframeChoiceSaved = false;
-        try {
-          hadIframeChoice = window.localStorage.getItem('nx_use_iframe_v2');
-          window.localStorage.setItem('nx_use_iframe_v2', 'true');
-          iframeChoiceSaved = true;
-        } catch (e) {}
-        try {
-          original.apply(this, arguments);
-        } finally {
-          if (iframeChoiceSaved) {
-            try {
-              if (hadIframeChoice === null) window.localStorage.removeItem('nx_use_iframe_v2');
-              else window.localStorage.setItem('nx_use_iframe_v2', hadIframeChoice);
-            } catch (e) {}
-          }
-        }
+        launchInShell(this, arguments);
         return;
       }
 
@@ -768,6 +774,9 @@
         try { if (popup) popup.close(); } catch (e) {}
         /* Do not send this tab away while a call needs it. */
         if (inCall) { callNotice(); return; }
+        /* Without a pop-up, a game from another site still gets the guarded
+           player shell in this tab instead of a page with no warning. */
+        if (external) { launchInShell(this, arguments); return; }
         var direct = directSrc(gameId);
         if (direct) { window.location.assign(direct); return; }
         return original.apply(this, arguments);

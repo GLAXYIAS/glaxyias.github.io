@@ -1684,6 +1684,15 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     return '';
   });
 
+  /* Put this tab on the site's close guard too. A game from another site
+     cannot reach this tab, so the guard would otherwise not know the tab
+     holds a game. Back To Home counts as a real exit. */
+  try {
+    if (window.nxCloseGuard && window.nxCloseGuard.attachPopup) {
+      window.nxCloseGuard.attachPopup(window);
+    }
+  } catch (e) {}
+
   function showHint(text, durationMs) {
     if (!hint) return;
     if (text) hint.textContent = text;

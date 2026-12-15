@@ -557,8 +557,7 @@
           : "Play " + title + " in your browser. It is a web build of Minecraft that runs on Eaglercraft."),
       image: isClient ? CLIENT_COVER : (isWasm ? WASM_COVER : COVERS[k % COVERS.length]),
       tags: tags,
-      playerModes: ["single", "multiplayer"],
-      noIframe: true
+      playerModes: ["single", "multiplayer"]
     });
   }
 })();
