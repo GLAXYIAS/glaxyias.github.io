@@ -782,6 +782,11 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     font-weight: 800;
 }
 .pm-thread-form .attach-btn { border-radius: 12px; padding: 0 14px; }
+.pm-thread-form textarea { scrollbar-width: thin; scrollbar-color: var(--border-soft) transparent; }
+.pm-thread-form textarea::-webkit-scrollbar { width: 8px; }
+.pm-thread-form textarea::-webkit-scrollbar-button { display: none; }
+.pm-thread-form textarea::-webkit-scrollbar-track { background: transparent; }
+.pm-thread-form textarea::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 8px; }
 .pm-thread-form .image-preview-bar {
     flex: 1 0 100%;
     border-radius: 10px;
