@@ -1,0 +1,134 @@
+# Puts the measured load time of every game into the site, then republishes it.
+name: Load times table
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the helper files
+        run: |
+          set -euo pipefail
+          cat > /tmp/secs.b64 <<'B64'
+          H4sIABGKIGsC/81XW5ruKAjckqCi7H9jUwUYk+5+mHmbnHw5/opci0u3KaKrqbQhrY+2RhvaZm+9SdO2ZhvWbLSJr/HbTXS2jn28
+          A1dA1NTwU2STfk1ZcbpB1sEQrMFErDeTto3MwdONgnZQOm4pJLbgLF2bYWG8pU6CuXi0TMYigWhzKDn41SmmJMb1ibtTJjkr+BvE
+          j5anQ7HWvSkUT+oPTSDTwtrp7TwKP+CBknh81+4M83Nzztocs72fOBUd+Uv6LPriO2m1v3bgWNhOrzptnJvrEqcfzra/gkIuQzab
+          jroF96Zi8yXXMlJ2I8h3kvghgH8gehlZ7fWxt9ajOIP4hyZ05nNlhatTh9cO2KpcttcoK+a5b1buPKJF7YdvY3Hu2rwROcwFaDT7
+          GZf/9CTDschjS4ngN3AOTBlhQ3fR9vSACXzQ9QTl5TrAD5CD+biY4O+zCJhZO24f7D2h7ERvrQcWocyIK1ilM12IqNkfLAmUUOYv
+          hGUqMcoqKkOI9sgjsp3l5M6cqp/paj1RHs6jsJGiwbZ/olYOhigLtsubLyKhC53Wzml+kVAoDsPC8HPEEiG8C1ljqQST34GodfgW
+          BFB7u8xxlHFmyuqfi9t7c0Ia/+MKkgvOh0RYsWi+iIfFXadr3zqXdtepujo3t6qpdqyDbF+tEEKyBTJbpEyswxZnAUkl9/ik7VjP
+          L1ZafHG+I9Ndf6WSQ3l4ktU3r4R0AfNF3wqQNjbKX0EPdvV93i5QuI/OYhI6pNX4ORCV4GO/8mKkf5x301IPPqeEtWdtQZlJPfaH
+          A9SDpRYL+sEDgoP0DJlLikjQECRexmI9V33JmZimYSMu9ijLFrrR28l/JyXJduwkzBZRxO/agajNN5XP2p6WrriOo6xakmylVBou
+          IjcWPVrYk5sPqp9q9q0zgn/wfH9tIt36KOapJPygj/l23OxspsV/ybtIVgaF8kkzvEyooucZ3AqfhV1rVdaopBQgin3zKdRZmsqT
+          6d6ZZBUjC7nL243arFw+cl/YODtoHyu68/bEA4QKS5UX57R9OVMQMEcx4bSgdFR2lsKYyzx42yezwu29QjByrax44RN0aveyK19q
+          u1gfcMrexyYLV0uPMaBQoWckCNgkzB58/shNhsA5tGTVnQlvTdxWFJIncFX0uxInMZNwKhu1WgZtP/5BtWembMxLkoBvUS7ABNb1
+          kwUe5XQm1P2i4pPacmUlWb4zvbFC/1b8nUNIP6DVeTLFT1DYrbxF7SKAD3SjBVi18usrzoHtYbJC+QTMiu9TVJ+5q0rWkyn2Hslu
+          qSll/GfN3Kf4rJimzDNPaRGHrp51KcxfFRdS7kC4M14WrbCnW47rfF+QZzXLINqJRZqQCbsLOZJlpFtd2eOiOtsBa1HU5GxPp2we
+          63ap1M9pSfTrn2cRxYH9bj2Fqz/7ijRD00FWut/TuW9JPx3z5dVYb6Zx7XNsjmgOK1XNb3Ss33r4e1INfn9NWbONfz+Safu/PUxS
+          KfPfQLUYaVCE13c0zcGJyeJ/QPq9yEgRun85bq0P8t/PfEcB6vlNwB+Ussn8tP5SSfbtboU6v6jjGC+33dH8UUc6Lob5p6LfSWAF
+          xtau6oGavPcneZ8uNmKGgRYSnT3HCdZtjCOnNZi/6I/akSwY0jQnycwa/unXS+3oRJhKT1WPtAVZUXI6uuU9K0D3rAwYDqtY2asc
+          5bSTSbRz9PKbU7drozFtyv2Opp/Y/S7aj5QEz7r1kKNRa/8AOTg8/LEPAAA=
+          B64
+          cat > /tmp/apply_times.js <<'JS'
+          /* Put the measured seconds into the site.
+           *
+           * secs.txt holds three digits per game, in the order of the game list in
+           * JS/main.js (1339 games): deciseconds, 000 = no measurement.
+           * This script also adds the "files have stopped arriving" rule to the player's
+           * ready check, and bumps the script version so browsers fetch the new file.
+           *
+           * Run from the repo root: node apply_times.js <path to secs.txt>
+           */
+          const fs = require('fs');
+
+          const secsPath = process.argv[2] || 'secs.txt';
+          const MAIN = 'JS/main.js';
+          const IDX = 'index.html';
+
+          const secs = fs.readFileSync(secsPath, 'utf8').replace(/\s+/g, '');
+          let src = fs.readFileSync(MAIN, 'utf8');
+
+          /* 1. The table. */
+          const dataAt = src.indexOf('_0xData = [');
+          const dataEnd = src.indexOf('];', dataAt) + 1;
+          const games = JSON.parse(src.slice(dataAt + 10, dataEnd));
+          const rows = [];
+          for (let k = 0; k < games.length; k++) {
+            const tenths = parseInt(secs.substr(k * 3, 3), 10) || 0;
+            if (tenths > 0) rows.push([games[k].id, tenths / 10]);
+          }
+          rows.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+          const body = rows.map(([id, s]) => '  "' + id + '": [0, ' + s + '],').join('\n');
+          const block = 'const NX_LOAD_ESTIMATE = {\n' + body + '\n};';
+          const tStart = src.indexOf('const NX_LOAD_ESTIMATE = {');
+          const tEnd = src.indexOf('};', tStart) + 2;
+          if (tStart < 0 || tEnd < 2) throw new Error('table not found');
+          src = src.slice(0, tStart) + block + src.slice(tEnd);
+
+          /* 2. Ready when the files have stopped arriving, not only when a loader hides. */
+          const capLine = '    var cap = 45000;\n    var calm = 0;';
+          if (src.indexOf(capLine) < 0) throw new Error('waitForGame start not found');
+          src = src.replace(
+            capLine,
+            capLine +
+              '\n    /* Files are still arriving while the game\'s resource list keeps growing. */' +
+              '\n    var resCount = -1;\n    var lastFile = performance.now();'
+          );
+          const oldCheck =
+            "      if (d === 'other-site' || d === null) { clearInterval(poll); finish(); return; }\n" +
+            '      if (stillLoading(d)) { calm = 0; } else { calm++; }';
+          if (src.indexOf(oldCheck) < 0) throw new Error('waitForGame check not found');
+          src = src.replace(
+            oldCheck,
+            "      if (d === 'other-site' || d === null) { clearInterval(poll); finish(); return; }\n" +
+              '      try {\n' +
+              "        var n = frame.contentWindow.performance.getEntriesByType('resource').length;\n" +
+              '        if (n !== resCount) { resCount = n; lastFile = performance.now(); }\n' +
+              '      } catch (e) {}\n' +
+              '      /* No new file for 1.2 s means the game has all its files. */\n' +
+              '      var quiet = performance.now() - lastFile > 1200;\n' +
+              '      if (stillLoading(d) || !quiet) { calm = 0; } else { calm++; }'
+          );
+          fs.writeFileSync(MAIN, src);
+
+          /* 3. New script version. */
+          let idx = fs.readFileSync(IDX, 'utf8');
+          idx = idx.replace(/JS\/main\.js\?v=[a-z0-9]+/g, 'JS/main.js?v=20261214loadtime3');
+          fs.writeFileSync(IDX, idx);
+
+          console.log('rows', rows.length, 'games', games.length);
+          JS
+          base64 -d /tmp/secs.b64 | gunzip > /tmp/secs.txt
+          echo 'e4c6d137c35035ebad599b2f408495fc490099f3e84370b3eb4ad0d16888bcad  /tmp/secs.txt' | sha256sum -c -
+
+      - name: Apply the times
+        run: |
+          set -euo pipefail
+          node /tmp/apply_times.js /tmp/secs.txt
+          git --no-pager diff --stat
+
+      - name: Save the change
+        run: |
+          set -euo pipefail
+          git config user.name "nx-load-time"
+          git config user.email "actions@users.noreply.github.com"
+          git add JS/main.js index.html
+          git commit -m "Use the measured load time for every game"
+          git push
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
