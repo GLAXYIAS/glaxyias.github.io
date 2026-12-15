@@ -1,0 +1,118 @@
+# Builds the X-Ray mod for Eaglercraft 26.2, saves it in downloads/, then republishes the site.
+name: Make Eaglercraft 26.2 X-Ray
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-xray.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the mod zip
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, zipfile
+
+          base = "downloads/xray-build"
+          os.makedirs(base + "/assets/minecraft/models/block", exist_ok=True)
+
+          meta = {
+              "id": "xray262",
+              "name": "X-Ray 26.2",
+              "version": "1.0.0",
+              "description": "See ores and caves through the ground in Eaglercraft 26.2.",
+              "authors": ["Glaxyias"],
+              "main": "main.lua",
+              "api": 1,
+              "minecraft": ["26.2", "26.3"],
+              "permissions": ["gl"],
+          }
+          with open(base + "/metadata.json", "w") as f:
+              json.dump(meta, f, indent=2)
+
+          lua = '''-- name: X-Ray 26.2
+          -- id: xray262
+          -- version: 1.0.0
+          -- author: Glaxyias
+          -- description: See ores and caves through the ground in Eaglercraft 26.2.
+          -- permissions: gl
+
+          settings.toggle("enabled", { label = "X-Ray on", default = true })
+
+          hud.add("xray_test", function(ctx)
+            if not settings.enabled then return end
+            if not player.exists() then return end
+            ctx:text("X-Ray 26.2 loaded", 4, 4, "#55FF55")
+          end)
+          '''
+          with open(base + "/main.lua", "w") as f:
+              f.write(lua)
+
+          models = [
+              "stone", "granite", "diorite", "andesite", "tuff", "calcite", "deepslate",
+              "dripstone_block", "netherrack", "basalt", "smooth_basalt", "blackstone",
+              "end_stone", "soul_sand", "soul_soil", "dirt", "coarse_dirt", "rooted_dirt",
+              "grass_block", "grass_block_snow", "mycelium", "podzol", "dirt_path",
+              "gravel", "sand", "red_sand", "clay", "sandstone", "red_sandstone",
+              "smooth_sandstone", "smooth_red_sandstone", "snow_block", "powder_snow",
+              "ice", "packed_ice", "blue_ice", "mud", "packed_mud", "muddy_mangrove_roots",
+              "moss_block", "pale_moss_block", "sulfur", "potent_sulfur", "cinnabar",
+              "magma_block", "nether_wart_block", "warped_wart_block", "obsidian",
+          ]
+          colors = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink",
+                    "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
+          models += [c + "_terracotta" for c in colors]
+          models += ["snow_height" + h for h in ["2", "4", "6", "8", "10", "12", "14"]]
+          models += ["pointed_dripstone"]
+          models += ["pointed_dripstone_" + d + "_" + p for d in ["down", "up"]
+                     for p in ["base", "frustum", "middle", "tip", "tip_merge"]]
+          models += ["sulfur_spike_" + d + "_" + p for d in ["down", "up"]
+                     for p in ["base", "frustum", "middle", "tip", "tip_merge"]]
+
+          for m in models:
+              with open(base + "/assets/minecraft/models/block/" + m + ".json", "w") as f:
+                  f.write('{"textures":{"particle":"minecraft:block/%s"}}' % m)
+
+          out = "downloads/xray-eaglercraft-26.2.zip"
+          if os.path.exists(out):
+              os.remove(out)
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for root, dirs, files in os.walk(base):
+                  dirs.sort()
+                  for name in sorted(files):
+                      full = os.path.join(root, name)
+                      z.write(full, os.path.relpath(full, base))
+          print("built", out, os.path.getsize(out), "bytes")
+          PY
+          rm -rf downloads/xray-build
+          unzip -l downloads/xray-eaglercraft-26.2.zip | tail -3
+
+      - name: Save the mod
+        run: |
+          set -euo pipefail
+          git config user.name "nx-xray"
+          git config user.email "actions@users.noreply.github.com"
+          git add downloads/xray-eaglercraft-26.2.zip
+          if git diff --cached --quiet; then echo "No change"; else
+            git commit -m "Add X-Ray mod for Eaglercraft 26.2"
+            git push
+          fi
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
