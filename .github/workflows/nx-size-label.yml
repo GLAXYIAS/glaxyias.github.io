@@ -14,15 +14,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Apply the change
+      - name: Fix the size line
         run: |
           set -euo pipefail
-          cat > /tmp/p.b64 <<'B64'
-          H4sIAJKMIGsC/5VTXW/aMBR9z6+4YqqApgl2IHylUNRpL5PYy/YHnNhJPBIbOS50rfbfZycgCEUTtRQ5vvee4+NrH8rTFDwv4xrI4PvPQUm48H9XEJ8tHC4oewVKpuE0THyfjGYxxSlghMajkeN5XgvruK7bxq9W4AU4nD1gBG7zg8EEeapIyeAd9pzqfG4J7yLIGc9yXa92eQSxVJSpOaAIKK+2Bfkzh7iQycakSLLJlHwRdA5fEEIO2MFT6G0T/a3oQz35mr3qr1JoJjQsYE107qeFlMpW9cGF7l03cuAELmOLfXfcOgKDe/jBdkxBlcs9dJCPEKyfO7DPmQCdM6j4GwOZAoHMHodXIKSGjZB74cP9oCFuqLXUpIAl4D7YXS6kpaVeP/cKSSijtTCzDwzM5B5SNfyYsaKbwYqK1fRWyS9DeZX9mIwc7wJ2VIVuVtVtk9x+lqcG7F4oaOqMhBAH6FMy3P/L6B679Pd4wzuizP3sTW7LVCpVSUTCfBPp9SOHntuhfvZ+rsvCPOfT4mCHGZoxNgx9Hw0pnY5R2w5n5Y0dzgLWDrNJ8DABt5lWKyvNfo9VovhWQ6WSRYey+CUz/ukAZSlTy8dBk12ao9Tdb1Wf/Pa0WwQoGOMAj2y7NC/Z8COH+zmG0RUV1xiMpTMmPDzxrBkqbxe0+RJSFPhWLl5opiqvlJQUZzQ4CA+p60yXPOLV44kU1UclV/ryD+ur5ykSBQAA
-          B64
-          base64 -d /tmp/p.b64 | gunzip > /tmp/load.patch
-          echo '3a46b96d535c9d68958bcf385bf74bec6f0deb87957376339953a387&&2bfaac68' | sed 's/&&//' | sha256sum -c --quiet -
-          git apply --whitespace=nowarn /tmp/load.patch
+          cat > /tmp/fix.js <<'JS'
+          const fs = require('fs');
+          let s = fs.readFileSync('JS/main.js', 'utf8');
+          const before = "      if (total > 1) mbEl.textContent = fmtMB(loaded) + ' MB / ' + fmtMB(total) + ' MB';\n      else if (sizeText) mbEl.textContent = sizeText;\n      else if (total > 0) mbEl.textContent = fmtMB(loaded) + ' MB';\n      else mbEl.textContent = fmtMB(loaded) + ' MB / ? MB';";
+          const after = "      /* Never show 0.00 MB when the size of a game is not known. */\n      if (total > 1) mbEl.textContent = fmtMB(loaded) + ' MB / ' + fmtMB(total) + ' MB';\n      else if (sizeText) mbEl.textContent = sizeText;\n      else if (loaded > 51200) mbEl.textContent = fmtMB(loaded) + ' MB';\n      else mbEl.textContent = '';";
+          if (s.indexOf(before) < 0) throw new Error('block not found');
+          s = s.replace(before, after);
+          fs.writeFileSync('JS/main.js', s);
+          let idx = fs.readFileSync('index.html', 'utf8');
+          idx = idx.replace(/JS\/main\.js\?v=[a-z0-9]+/g, 'JS/main.js?v=20261214loadtime4');
+          fs.writeFileSync('index.html', idx);
+          console.log('done');
+          JS
+          node /tmp/fix.js
           git --no-pager diff --stat
 
       - name: Save the change
