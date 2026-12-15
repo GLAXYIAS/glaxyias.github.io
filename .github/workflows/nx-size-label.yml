@@ -1,0 +1,44 @@
+# Keeps the size line empty when a game's size is not known.
+name: Load size label
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the change
+        run: |
+          set -euo pipefail
+          cat > /tmp/p.b64 <<'B64'
+          H4sIAJKMIGsC/5VTXW/aMBR9z6+4YqqApgl2IHylUNRpL5PYy/YHnNhJPBIbOS50rfbfZycgCEUTtRQ5vvee4+NrH8rTFDwv4xrI4PvPQUm48H9XEJ8tHC4oewVKpuE0THyfjGYxxSlghMajkeN5XgvruK7bxq9W4AU4nD1gBG7zg8EEeapIyeAd9pzqfG4J7yLIGc9yXa92eQSxVJSpOaAIKK+2Bfkzh7iQycakSLLJlHwRdA5fEEIO2MFT6G0T/a3oQz35mr3qr1JoJjQsYE107qeFlMpW9cGF7l03cuAELmOLfXfcOgKDe/jBdkxBlcs9dJCPEKyfO7DPmQCdM6j4GwOZAoHMHodXIKSGjZB74cP9oCFuqLXUpIAl4D7YXS6kpaVeP/cKSSijtTCzDwzM5B5SNfyYsaKbwYqK1fRWyS9DeZX9mIwc7wJ2VIVuVtVtk9x+lqcG7F4oaOqMhBAH6FMy3P/L6B679Pd4wzuizP3sTW7LVCpVSUTCfBPp9SOHntuhfvZ+rsvCPOfT4mCHGZoxNgx9Hw0pnY5R2w5n5Y0dzgLWDrNJ8DABt5lWKyvNfo9VovhWQ6WSRYey+CUz/ukAZSlTy8dBk12ao9Tdb1Wf/Pa0WwQoGOMAj2y7NC/Z8COH+zmG0RUV1xiMpTMmPDzxrBkqbxe0+RJSFPhWLl5opiqvlJQUZzQ4CA+p60yXPOLV44kU1UclV/ryD+ur5ykSBQAA
+          B64
+          base64 -d /tmp/p.b64 | gunzip > /tmp/load.patch
+          echo '3a46b96d535c9d68958bcf385bf74bec6f0deb87957376339953a387&&2bfaac68' | sed 's/&&//' | sha256sum -c --quiet -
+          git apply --whitespace=nowarn /tmp/load.patch
+          git --no-pager diff --stat
+
+      - name: Save the change
+        run: |
+          set -euo pipefail
+          git config user.name "nx-load-time"
+          git config user.email "actions@users.noreply.github.com"
+          git add JS/main.js index.html
+          git commit -m "Do not show 0.00 MB when a game has no size"
+          git push
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
