@@ -2363,7 +2363,11 @@ window.initializeChatEngine = async function() {
         const fetchSeq = ++pmFetchSeq;
         try {
             const isFirstPmSync = knownPmIds.size === 0;
-            const r = await fetch(`${TURSO_API_BASE}/private-messages`, { headers: TURSO_HEADERS });
+            // The message service only hands out the signed-in user's own threads,
+            // and it needs that name in the address to know whose threads to send.
+            const pmUser = String(myUsernameGlobal || localStorage.getItem('chatUser') || '').trim();
+            if (!pmUser) throw new Error('No signed-in user yet');
+            const r = await fetch(`${TURSO_API_BASE}/private-messages?user=${encodeURIComponent(pmUser)}`, { headers: TURSO_HEADERS });
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const raw = await r.json();
             const allRows = unwrapList(raw, 'messages');
