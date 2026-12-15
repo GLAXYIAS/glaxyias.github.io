@@ -1,0 +1,73 @@
+# Puts the close warning on Eaglercraft games too, then republishes the site.
+name: Game close warning 2
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-close-warning2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the patch
+        run: |
+          set -euo pipefail
+          cat > /tmp/closefix2.patch.xz.b64 <<'B64'
+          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
+          B64
+          base64 -d /tmp/closefix2.patch.xz.b64 | xz -d > /tmp/closefix2.patch
+          echo '862f96aff9147d0821b6b54ae40ebd46f4f027971f430cdbe883af465841d9a9  /tmp/closefix2.patch' | sha256sum -c -
+
+      - name: Apply the patch
+        run: |
+          set -euo pipefail
+          git apply --verbose /tmp/closefix2.patch
+          git --no-pager diff --stat
+
+      - name: Save the change
+        run: |
+          set -euo pipefail
+          git config user.name "nx-close-warning"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html JS/main.js JS/game-about-blank.js JS/nx-icons.js JS/fragen-17-games-v2.js
+          git commit -m "Ask before closing Eaglercraft game tabs too"
+          git push
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
