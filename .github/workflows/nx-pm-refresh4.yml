@@ -26,6 +26,8 @@ jobs:
           Zgpx/ONaZmDIu4IxtrRpHw8FrSIseb8a2fZZaYtANTZ/CPIU6DYUwsvr8XR3Q0du38GBKMAej0R+SB80uUxFhi9sIyYh0u6FK1D4
           48M7/N7EwWK8K+QJGzwQGqc9EnzFqHF+5gH9TvwHPNaNHxbCNKkJeg7Bt2bJwv5WGx0K+yw+E7OSO5S07uviOwLA5+YICMEzTZ9v
           gN+pfagMLyK06YtvQ/ZsRGPWAfj06wgi6zbGjmmagp4gm2YlS/uMNPf77zUzqdxOtYdSqMlbUQbNr1mMsZ+c0FaRe66qTDzncw9B
+          8eOpzV8tT+ZCaMMxuHNXitx6AcDJapya9776hWdVjMuGl3jwGmr574vGkKn/mfcvKa3IhuVwJzBfuha0RFF/Q6yWiLmxKZmZmcGh
+          xlgFWpJGAAAAbvg1cjQzyEIAAaYF0goAAJpdOkWxxGf7AgAAAAAEWVo=
           B64
           base64 -d /tmp/pm4.patch.xz.b64 | xz -d > /tmp/pm4.patch
           echo '8e76c23d733cc7120cbbf62a5e5517940333b48a27de54cb5f2117f9e766a189  /tmp/pm4.patch' | sha256sum -c -
