@@ -1659,6 +1659,31 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
   var hintTimer = null;
   var longPressTimer = null;
 
+  /* Close warning for the in-tab player. The browser asks before this game
+     tab closes, so a game does not stop by accident. The Back To Home button
+     is a deliberate exit, so it marks the leave first. */
+  var closeWarnSkip = false;
+  function skipCloseWarnSoon() {
+    closeWarnSkip = true;
+    try { window.__nxCloseGuardLeave = true; } catch (e) {}
+    try {
+      if (window.__nxCloseGuardTop && window.__nxCloseGuardTop.leaveSoon) {
+        window.__nxCloseGuardTop.leaveSoon();
+      }
+    } catch (e) {}
+    setTimeout(function () {
+      closeWarnSkip = false;
+      try { window.__nxCloseGuardLeave = false; } catch (e) {}
+    }, 2500);
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (closeWarnSkip) return;
+    if (window.__nxCloseGuardLeave) return;
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  });
+
   function showHint(text, durationMs) {
     if (!hint) return;
     if (text) hint.textContent = text;
@@ -1889,6 +1914,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
   }
 
   function navigateBackHome() {
+    skipCloseWarnSoon();
     var sameUrl = false;
     try {
       sameUrl = (window.location.hostname === 'glaxyias.github.io' &&

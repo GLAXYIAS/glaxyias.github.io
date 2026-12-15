@@ -713,12 +713,39 @@
         }
       } catch (e) {}
       var shellForCloak = !!(cloak && (cloak.title || cloak.image));
+      var external = externalGame(entry);
+
+      /* A game on another site cannot load this site's close guard on its
+         own page. With no tab cloak it opens in the player shell in this
+         tab, and the shell always asks before the tab closes. */
+      if (!shellForCloak && !inCall && external) {
+        var hadIframeChoice = null;
+        var iframeChoiceSaved = false;
+        try {
+          hadIframeChoice = window.localStorage.getItem('nx_use_iframe_v2');
+          window.localStorage.setItem('nx_use_iframe_v2', 'true');
+          iframeChoiceSaved = true;
+        } catch (e) {}
+        try {
+          original.apply(this, arguments);
+        } finally {
+          if (iframeChoiceSaved) {
+            try {
+              if (hadIframeChoice === null) window.localStorage.removeItem('nx_use_iframe_v2');
+              else window.localStorage.setItem('nx_use_iframe_v2', hadIframeChoice);
+            } catch (e) {}
+          }
+        }
+        return;
+      }
 
       if (!shellForCloak && !inCall) return original.apply(this, arguments);
 
       /* A call with no cloak only needs the game out of this tab. Open the
-         game's normal page, not the player, so every game still works. */
-      if (inCall && !shellForCloak) {
+         game's normal page, not the player, so every game still works.
+         A game from another site goes to the guarded tab instead, because
+         the other site cannot carry this site's close guard. */
+      if (inCall && !shellForCloak && !external) {
         var gameUrl = directSrc(gameId);
         if (gameUrl) {
           if (openGameTab(gameUrl)) return;
