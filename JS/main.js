@@ -2159,10 +2159,11 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     if (pctEl) pctEl.textContent = Math.floor(pct) + '%';
 
     if (mbEl) {
+      /* Never show 0.00 MB when the size of a game is not known. */
       if (total > 1) mbEl.textContent = fmtMB(loaded) + ' MB / ' + fmtMB(total) + ' MB';
       else if (sizeText) mbEl.textContent = sizeText;
-      else if (total > 0) mbEl.textContent = fmtMB(loaded) + ' MB';
-      else mbEl.textContent = fmtMB(loaded) + ' MB / ? MB';
+      else if (loaded > 51200) mbEl.textContent = fmtMB(loaded) + ' MB';
+      else mbEl.textContent = '';
     }
 
     var now = performance.now();
