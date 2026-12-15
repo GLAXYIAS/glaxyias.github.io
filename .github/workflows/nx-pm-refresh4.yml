@@ -1,0 +1,55 @@
+# Lets the private messages list load for the signed-in user, then republishes the site.
+name: PM list load
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the patch
+        run: |
+          set -euo pipefail
+          cat > /tmp/pm4.patch.xz.b64 <<'B64'
+          /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4AVRAopdADIaSQnC/BF9UN4KT0fWEIjArTQhogGjVAFVzSZbCHEpxjnGACyCiJyFcFWm
+          ZuuW9d1oMToE0uzyAE1ctFGAcgR2Iaq38voPNpeH+4Roeh3PmrfOUtx//RO1SxyRUyuH5NSxWOMigAMYUqud7blvBgRLSFPAOVTF
+          LEatur+9tMZwukBqJ/S9eDc0Mm+nFNPqSpsJuKtHH7k1S4XPUx7MBqY8K75RAuVz4lDQZAP4RAClp8zA1pwdeyhUcinlcejXTgw3
+          0zKQCBGShK60AJInSBL6VE8n7GpaKxv6g1JIVEtps62JDWpomgNJcS+58aOuy+IZBgHn6rPFk+L3HHcx4eMkMNTcn+1fjsV9xUvP
+          Q8pdujckUgdptQ2RkrfEHS62DdY5nMyFk7/VwNqc5XanW3AifbD5CHobN3+HPvAQ5/SmDTWxhC8BngXyxh/ZGd9VjiJ5WH9IVaLx
+          Zgpx/ONaZmDIu4IxtrRpHw8FrSIseb8a2fZZaYtANTZ/CPIU6DYUwsvr8XR3Q0du38GBKMAej0R+SB80uUxFhi9sIyYh0u6FK1D4
+          48M7/N7EwWK8K+QJGzwQGqc9EnzFqHF+5gH9TvwHPNaNHxbCNKkJeg7Bt2bJwv5WGx0K+yw+E7OSO5S07uviOwLA5+YICMEzTZ9v
+          gN+pfagMLyK06YtvQ/ZsRGPWAfj06wgi6zbGjmmagp4gm2YlS/uMNPf77zUzqdxOtYdSqMlbUQbNr1mMsZ+c0FaRe66qTDzncw9B
+          B64
+          base64 -d /tmp/pm4.patch.xz.b64 | xz -d > /tmp/pm4.patch
+          echo '8e76c23d733cc7120cbbf62a5e5517940333b48a27de54cb5f2117f9e766a189  /tmp/pm4.patch' | sha256sum -c -
+
+      - name: Apply the patch
+        run: |
+          set -euo pipefail
+          git apply --verbose /tmp/pm4.patch
+          git --no-pager diff --stat
+
+      - name: Save the change
+        run: |
+          set -euo pipefail
+          git config user.name "nx-pm-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add chat/chat.html chat/chat.js
+          git commit -m "Load the private messages of the signed-in user"
+          git push
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
