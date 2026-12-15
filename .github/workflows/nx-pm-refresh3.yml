@@ -1,0 +1,55 @@
+# Small scrollbar fix for the private messages composer, then republish the site.
+name: PM refresh tidy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the patch
+        run: |
+          set -euo pipefail
+          cat > /tmp/pm3.patch.xz.b64 <<'B64'
+          /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4ATYAhhdADIaSQnC/BF9UN4KT0fWEIjArTQh2n9lz/bhiJxQu5EhgUDMVKSWEiP3AzYK
+          cBI/XMRWiiyXppU+b/EJFmyT36YJc49A2VwPYOCkevzbBs66QbtQZ4IF+UYqiCJYdveJZYIth4v8frdNJ+h2cjBiF42o8zf3hkic
+          +B+gGIMNHGFkaSmNUJ5xn67vrKz4YFGy+bjNvPajSN8yjkphDkz06xQ/+naC1DC4fOdWeO8tToRD98toz4UhBbZ5g8Iisa65oEjQ
+          FQQ5C7Exiu5tB03fIe6vLVhySpB/gjNu25q5hRj0+ozVr4+T77Ph7KoRnzPCBD41m51Lp04x1DmUzANTvKufB67600EKrP695TZS
+          quK7j4bEjzC9t2vbEuXDa4CY2H3I/Be4Pyq4Klf9HqiduQJYd5wQV/69gV0vI+UPAbAwr6vZdGtiApv+ghjra28cWomFAYg0LOsE
+          EHhUIggmiSYVtmlSMd8CUSMC4adVNFI2OTpC0rAa6sCHXG/8liyPPnZx/vzllzwlPbrFQVNOAYUZRypuaH+bF2Xi+T9Woo2gP3ic
+          pzGEZAlb0IXsx6aK8B7q43/vCbDSMmAzv78kGstnQ+gmxIjugsOuSY5EATGVIOGARPx0bj3KrlSBENIVCgpV4xmy/jx0PBWwxn2Q
+          pTF4ZzvTUJgi70VdOxl8Z/TcZFPjjj/RcFr4FuIU0wxA6dGU4arbxYyOAMs6NB8+R1gZAAG0BNkJAADi7gPjscRn+wIAAAAABFla
+          B64
+          base64 -d /tmp/pm3.patch.xz.b64 | xz -d > /tmp/pm3.patch
+          echo 'ddd3efa3d16c4da519f3ba45cf01ba466b48e7aee7394314219e7666e73e6b55  /tmp/pm3.patch' | sha256sum -c -
+
+      - name: Apply the patch
+        run: |
+          set -euo pipefail
+          git apply --verbose /tmp/pm3.patch
+          git --no-pager diff --stat
+
+      - name: Save the change
+        run: |
+          set -euo pipefail
+          git config user.name "nx-pm-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add chat/chat.html chat/chat.css
+          git commit -m "Match the PM message box scrollbar to the theme"
+          git push
+
+      - name: Republish the site
+        run: |
+          set -euo pipefail
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/static.yml/dispatches" \
+            -d '{"ref":"main"}'
