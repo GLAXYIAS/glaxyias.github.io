@@ -515,10 +515,13 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
 /* ==========================================================================
    PERSONAL MESSAGES (PMs)
    ========================================================================== */
+#pms-view { flex-direction: column; }
+
 .pm-layout {
     display: flex;
     gap: 14px;
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 14px;
     box-sizing: border-box;
     background:
@@ -584,6 +587,7 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     scrollbar-color: var(--border-soft) transparent;
 }
 .pm-convo-list::-webkit-scrollbar { width: 8px; }
+.pm-convo-list::-webkit-scrollbar-button { display: none; }
 .pm-convo-list::-webkit-scrollbar-track { background: transparent; }
 .pm-convo-list::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 8px; }
 .pm-convo-list::-webkit-scrollbar-thumb:hover { background: var(--accent-border); }
@@ -733,6 +737,7 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     min-height: 0;
     padding: 18px 18px 10px;
     gap: 12px;
+    scrollbar-gutter: stable;
     background:
         radial-gradient(120% 70% at 100% 0, var(--accent-soft), rgba(0, 0, 0, 0) 55%),
         rgba(0, 0, 0, 0.2);
@@ -740,6 +745,7 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     scrollbar-color: var(--border-soft) transparent;
 }
 .pm-thread-messages::-webkit-scrollbar { width: 8px; }
+.pm-thread-messages::-webkit-scrollbar-button { display: none; }
 .pm-thread-messages::-webkit-scrollbar-track { background: transparent; }
 .pm-thread-messages::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 8px; }
 .pm-thread-messages::-webkit-scrollbar-thumb:hover { background: var(--accent-border); }
@@ -861,6 +867,7 @@ input:checked + .slider::before { transform: translateX(20px); background-color:
     scrollbar-color: var(--border-soft) transparent;
 }
 .pm-user-search-results::-webkit-scrollbar { width: 8px; }
+.pm-user-search-results::-webkit-scrollbar-button { display: none; }
 .pm-user-search-results::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 8px; }
 
 .pm-user-result-item {

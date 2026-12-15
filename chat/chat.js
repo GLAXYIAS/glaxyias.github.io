@@ -2128,7 +2128,7 @@ window.initializeChatEngine = async function() {
         }
         else if (target === 'pms') {
             const pmsView = document.getElementById('pms-view');
-            if (pmsView) pmsView.style.display = 'block';
+            if (pmsView) pmsView.style.display = 'flex';
             const pmsTab = document.getElementById('chan-pms');
             if (pmsTab) pmsTab.classList.add('active');
             if (allUsers.length === 0) fetchAllUsers();
