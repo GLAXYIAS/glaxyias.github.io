@@ -1,6 +1,6 @@
 -- name: X-Ray 26.2
 -- id: xray262
--- version: 1.2.0
+-- version: 1.3.0
 -- author: Glaxyias
 -- description: Toggle X-Ray on and off with the X key.
 
