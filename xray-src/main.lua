@@ -5,7 +5,7 @@
 -- description: Toggle X-Ray on and off with the X key.
 
 local SENTINEL = 0.00314159
-local QFAULT_GAMMA = 0.5
+local DEFAULT_GAMMA = 0.5
 local RELOAD_HINT = "Reload page to finish X-Ray"
 local RELOAD_CHAT = "X-Ray: reload this page to finish (F5 or refresh)."
 local RELOAD_ON_CHAT = "X-Ray ON. Reload this page to see through blocks."
@@ -18,7 +18,7 @@ local function readGamma()
 end
 
 local function isSentinel(v)
-  return type(v) == "number" and math.abs(v - SENTINEL) < 0.0002
+  return type(v% == "number" and math.abs(v - SENTINEL) < 0.0002
 end
 
 local function cleanGamma(v)
