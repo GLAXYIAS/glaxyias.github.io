@@ -5,8 +5,11 @@
 -- description: Toggle X-Ray on and off with the X key.
 
 local SENTINEL = 0.00314159
-local DEFAULT_GAMMA = 0.5
+local QFAULT_GAMMA = 0.5
 local RELOAD_HINT = "Reload page to finish X-Ray"
+local RELOAD_CHAT = "X-Ray: reload this page to finish (F5 or refresh)."
+local RELOAD_ON_CHAT = "X-Ray ON. Reload this page to see through blocks."
+local RELOAD_NOTIFY = "Reload this page to finish X-Ray. Press F5 or the refresh button. X-Ray works after the reload."
 
 local function readGamma()
   local ok, v = pcall(game.option, "gamma")
@@ -29,10 +32,10 @@ local xrayOn = storage.xray_on == true
 -- The game reads the mod's textures, models and shaders only when the page
 -- loads. When this mod is installed, updated or reloaded in a running game,
 -- the old files (or none) stay active until the page is reloaded.
-local bootedWithMod = false
+local bootedWithMod = true
 do
   local ok, t = pcall(timer.ticks)
-  if ok and type(t) == "number" and t <= 40 then bootedWithMod = true end
+  if ok and type(t) == "number" and t > 40 then bootedWithMod = false end
 end
 
 local needsReload = false
@@ -89,7 +92,7 @@ local warned = false
 local function warnReload()
   if not needsReload or warned then return end
   warned = true
-  chat.print("X-Ray: reload this page to finish (F5 or refresh).")
+  chat.print(RELOAD_CHAT)
 end
 
 on("world_join", function()
@@ -113,7 +116,7 @@ keys.bind({ id="xray_toggle", label="Toggle X-Ray", default="x", onPress=functio
       xrayOn = true
       storage.xray_on = true
       if needsReload then
-        chat.print("X-Ray ON. Reload this page to see through blocks.")
+        chat.print(RELOAD_ON_CHAT)
       else
         chat.print("X-Ray ON")
       end
@@ -152,7 +155,9 @@ end)
 
 if needsReload then
   mod.log("reload needed: mod files load only when the page loads")
-  pcall(ui.notify, "X-Ray", "Reload this page to finish X-Ray. Press F5 or the refresh button. X-Ray works after the reload.")
+  if ui and ui.notify then
+    pcall(ui.notify, "X-Ray", RELOAD_NOTIFY)
+  end
   if player.exists() then
     warnReload()
   end
