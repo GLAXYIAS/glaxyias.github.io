@@ -37,8 +37,13 @@ float parabolicMixFactor(float level) {
 
 void main() {
     // X-Ray toggle: X-Ray ON sets the gamma option to the sentinel value 0.00314159.
-    // While on, the lightmap alpha is 0.5; the terrain shader reads that alpha as the toggle flag.
+    // While on, the lightmap is white with alpha 0.5. The terrain shader reads the
+    // alpha as the toggle flag, and white RGB makes buried ores fully bright.
     float xrayOn = step(abs(lightmapInfo.BrightnessFactor - 0.00314159), 0.0002);
+    if (xrayOn > 0.5) {
+        fragColor = vec4(1.0, 1.0, 1.0, 0.5);
+        return;
+    }
 
     // Calculate block and sky brightness levels based on texture coordinates
     float block_level = floor(texCoord.x * 16.0) / 15.0;
@@ -64,11 +69,11 @@ void main() {
     // Apply darkness effect scale
     color = color - vec3(lightmapInfo.DarknessScale);
 
-    // Apply brightness (use full brightness while X-Ray is on)
+    // Apply brightness
     color = clamp(color, 0.0, 1.0);
     vec3 notGamma = notGamma(color);
-    float brightnessFactor = mix(lightmapInfo.BrightnessFactor, 1.0, xrayOn);
+    float brightnessFactor = lightmapInfo.BrightnessFactor;
     color = mix(color, notGamma, brightnessFactor);
 
-    fragColor = vec4(color, 1.0 - 0.5 * xrayOn);
+    fragColor = vec4(color, 1.0);
 }
