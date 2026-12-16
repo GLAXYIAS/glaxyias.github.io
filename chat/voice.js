@@ -1588,6 +1588,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
        screen instead of leaving them on the invite. */
     if (EMBED_PUBLIC) {
       /* Back to the public room, ready to join again from the panel. */
+      callMode = 'open';
       privateCode = newCode();
       room = safeRoom(NXV_EMBED.room);
     } else {
@@ -1612,12 +1613,14 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   function fatal(message) {
     state.intentionalClose = true;
     state.joined = false;
+    state.connecting = false;
     closeWs();
     closeAllPeers();
     stopLocal();
     stopHeartbeat();
     clearLive();
     try { sessionStorage.removeItem(RETURN_KEY); } catch (e) { /* ignore */ }
+    dupeDismissed = false;
     clearTimeout(state.wsRetryTimer);
     state.wsRetryTimer = null;
     state.myId = '';
@@ -1630,9 +1633,23 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     selfTile = null;
     els.remoteName.classList.add('hidden');
     els.remoteMute.classList.add('hidden');
+    /* Clear the invitation so a full-room error does not leave the visitor
+       stuck with only join buttons that retry the same full room. */
+    invited = false;
+    startedHere = true;
+    if (EMBED_PUBLIC) {
+      callMode = 'open';
+      privateCode = newCode();
+      room = safeRoom(NXV_EMBED.room);
+    } else {
+      if (callMode === 'private') privateCode = newCode();
+      room = '';
+    }
+    els.codeInput.value = '';
+    syncUrl(true);
     setPhase('error');
-    showJoinError(message);
     renderJoinCard();
+    showJoinError(message);
     updateUI();
     state.intentionalClose = false;
     /* The call is over, so the panel's number must stop counting this page. */
