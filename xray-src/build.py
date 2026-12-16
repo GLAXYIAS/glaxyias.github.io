@@ -99,13 +99,13 @@ os.makedirs(base + "/assets/minecraft/shaders/core", exist_ok=True)
 meta = {
     "id": "xray262",
     "name": "X-Ray 26.2",
-    "version": "1.3.0",
-    "description": "Toggle X-Ray on and off with the X key in Eaglercraft 26.2.",
+    "version": "1.4.0",
+    "description": "Toggle X-Ray on and off with the X key in Eaglercraft 26.2. Reload the page after installing.",
     "authors": ["Glaxyias"],
     "icon": "icon.png",
     "main": "main.lua",
     "api": 1,
-    "minecraft": ["26.2", "26.3"],
+    "minecraft": ["26.2"],
 }
 with open(base + "/metadata.json", "w") as f:
     json.dump(meta, f, indent=2)
