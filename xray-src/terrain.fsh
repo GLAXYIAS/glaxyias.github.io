@@ -89,12 +89,24 @@ vec4 sampleRGSS(sampler2D source, vec2 uv, vec2 pixelSize) {
 void main() {
     // X-Ray toggle: the lightmap shader writes alpha 0.5 on all texels while X-Ray is on.
     float xrayAlphaProbe = texelFetch(Sampler2, ivec2(0), 0).a;
-    if (xrayAlphaProbe < 0.75) {
-        ivec2 xraySize = max(TextureSize, ivec2(1));
-        ivec2 xrayTexel = clamp(ivec2(floor(texCoord0 * vec2(xraySize))), ivec2(0), xraySize - 1);
-        float xrayAlpha = texelFetch(Sampler0, xrayTexel, 0).a;
-        // Marked filler-block textures use alpha 254/255 (or 188/255 for uniform-alpha textures).
-        if (abs(xrayAlpha - 0.99607843) < 0.0025 || abs(xrayAlpha - 0.7372549) < 0.0025) {
+    bool xrayOn = xrayAlphaProbe < 0.75;
+
+    ivec2 xraySize = max(TextureSize, ivec2(1));
+    ivec2 xrayTexel = clamp(ivec2(floor(texCoord0 * vec2(xraySize))), ivec2(0), xraySize - 1);
+    float xrayAlpha = texelFetch(Sampler0, xrayTexel, 0).a;
+
+    // Alpha markers written by build.py:
+    //   254 / 188 = filler wireframe line (keep while X-Ray is on)
+    //   253 / 187 = filler interior (discard while X-Ray is on)
+    //   252       = ore inner cube (discard while X-Ray is off)
+    bool fillerInterior = abs(xrayAlpha - 0.99215686) < 0.0025 || abs(xrayAlpha - 0.73333333) < 0.0025;
+    bool oreInner = abs(xrayAlpha - 0.98823529) < 0.0025;
+    if (xrayOn) {
+        if (fillerInterior) {
+            discard;
+        }
+    } else {
+        if (oreInner) {
             discard;
         }
     }
@@ -104,11 +116,16 @@ void main() {
 #else
     vec4 color = (UseRgss == 1 ? sampleRGSS(Sampler0, texCoord0, 1.0f / vec2(TextureSize)) : sampleNearest(Sampler0, texCoord0, 1.0f / vec2(TextureSize))) * vertexColor;
 #endif
-    color = mix(FogColor * vec4(1, 1, 1, color.a), color, ChunkVisibility);
 #ifdef ALPHA_CUTOUT
     if (color.a < ALPHA_CUTOUT) {
         discard;
     }
 #endif
-    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+    if (xrayOn) {
+        // No fog or chunk fade tint while X-Ray is on, so ores stay clear up to render distance.
+        fragColor = color;
+    } else {
+        color = mix(FogColor * vec4(1, 1, 1, color.a), color, ChunkVisibility);
+        fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+    }
 }
