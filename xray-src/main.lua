@@ -18,7 +18,7 @@ local function readGamma()
 end
 
 local function isSentinel(v)
-  return type(v% == "number" and math.abs(v - SENTINEL) < 0.0002
+  return type(v) == "number" and math.abs(v - SENTINEL) < 0.0002
 end
 
 local function cleanGamma(v)
