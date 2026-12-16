@@ -1,11 +1,12 @@
 -- name: X-Ray 26.2
 -- id: xray262
--- version: 1.3.0
+-- version: 1.4.0
 -- author: Glaxyias
 -- description: Toggle X-Ray on and off with the X key.
 
 local SENTINEL = 0.00314159
 local DEFAULT_GAMMA = 0.5
+local RELOAD_HINT = "Reload page to finish X-Ray"
 
 local function readGamma()
   local ok, v = pcall(game.option, "gamma")
@@ -24,6 +25,29 @@ end
 
 local savedGamma = cleanGamma(storage.saved_gamma)
 local xrayOn = storage.xray_on == true
+
+-- The game reads the mod's textures, models and shaders only when the page
+-- loads. When this mod is installed, updated or reloaded in a running game,
+-- the old files (or none) stay active until the page is reloaded.
+local bootedWithMod = false
+do
+  local ok, t = pcall(timer.ticks)
+  if ok and type(t) == "number" and t <= 40 then bootedWithMod = true end
+end
+
+local needsReload = false
+if bootedWithMod then
+  storage.boot_version = mod.version
+  pcall(mod.save)
+else
+  needsReload = storage.boot_version ~= mod.version
+  -- Updating from 1.3.0 or older clears xray_on when the old copy unloads.
+  -- If X-Ray was used before, keep it on so it starts once the page reloads.
+  if needsReload and not xrayOn and cleanGamma(storage.saved_gamma) then
+    xrayOn = true
+    storage.xray_on = true
+  end
+end
 
 local function restoreGamma()
   local target = cleanGamma(savedGamma) or DEFAULT_GAMMA
@@ -61,6 +85,22 @@ do
   end
 end
 
+local warned = false
+local function warnReload()
+  if not needsReload or warned then return end
+  warned = true
+  chat.print("X-Ray: reload this page to finish (F5 or refresh).")
+end
+
+on("world_join", function()
+  if needsReload then
+    warned = false
+    timer.after(1.5, function()
+      if needsReload and player.exists() then warnReload() end
+    end)
+  end
+end)
+
 keys.bind({ id="xray_toggle", label="Toggle X-Ray", default="x", onPress=function()
   if xrayOn then
     local restored = restoreGamma()
@@ -72,7 +112,11 @@ keys.bind({ id="xray_toggle", label="Toggle X-Ray", default="x", onPress=functio
     if enableXray() then
       xrayOn = true
       storage.xray_on = true
-      chat.print("X-Ray ON")
+      if needsReload then
+        chat.print("X-Ray ON. Reload this page to see through blocks.")
+      else
+        chat.print("X-Ray ON")
+      end
       mod.log("toggle -> true gamma", tostring(readGamma()))
     else
       xrayOn = false
@@ -87,16 +131,31 @@ on("unload", function()
   mod.log("unload hook, xrayOn", tostring(xrayOn), "gamma", tostring(readGamma()))
   if xrayOn then
     local restored = restoreGamma()
-    xrayOn = false
-    storage.xray_on = false
     mod.log("unload restored gamma", tostring(restored))
   end
+  pcall(mod.save)
 end)
 
 hud.add("xray_badge", function(ctx)
-  if xrayOn and player.exists() then
-    ctx:text("X-Ray ON", 4, 22, "#55FF55", true)
+  if not player.exists() then return end
+  local y = 38
+  if xrayOn then
+    ctx:text("X-Ray ON", 4, y, "#55FF55", true)
+    y = y + 12
+  end
+  if needsReload then
+    local w = ctx:textWidth(RELOAD_HINT)
+    ctx:rect(2, y - 2, w + 6, 12, "#90000000")
+    ctx:text(RELOAD_HINT, 5, y, "#FFFF55", false)
   end
 end)
 
-mod.log("loaded, xrayOn", tostring(xrayOn), "gamma", tostring(readGamma()))
+if needsReload then
+  mod.log("reload needed: mod files load only when the page loads")
+  pcall(ui.notify, "X-Ray", "Reload this page to finish X-Ray. Press F5 or the refresh button. X-Ray works after the reload.")
+  if player.exists() then
+    warnReload()
+  end
+end
+
+mod.log("loaded, xrayOn", tostring(xrayOn), "gamma", tostring(readGamma()), "needsReload", tostring(needsReload))
