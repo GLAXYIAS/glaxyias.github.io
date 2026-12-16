@@ -54,6 +54,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   var EMBED_PUBLIC = !!(EMBED && NXV_EMBED.public);
 
   var PROD_SERVER = 'wss://nx-voice-room.jlsniperelite4.workers.dev';
+  var MAX_PEOPLE = 6;
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
   var LIVE_KEY = 'nxCallLive';
   var RETURN_KEY = 'nxvCallReturn';
@@ -72,6 +73,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   var params = new URLSearchParams(EMBED ? '' : window.location.search);
   var myWinId = randomId();
   var server = serverBase(params.get('server'));
+  /* A local test of the in-page panel can point it at a local call server. */
+  if (EMBED && isLoopback() && typeof window.NX_SERVER === 'string') server = serverBase(window.NX_SERVER);
   var myName = savedName();
   var urlName = safeName(params.get('name'));
   if (urlName) myName = urlName;
@@ -135,29 +138,23 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     intentionalClose: false,
     attempt: 0,
     myId: '',
-    peerId: '',
-    peerName: '',
-    offerer: false,
-    pc: null,
-    audioSender: null,
-    videoSender: null,
-    pendingIce: [],
+    peers: {},
     micOn: true,
     camOn: false,
     sharing: false,
     soundOn: true,
-    peerMedia: { mic: true, cam: true, screen: false },
+    speakerId: '',
     startedAt: 0,
-    peerRetry: 0,
+    connectHintTimer: null,
+    connectHintShown: false,
     wsRetryTimer: null,
-    peerTimer: null,
     pingTimer: null,
     heartbeatTimer: null,
     lastMessageAt: 0
   };
 
   var localStream = new MediaStream();
-  var remoteStream = new MediaStream();
+  var selfTile = null;
   var micTrack = null;
   var camTrack = null;
   var screenTrack = null;
@@ -237,12 +234,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     roomCode: byId('nxv-room-code'),
     copy: byId('nxv-copy'),
     copyTop: byId('nxv-copy-top'),
-    meAvatar: byId('nxv-me-avatar'),
-    meName: byId('nxv-me-name'),
-    meState: byId('nxv-me-state'),
-    friendAvatar: byId('nxv-friend-avatar'),
-    friendName: byId('nxv-friend-name'),
-    friendState: byId('nxv-friend-state'),
+    people: byId('nxv-people'),
+    peopleCount: byId('nxv-people-count'),
+    gallery: byId('nxv-gallery'),
     toast: byId('nxv-toast'),
     dupe: byId('nxv-dupe'),
     dupeJoin: byId('nxv-dupe-join')
@@ -487,17 +481,34 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     return document.querySelector(EMBED ? '#nx-call-overlay .nxv-stage' : '.nxv-stage');
   }
 
+  function hasRemoteMedia() {
+    return peerList().some(function (peer) { return peer.remoteStream.getTracks().length > 0; });
+  }
+
+  function remoteVideos() {
+    var list = [];
+    if (!state.joined) return list;
+    var peers = peerList();
+    if (peers.length >= 2) {
+      peers.forEach(function (peer) {
+        if (peer.videoEl && peer.videoEl.srcObject) list.push(peer.videoEl);
+      });
+    } else if (peers.length === 1 && els.remoteVideo && els.remoteVideo.srcObject) {
+      list.push(els.remoteVideo);
+    }
+    return list;
+  }
+
   function showTap() {
-    if (tapShown || !remoteStream.getTracks().length) return;
+    if (tapShown || !hasRemoteMedia()) return;
     tapShown = true;
     if (!tapEl) {
       tapEl = document.createElement('button');
       tapEl.type = 'button';
       tapEl.className = 'nxv-tap';
-      tapEl.textContent = 'Tap to see and hear your friend';
+      tapEl.textContent = 'Tap to see and hear everyone';
       tapEl.addEventListener('click', function () {
-        els.remoteVideo.muted = !state.soundOn;
-        playRemote(true);
+        playAllRemotes(true);
       });
       (stageBox() || document.body).appendChild(tapEl);
     }
@@ -509,23 +520,36 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     if (tapEl) tapEl.classList.remove('show');
   }
 
-  function playRemote(fromTap) {
-    if (!els.remoteVideo) return;
-    try {
-      var result = els.remoteVideo.play();
-      if (result && typeof result.then === 'function') {
-        result.then(hideTap, function () {
-          if (fromTap) toast('The browser blocked the sound. Tap the play button again.');
-          else showTap();
-        });
-      }
-    } catch (e) {
-      if (fromTap) toast('Tap the play button to hear your friend.');
+  function playAllRemotes(fromTap) {
+    var videos = remoteVideos();
+    if (!videos.length) { hideTap(); return; }
+    var jobs = [];
+    var need = false;
+    videos.forEach(function (video) {
+      video.muted = !state.soundOn;
+      try {
+        var has = !!(video.srcObject && video.srcObject.getTracks().length);
+        if (has && video.paused) {
+          need = true;
+          jobs.push(video.play());
+        }
+      } catch (e) { /* ignore */ }
+    });
+    if (!need) { hideTap(); return; }
+    Promise.all(jobs).then(hideTap, function () {
+      if (fromTap) toast('The browser blocked the sound. Tap the play button again.');
       else showTap();
-    }
+    });
   }
 
-  var LOST_TOAST = 'Your friend lost connection. Waiting for them to come back.';
+  function applySoundToVideos() {
+    if (els.remoteVideo) els.remoteVideo.muted = !state.soundOn;
+    peerList().forEach(function (peer) {
+      if (peer.videoEl) peer.videoEl.muted = !state.soundOn;
+    });
+  }
+
+  var LOST_TOAST = 'Connection lost. Reconnecting…';
 
   function clearLostToast() {
     if (!els.toast || els.toast.textContent !== LOST_TOAST) return;
@@ -671,7 +695,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
   function scheduleReconnect() {
     if (!state.joined || state.intentionalClose) return;
-    closePeer();
+    closeAllPeers();
+    toast(LOST_TOAST);
     state.attempt += 1;
     if (state.attempt > 8) {
       fatal('The call server is not answering. Check your internet, then try again.');
@@ -703,135 +728,392 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     state.pingTimer = null;
   }
 
+  // ---------------------------------------------------------------- people
+
+  function peerList() {
+    return Object.keys(state.peers).map(function (id) { return state.peers[id]; });
+  }
+
+  function peerCount() {
+    return Object.keys(state.peers).length;
+  }
+
+  function countConnected() {
+    return peerList().filter(function (peer) { return peer.state === 'connected'; }).length;
+  }
+
+  function tuneVideoForPeer(peer) {
+    var sender = peer && peer.videoSender;
+    if (!sender || typeof sender.getParameters !== 'function' || typeof sender.setParameters !== 'function') return;
+    var total = 1 + peerCount();
+    var maxBitrate = total <= 2 ? 2500000 : (total <= 4 ? 900000 : 550000);
+    var maxFramerate = total <= 2 ? 30 : (total <= 4 ? 24 : 20);
+    try {
+      var params = sender.getParameters();
+      if (!params || !params.encodings || !params.encodings.length) return;
+      params.encodings.forEach(function (enc) {
+        enc.maxBitrate = maxBitrate;
+        enc.maxFramerate = maxFramerate;
+      });
+      var result = sender.setParameters(params);
+      if (result && result.catch) result.catch(noop);
+    } catch (e) { /* ignore */ }
+  }
+
+  function tuneAllVideos() {
+    peerList().forEach(tuneVideoForPeer);
+  }
+
+  function updatePhaseFromPeers() {
+    if (!state.joined) return;
+    var peers = peerList();
+    if (!peers.length) {
+      state.startedAt = 0;
+      setPhase('waiting');
+      return;
+    }
+    tuneAllVideos();
+    if (countConnected() > 0) {
+      state.startedAt = state.startedAt || Date.now();
+      setPhase('connected');
+      return;
+    }
+    state.startedAt = 0;
+    var anyReconnecting = peers.some(function (peer) { return peer.state === 'reconnecting'; });
+    setPhase(anyReconnecting ? 'reconnecting' : 'connecting');
+  }
+
+  function clearConnectHintTimer() {
+    clearTimeout(state.connectHintTimer);
+    state.connectHintTimer = null;
+  }
+
+  function armConnectHint() {
+    if (state.connectHintShown || state.connectHintTimer) return;
+    state.connectHintTimer = setTimeout(function () {
+      state.connectHintTimer = null;
+      if (!state.joined || countConnected() > 0 || !peerList().length) return;
+      state.connectHintShown = true;
+      toast('Still connecting. If the browser asks to find devices on your local network, press Allow. If it still fails, try another Wi-Fi, a mobile hotspot, or turn off a VPN.');
+    }, 9000);
+  }
+
+  function normalizeMedia(info) {
+    var m = info && typeof info === 'object' ? info : {};
+    return { mic: m.mic !== false, cam: m.cam !== false, screen: !!m.screen };
+  }
+
+  function addPeer(id, info) {
+    var known = state.peers[id];
+    if (known) {
+      if (info) {
+        if (info.name) known.name = safeName(info.name) || known.name;
+        if (info.media) known.media = normalizeMedia(info.media);
+      }
+      return known;
+    }
+    var peer = {
+      id: id,
+      name: safeName(info && info.name) || '',
+      media: normalizeMedia(info && info.media),
+      pc: null,
+      audioSender: null,
+      videoSender: null,
+      pendingIce: [],
+      makingOffer: false,
+      needNegotiate: false,
+      offerer: false,
+      state: 'connecting',
+      retry: 0,
+      timer: null,
+      watchdog: null,
+      remoteStream: new MediaStream(),
+      videoEl: null,
+      tileEl: null,
+      tileParts: null,
+      connectedAt: 0
+    };
+    state.peers[id] = peer;
+    return peer;
+  }
+
+  function applySink(video) {
+    if (!video || typeof video.setSinkId !== 'function') return;
+    try {
+      var result = video.setSinkId(state.speakerId || '');
+      if (result && result.catch) result.catch(noop);
+    } catch (e) { /* ignore */ }
+  }
+
+  function closePeerConnection(peer) {
+    if (!peer) return;
+    clearTimeout(peer.timer);
+    clearTimeout(peer.watchdog);
+    peer.timer = null;
+    peer.watchdog = null;
+    var pc = peer.pc;
+    peer.pc = null;
+    peer.audioSender = null;
+    peer.videoSender = null;
+    peer.pendingIce = [];
+    peer.makingOffer = false;
+    peer.needNegotiate = false;
+    if (pc) {
+      try {
+        pc.onicecandidate = null;
+        pc.ontrack = null;
+        pc.onnegotiationneeded = null;
+        pc.onconnectionstatechange = null;
+        pc.oniceconnectionstatechange = null;
+        pc.close();
+      } catch (e) { /* ignore */ }
+    }
+    if (peer.remoteStream) {
+      peer.remoteStream.getTracks().forEach(function (track) {
+        try { track.stop(); } catch (e) { /* ignore */ }
+      });
+    }
+    peer.remoteStream = new MediaStream();
+    peer.connectedAt = 0;
+    if (els.remoteVideo && els.remoteVideo.srcObject && els.remoteVideo.srcObject !== localStream) {
+      try { els.remoteVideo.srcObject = null; } catch (e) { /* ignore */ }
+    }
+    if (peer.videoEl) {
+      try { peer.videoEl.srcObject = null; } catch (e) { /* ignore */ }
+    }
+  }
+
+  function removePeer(id, opts) {
+    var peer = state.peers[id];
+    if (!peer) return;
+    closePeerConnection(peer);
+    if (peer.tileEl && peer.tileEl.parentNode) peer.tileEl.parentNode.removeChild(peer.tileEl);
+    delete state.peers[id];
+    if (!opts || !opts.silent) {
+      if (state.joined) notifyCount(1 + peerCount());
+      updatePhaseFromPeers();
+      updateUI();
+    }
+  }
+
+  function closeAllPeers() {
+    Object.keys(state.peers).forEach(function (id) {
+      var peer = state.peers[id];
+      closePeerConnection(peer);
+      if (peer.tileEl && peer.tileEl.parentNode) peer.tileEl.parentNode.removeChild(peer.tileEl);
+    });
+    state.peers = {};
+    clearConnectHintTimer();
+    if (els.remoteVideo) {
+      try { els.remoteVideo.srcObject = null; } catch (e) { /* ignore */ }
+    }
+    hideTap();
+    state.startedAt = 0;
+  }
+
+  // ---------------------------------------------------------------- signalling
+
+  function sendTo(id, message) {
+    if (!id) return;
+    message.to = id;
+    send(message);
+  }
+
+  function sendSdp(peer) {
+    if (!peer || !peer.pc || !peer.pc.localDescription) return;
+    sendTo(peer.id, {
+      t: 'sdp',
+      sdp: { type: peer.pc.localDescription.type, sdp: peer.pc.localDescription.sdp }
+    });
+    tuneVideoForPeer(peer);
+  }
+
+  function signalPeer(message) {
+    var from = String(message.from || '');
+    if (from) return state.peers[from] || null;
+    var peers = peerList();
+    return peers.length === 1 ? peers[0] : null;
+  }
+
   function handleSignal(message) {
     if (!message || typeof message.t !== 'string') return;
-    dbg('message', message.t, 'peer', !!state.peerId, 'offerer', !!state.offerer);
+    dbg('message', message.t, 'peers', peerCount());
 
     if (message.t === 'welcome') {
       state.myId = String(message.self || '');
-      state.peerId = String(message.peer || '');
-      state.peerRetry = 0;
       state.attempt = 0;
-      // The person who just walked in makes the first offer. The person who
-      // was already waiting only answers, so the two never talk over each other.
-      state.offerer = !!state.peerId;
-      if (state.peerId) startPeer();
-      else setPhase('waiting');
-      notifyCount(typeof message.n === 'number' ? message.n : (state.peerId ? 2 : 1));
+      var list = Array.isArray(message.peers) ? message.peers : [];
+      if (!list.length && message.peer) list = [{ id: message.peer, name: message.peerName || '', media: message.media }];
+      var seen = {};
+      list.forEach(function (item) {
+        if (!item) return;
+        var id = String(item.id || '');
+        if (!id || id === state.myId) return;
+        seen[id] = item;
+      });
+      Object.keys(state.peers).forEach(function (id) {
+        if (!seen[id]) removePeer(id, { silent: true });
+      });
+      Object.keys(seen).forEach(function (id) {
+        var before = state.peers[id];
+        var peer = addPeer(id, seen[id]);
+        if (!before || !peer.pc) startPeer(peer);
+      });
+      clearLostToast();
+      clearConnectHintTimer();
+      updatePhaseFromPeers();
+      if (peerCount()) armConnectHint();
+      notifyCount(1 + peerCount());
       updateUI();
       return;
     }
 
     if (message.t === 'peer-joined') {
-      state.peerId = String(message.id || '');
-      state.peerRetry = 0;
-      state.offerer = false;
+      var joinedId = String(message.id || '');
+      if (!joinedId || joinedId === state.myId) return;
       clearLostToast();
-      startPeer();
-      send({ t: 'name', name: myName });
-      sendMedia();
-      notifyCount(typeof message.n === 'number' ? message.n : 2);
+      var oldPeer = state.peers[joinedId];
+      addPeer(joinedId, { name: message.name || '', media: message.media });
+      if (!oldPeer) {
+        startPeer(state.peers[joinedId]);
+        send({ t: 'name', name: myName });
+        sendMedia();
+      }
+      armConnectHint();
+      notifyCount(1 + peerCount());
+      updatePhaseFromPeers();
       updateUI();
       return;
     }
 
-    if (message.t === 'restart') {
-      if (state.offerer && state.peerId) startPeer();
-      return;
-    }
-
     if (message.t === 'peer-left') {
-      if (!state.peerId) return;
-      if (message.id && message.id !== state.peerId) return;
-      peerDropped();
+      var leftId = String(message.id || '');
+      if (!leftId) return;
+      var gone = state.peers[leftId];
+      if (!gone) return;
+      var goneName = gone.name || 'Someone';
+      removePeer(leftId);
+      if (state.joined) toast(goneName + ' left the call.' + (peerCount() ? '' : ' The room is still open.'));
       return;
     }
 
     if (message.t === 'name') {
+      var peerN = signalPeer(message);
       var nextName = safeName(message.name);
-      if (nextName) state.peerName = nextName;
+      if (peerN && nextName) peerN.name = nextName;
       updateUI();
       return;
     }
 
     if (message.t === 'media') {
-      state.peerMedia = { mic: !!message.mic, cam: !!message.cam, screen: !!message.screen };
+      var peerM = signalPeer(message);
+      if (peerM) peerM.media = { mic: !!message.mic, cam: !!message.cam, screen: !!message.screen };
       updateUI();
       return;
     }
 
     if (message.t === 'sdp') {
-      onSdp(message.sdp);
+      var peerS = signalPeer(message);
+      if (!peerS) {
+        dbg('sdp for unknown peer');
+        return;
+      }
+      onSdp(peerS, message.sdp);
       return;
     }
 
     if (message.t === 'ice') {
-      onIce(message.candidate);
+      var peerI = signalPeer(message);
+      if (!peerI) return;
+      onIce(peerI, message.candidate);
+      return;
+    }
+
+    if (message.t === 'renegotiate') {
+      var peerR = signalPeer(message);
+      if (!peerR || !peerR.pc) return;
+      if (peerR.offerer) {
+        peerR.needNegotiate = true;
+        if (peerR.pc.signalingState === 'stable' && !peerR.makingOffer) negotiate(peerR);
+      } else {
+        sendTo(peerR.id, { t: 'renegotiate' });
+      }
+      return;
+    }
+
+    if (message.t === 'restart') {
+      var peerT = signalPeer(message);
+      if (peerT && peerT.offerer) restartPeer(peerT);
       return;
     }
 
     if (message.t === 'bye') {
-      if (!state.peerId) return;
-      if (message.id && message.id !== state.peerId) return;
-      peerLeft();
+      var byeId = String(message.from || message.id || '');
+      var byePeer = byeId ? state.peers[byeId] : signalPeer(message);
+      if (!byePeer) return;
+      var byeName = byePeer.name || 'Someone';
+      removePeer(byePeer.id);
+      if (state.joined) toast(byeName + ' left the call.' + (peerCount() ? '' : ' The room is still open.'));
       return;
     }
 
     if (message.t === 'full') {
-      fatal('That call already has two people. Close the other voice window, then try again.');
+      var max = (message && typeof message.max === 'number') ? message.max : MAX_PEOPLE;
+      fatal('This call is full. It already has ' + max + ' people. Ask them to start a new call.');
     }
   }
 
-  function peerDropped() {
-    closePeer();
-    state.peerId = '';
-    state.peerName = '';
-    state.peerMedia = { mic: true, cam: true, screen: false };
-    state.startedAt = 0;
-    if (state.joined) notifyCount(1);
-    setPhase(state.joined ? 'waiting' : 'idle');
-    updateUI();
-    if (state.joined) toast(LOST_TOAST);
+  // ---------------------------------------------------------------- peers
+
+  function restartPeer(peer) {
+    if (!peer || state.peers[peer.id] !== peer) return;
+    dbg('peer restart', peer.id.slice(0, 8));
+    startPeer(peer);
   }
 
-  function peerLeft() {
-    closePeer();
-    state.peerId = '';
-    state.peerName = '';
-    state.peerMedia = { mic: true, cam: true, screen: false };
-    state.startedAt = 0;
-    if (state.joined) notifyCount(1);
-    /* The person who started the call has left. A guest must not sit in the
-       old room with a code the host has already replaced. */
-    if (state.joined && !state.intentionalClose && !startedHere) {
-      leave(false);
-      toast('The call ended.');
-      return;
-    }
-    setPhase(state.joined ? 'waiting' : 'idle');
-    updateUI();
-    if (state.joined) toast('Your friend left the call.');
+  function requestPeerRestart(peer) {
+    if (!peer || state.peers[peer.id] !== peer) return;
+    startPeer(peer);
+    if (peer.offerer) return;
+    var pcNow = peer.pc;
+    sendTo(peer.id, { t: 'restart', rebuild: true });
+    clearTimeout(peer.timer);
+    peer.timer = setTimeout(function () {
+      if (peer.pc !== pcNow || state.peers[peer.id] !== peer || peer.state === 'connected') return;
+      if (peer.retry < 4) {
+        peer.retry += 1;
+        requestPeerRestart(peer);
+      } else {
+        peer.state = 'failed';
+        updatePhaseFromPeers();
+        updateUI();
+      }
+    }, 6000);
   }
 
-  // ---------------------------------------------------------------- peer
-
-  function startPeer() {
-    dbg('peer start begin');
-    if (!state.joined || !state.peerId) return;
+  function startPeer(peer) {
+    dbg('peer start begin', peer && peer.id ? peer.id.slice(0, 8) : '');
+    if (!state.joined || !peer || state.peers[peer.id] !== peer) return;
     if (!window.RTCPeerConnection) {
       fatal('This browser cannot make voice calls. Try Chrome, Edge, Firefox or Safari.');
       return;
     }
-    closePeer();
+    closePeerConnection(peer);
 
     var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS, iceCandidatePoolSize: 2 });
-    state.pc = pc;
-    state.pendingIce = [];
+    peer.pc = pc;
+    peer.pendingIce = [];
+    // One side of each pair makes the offers, so two people never talk over
+    // each other. Ids never change during a call, so both sides agree.
+    peer.offerer = !!state.myId && state.myId > peer.id;
+    peer.state = 'connecting';
+    peer.makingOffer = false;
+    peer.needNegotiate = false;
 
     pc.onicecandidate = function (event) {
-      if (!event.candidate) return;
+      if (peer.pc !== pc || !event.candidate) return;
       var c = event.candidate;
-      send({
+      sendTo(peer.id, {
         t: 'ice',
         candidate: {
           candidate: c.candidate,
@@ -843,24 +1125,35 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     };
 
     pc.ontrack = function (event) {
+      if (peer.pc !== pc) return;
       var stream = event.streams && event.streams[0];
       if (stream) {
         stream.getTracks().forEach(function (track) {
-          var exists = remoteStream.getTracks().some(function (other) { return other.id === track.id; });
-          if (!exists) remoteStream.addTrack(track);
+          var exists = peer.remoteStream.getTracks().some(function (other) { return other.id === track.id; });
+          if (!exists) peer.remoteStream.addTrack(track);
         });
       } else if (event.track) {
-        remoteStream.addTrack(event.track);
+        var exists2 = peer.remoteStream.getTracks().some(function (other) { return other.id === event.track.id; });
+        if (!exists2) peer.remoteStream.addTrack(event.track);
       }
-      if (els.remoteVideo.srcObject !== remoteStream) els.remoteVideo.srcObject = remoteStream;
-      playRemote(false);
+      if (peer.videoEl && peer.videoEl.srcObject !== peer.remoteStream) peer.videoEl.srcObject = peer.remoteStream;
+      var peers = peerList();
+      if (peers.length === 1 && peers[0] === peer && els.remoteVideo && els.remoteVideo.srcObject !== peer.remoteStream) {
+        els.remoteVideo.srcObject = peer.remoteStream;
+      }
+      applySoundToVideos();
+      playAllRemotes(false);
       updateUI();
     };
 
-    pc.onnegotiationneeded = function () { if (state.offerer) negotiate(pc); };
-    pc.onconnectionstatechange = function () { onPeerState(pc); };
+    pc.onnegotiationneeded = function () {
+      if (peer.pc !== pc || !peer.offerer) return;
+      if (pc.signalingState === 'stable' && !peer.makingOffer) negotiate(peer);
+      else peer.needNegotiate = true;
+    };
+    pc.onconnectionstatechange = function () { onPeerState(peer, pc); };
     pc.oniceconnectionstatechange = function () {
-      if (pc.connectionState === 'failed') onPeerState(pc);
+      if (pc.connectionState === 'failed') onPeerState(peer, pc);
     };
 
     try {
@@ -868,61 +1161,93 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       // browser the track itself (not an empty slot filled later) is what
       // makes both directions carry sound and picture.
       var video = state.sharing && screenTrack ? screenTrack : camTrack;
-      if (micTrack) state.audioSender = pc.addTrack(micTrack, localStream);
-      else state.audioSender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
-      if (video) state.videoSender = pc.addTrack(video, localStream);
-      else state.videoSender = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
+      if (micTrack) peer.audioSender = pc.addTrack(micTrack, localStream);
+      else peer.audioSender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+      if (video) peer.videoSender = pc.addTrack(video, localStream);
+      else peer.videoSender = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
     } catch (e) {
       fatal('The call could not start in this browser. Try Chrome, Edge, Firefox or Safari.');
       return;
     }
 
+    clearTimeout(peer.watchdog);
+    peer.watchdog = setTimeout(function () {
+      if (state.peers[peer.id] !== peer || peer.pc !== pc) return;
+      if (peer.state === 'connected' || peer.state === 'failed') return;
+      if (peer.retry >= 4) {
+        peer.state = 'failed';
+        updatePhaseFromPeers();
+        updateUI();
+        return;
+      }
+      peer.retry += 1;
+      requestPeerRestart(peer);
+    }, 15000);
+
     sendMedia();
-    setPhase('connecting');
+    updatePhaseFromPeers();
+    armConnectHint();
     updateUI();
   }
 
   // When a new microphone or camera is added after the call has started, the
-  // two sides need to agree on it again. Only the offerer makes the offer; the
-  // other side asks it to.
+  // two sides need to agree on it again. Only the offerer makes the offer;
+  // the other side asks it to.
   function requestRenegotiation() {
-    if (!state.pc || !state.joined || !state.peerId) return;
-    if (state.offerer) {
-      if (state.pc.signalingState === 'stable') negotiate(state.pc);
-    } else {
-      send({ t: 'restart' });
+    if (!state.joined) return;
+    peerList().forEach(function (peer) {
+      if (!peer.pc) return;
+      if (peer.offerer) {
+        if (peer.pc.signalingState === 'stable' && !peer.makingOffer) negotiate(peer);
+        else peer.needNegotiate = true;
+      } else {
+        sendTo(peer.id, { t: 'renegotiate' });
+      }
+    });
+  }
+
+  async function negotiate(peer) {
+    var pc = peer && peer.pc;
+    if (!pc || !peer.offerer || state.peers[peer.id] !== peer) return;
+    if (peer.makingOffer) { peer.needNegotiate = true; return; }
+    if (pc.signalingState !== 'stable') { peer.needNegotiate = true; return; }
+    peer.makingOffer = true;
+    peer.needNegotiate = false;
+    try {
+      var offer = await pc.createOffer();
+      if (peer.pc !== pc) return;
+      await pc.setLocalDescription(offer);
+      if (peer.pc !== pc) return;
+      sendSdp(peer);
+      dbg('offer sent', peer.id.slice(0, 8));
+    } catch (e) {
+      dbg('offer error', e && e.message);
+    } finally {
+      peer.makingOffer = false;
+      if (peer.needNegotiate && peer.pc === pc && pc.signalingState === 'stable') {
+        peer.needNegotiate = false;
+        negotiate(peer);
+      }
     }
   }
 
-  async function negotiate(pc) {
-    if (!pc || state.pc !== pc || !state.offerer) return;
-    if (pc.signalingState !== 'stable') return;
-    try {
-      var offer = await pc.createOffer();
-      if (state.pc !== pc) return;
-      await pc.setLocalDescription(offer);
-      sendSdp(pc);
-      dbg('offer sent');
-    } catch (e) { dbg('offer error', e && e.message); }
-  }
-
-  function sendSdp(pc) {
-    if (!pc || !pc.localDescription) return;
-    send({ t: 'sdp', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
-  }
-
-  async function onSdp(description) {
-    var pc = state.pc;
+  async function onSdp(peer, description) {
+    var pc = peer && peer.pc;
     if (!pc || !description) return;
-    dbg('sdp in', description.type, 'sig', pc.signalingState, 'transceivers', pc.getTransceivers().length);
+    dbg('sdp in', description.type, 'peer', peer.id.slice(0, 8), 'sig', pc.signalingState);
     try {
       if (description.type === 'offer') {
-        if (pc.signalingState === 'have-local-offer') return;
+        if (peer.offerer) {
+          dbg('unexpected offer for offerer, ignored');
+          return;
+        }
+        if (pc.signalingState !== 'stable') return;
         await pc.setRemoteDescription({ type: 'offer', sdp: description.sdp });
+        if (peer.pc !== pc) return;
 
-        // Some browsers make fresh empty slots for the friend's tracks. Put
-        // our own microphone and camera on those slots before answering, so
-        // the friend receives us too.
+        // Some browsers make fresh empty slots for the other person's tracks.
+        // Put our own microphone and camera on those slots before answering,
+        // so the other person receives us too.
         var filled = [];
         pc.getTransceivers().forEach(function (t) {
           if (!t.sender || t.sender.track || !t.receiver || !t.receiver.track) return;
@@ -933,117 +1258,119 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
           filled.push(t.sender.replaceTrack(track).catch(noop));
         });
         if (filled.length) await Promise.all(filled);
+        if (peer.pc !== pc) return;
 
         var answer = await pc.createAnswer();
-        if (state.pc !== pc) return;
+        if (peer.pc !== pc) return;
         await pc.setLocalDescription(answer);
-        sendSdp(pc);
-        dbg('answer sent');
+        if (peer.pc !== pc) return;
+        sendSdp(peer);
+        dbg('answer sent', peer.id.slice(0, 8));
       } else if (description.type === 'answer') {
         if (pc.signalingState !== 'have-local-offer') return;
         await pc.setRemoteDescription({ type: 'answer', sdp: description.sdp });
       } else {
         return;
       }
-      await flushIce();
+      await flushIce(peer);
     } catch (e) { dbg('sdp error', description.type, e && e.message); }
   }
 
-  async function onIce(candidate) {
-    var pc = state.pc;
+  async function onIce(peer, candidate) {
+    var pc = peer && peer.pc;
     if (!pc) return;
     if (!pc.remoteDescription) {
-      state.pendingIce.push(candidate);
+      peer.pendingIce.push(candidate);
       return;
     }
     try { await pc.addIceCandidate(candidate || null); } catch (e) { /* ignore a bad candidate */ }
   }
 
-  async function flushIce() {
-    var pc = state.pc;
+  async function flushIce(peer) {
+    var pc = peer && peer.pc;
     if (!pc || !pc.remoteDescription) return;
-    var pending = state.pendingIce.splice(0);
+    var pending = peer.pendingIce.splice(0);
     for (var i = 0; i < pending.length; i++) {
       try { await pc.addIceCandidate(pending[i] || null); } catch (e) { /* ignore */ }
     }
   }
 
-  function onPeerState(pc) {
-    if (state.pc !== pc) return;
+  function onPeerState(peer, pc) {
+    if (!peer || peer.pc !== pc || state.peers[peer.id] !== peer) return;
     var status = pc.connectionState;
     if (status === 'connected') {
-      state.peerRetry = 0;
-      state.startedAt = state.startedAt || Date.now();
+      peer.retry = 0;
+      clearTimeout(peer.timer);
+      clearTimeout(peer.watchdog);
+      peer.timer = null;
+      peer.watchdog = null;
+      peer.state = 'connected';
+      peer.connectedAt = peer.connectedAt || Date.now();
       clearLostToast();
-      setPhase('connected');
+      clearConnectHintTimer();
+      updatePhaseFromPeers();
       publishLive();
-      /* Some browsers wait for a tap before they play sound. Try again as
-         soon as the two people are connected. */
-      playRemote(false);
+      applySoundToVideos();
+      playAllRemotes(false);
       updateUI();
       return;
     }
     if (status === 'disconnected') {
-      setPhase('reconnecting');
+      peer.state = 'reconnecting';
+      updatePhaseFromPeers();
       updateUI();
       return;
     }
     if (status !== 'failed') return;
 
-    state.peerRetry += 1;
-    setPhase('reconnecting');
+    peer.retry += 1;
+    peer.state = 'reconnecting';
+    updatePhaseFromPeers();
     updateUI();
-    clearTimeout(state.peerTimer);
+    clearTimeout(peer.timer);
 
-    if (state.offerer) {
-      if (state.peerRetry <= 3) {
-        state.peerTimer = setTimeout(function () {
-          if (state.pc === pc && state.peerId) startPeer();
+    if (peer.offerer) {
+      if (peer.retry <= 3) {
+        peer.timer = setTimeout(function () {
+          if (peer.pc === pc && state.peers[peer.id] === peer) requestPeerRestart(peer);
         }, 1200);
       } else {
-        setPhase('error');
-        toast('The call could not connect directly. Try a different Wi-Fi, a mobile hotspot, or turn off a VPN.');
+        peer.state = 'failed';
+        updatePhaseFromPeers();
+        updateUI();
+        toast('Could not connect to ' + (peer.name || 'someone') + '. Try a different Wi-Fi, a mobile hotspot, or turn off a VPN.');
       }
       return;
     }
 
-    // The person who joined first cannot make a new offer. Ask the other side
-    // for one and wait for it instead of rebuilding at the same moment.
-    if (state.peerRetry <= 4) {
-      send({ t: 'restart' });
-      state.peerTimer = setTimeout(function () {
-        if (state.pc === pc && state.peerId && pc.connectionState === 'failed') {
-          send({ t: 'restart' });
-        }
-      }, 5000);
+    if (peer.retry <= 4) {
+      peer.timer = setTimeout(function () {
+        if (peer.pc === pc && state.peers[peer.id] === peer) requestPeerRestart(peer);
+      }, peer.retry === 1 ? 800 : 5000);
     } else {
-      setPhase('error');
-      toast('The call could not connect directly. Try a different Wi-Fi, a mobile hotspot, or turn off a VPN.');
+      peer.state = 'failed';
+      updatePhaseFromPeers();
+      updateUI();
+      toast('Could not connect to ' + (peer.name || 'someone') + '. Try a different Wi-Fi, a mobile hotspot, or turn off a VPN.');
     }
   }
 
-  function closePeer() {
-    clearTimeout(state.peerTimer);
-    state.peerTimer = null;
-    var pc = state.pc;
-    state.pc = null;
-    state.audioSender = null;
-    state.videoSender = null;
-    state.pendingIce = [];
-    if (pc) {
-      try {
-        pc.onicecandidate = null;
-        pc.ontrack = null;
-        pc.onnegotiationneeded = null;
-        pc.onconnectionstatechange = null;
-        pc.oniceconnectionstatechange = null;
-        pc.close();
-      } catch (e) { /* ignore */ }
-    }
-    remoteStream = new MediaStream();
-    els.remoteVideo.srcObject = remoteStream;
-    hideTap();
-    state.startedAt = 0;
+  function replaceAudioTrack(track) {
+    var jobs = [];
+    peerList().forEach(function (peer) {
+      if (!peer.audioSender) return;
+      jobs.push(Promise.resolve(peer.audioSender.replaceTrack(track)).catch(noop));
+    });
+    return Promise.all(jobs);
+  }
+
+  function replaceVideoTrack(track) {
+    var jobs = [];
+    peerList().forEach(function (peer) {
+      if (!peer.videoSender) return;
+      jobs.push(Promise.resolve(peer.videoSender.replaceTrack(track)).catch(noop));
+    });
+    return Promise.all(jobs);
   }
 
   // ---------------------------------------------------------------- media
@@ -1093,11 +1420,17 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   function attachPreview() {
     if (!localStream.getTracks().length) {
       els.selfVideo.srcObject = null;
+      if (selfTile) selfTile.video.srcObject = null;
       return;
     }
     els.selfVideo.srcObject = localStream;
     els.selfVideo.muted = true;
     try { els.selfVideo.play().catch(noop); } catch (e) { /* ignore */ }
+    if (selfTile && selfTile.video.srcObject !== localStream) {
+      selfTile.video.srcObject = localStream;
+      selfTile.video.muted = true;
+      try { selfTile.video.play().catch(noop); } catch (e) { /* ignore */ }
+    }
   }
 
   function stopLocal() {
@@ -1183,7 +1516,10 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       state.sharing = false;
       state.startedAt = 0;
       state.attempt = 0;
-      state.peerRetry = 0;
+      closeAllPeers();
+      state.peers = {};
+      state.connectHintShown = false;
+      clearConnectHintTimer();
 
       if (callMode === 'private' && privateCode) {
         try {
@@ -1229,7 +1565,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     send({ t: 'bye' });
     state.joined = false;
     closeWs();
-    closePeer();
+    closeAllPeers();
     stopLocal();
     stopHeartbeat();
     clearLive();
@@ -1237,13 +1573,16 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     dupeDismissed = false;
     clearTimeout(state.wsRetryTimer);
     state.wsRetryTimer = null;
-    state.peerId = '';
-    state.peerName = '';
     state.myId = '';
-    state.peerMedia = { mic: true, cam: true, screen: false };
     state.startedAt = 0;
     state.attempt = 0;
-    state.peerRetry = 0;
+    state.connectHintShown = false;
+    clearConnectHintTimer();
+    if (els.people) els.people.textContent = '';
+    if (els.gallery) { els.gallery.textContent = ''; els.gallery.classList.add('hidden'); }
+    selfTile = null;
+    els.remoteName.classList.add('hidden');
+    els.remoteMute.classList.add('hidden');
     /* Leaving starts fresh: the next call gets a new code, so an old code
        cannot be used to walk back in. This also gives a guest a normal start
        screen instead of leaving them on the invite. */
@@ -1274,19 +1613,26 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     state.intentionalClose = true;
     state.joined = false;
     closeWs();
-    closePeer();
+    closeAllPeers();
     stopLocal();
     stopHeartbeat();
     clearLive();
     try { sessionStorage.removeItem(RETURN_KEY); } catch (e) { /* ignore */ }
-    state.peerId = '';
-    state.peerName = '';
+    clearTimeout(state.wsRetryTimer);
+    state.wsRetryTimer = null;
     state.myId = '';
     state.startedAt = 0;
     state.attempt = 0;
-    state.peerRetry = 0;
+    state.connectHintShown = false;
+    clearConnectHintTimer();
+    if (els.people) els.people.textContent = '';
+    if (els.gallery) { els.gallery.textContent = ''; els.gallery.classList.add('hidden'); }
+    selfTile = null;
+    els.remoteName.classList.add('hidden');
+    els.remoteMute.classList.add('hidden');
     setPhase('error');
     showJoinError(message);
+    renderJoinCard();
     updateUI();
     state.intentionalClose = false;
     /* The call is over, so the panel's number must stop counting this page. */
@@ -1304,7 +1650,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
         if (!track) throw { name: 'NotFoundError' };
         micTrack = track;
         localStream.addTrack(track);
-        if (state.audioSender) await state.audioSender.replaceTrack(track);
+        await replaceAudioTrack(track);
         state.micOn = true;
         track.enabled = true;
         sendMedia();
@@ -1338,7 +1684,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
         localStream.addTrack(track);
         attachPreview();
         state.camOn = true;
-        if (state.videoSender) await state.videoSender.replaceTrack(track);
+        await replaceVideoTrack(track);
         sendMedia();
         requestRenegotiation();
         updateUI();
@@ -1350,9 +1696,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
     state.camOn = !state.camOn;
     camTrack.enabled = state.camOn;
-    if (state.videoSender) {
-      try { await state.videoSender.replaceTrack(state.camOn ? camTrack : null); } catch (e) { /* ignore */ }
-    }
+    await replaceVideoTrack(state.camOn ? camTrack : null);
     sendMedia();
     updateUI();
   }
@@ -1376,7 +1720,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       if (!track) throw new Error('No screen');
       screenTrack = track;
       track.onended = stopScreenShare;
-      if (state.videoSender) await state.videoSender.replaceTrack(track);
+      await replaceVideoTrack(track);
       state.sharing = true;
       sendMedia();
       requestRenegotiation();
@@ -1396,10 +1740,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       } catch (e) { /* ignore */ }
       screenTrack = null;
     }
-    if (state.videoSender) {
-      var video = state.camOn && camTrack ? camTrack : null;
-      try { state.videoSender.replaceTrack(video); } catch (e) { /* ignore */ }
-    }
+    var video = state.camOn && camTrack ? camTrack : null;
+    replaceVideoTrack(video);
     sendMedia();
     updateUI();
   }
@@ -1407,7 +1749,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   function toggleSound() {
     if (!state.joined) return;
     state.soundOn = !state.soundOn;
-    els.remoteVideo.muted = !state.soundOn;
+    applySoundToVideos();
     updateUI();
   }
 
@@ -1459,7 +1801,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       var track = stream.getAudioTracks()[0];
       if (!track) throw { name: 'NotFoundError' };
       track.enabled = state.micOn;
-      if (state.audioSender) await state.audioSender.replaceTrack(track);
+      await replaceAudioTrack(track);
       if (micTrack) {
         localStream.removeTrack(micTrack);
         try { micTrack.stop(); } catch (e) { /* ignore */ }
@@ -1479,9 +1821,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       var track = stream.getVideoTracks()[0];
       if (!track) throw { name: 'NotFoundError' };
       track.enabled = state.camOn;
-      if (state.videoSender) {
-        await state.videoSender.replaceTrack(state.sharing ? screenTrack : (state.camOn ? track : null));
-      }
+      await replaceVideoTrack(state.sharing ? screenTrack : (state.camOn ? track : null));
       if (camTrack) {
         localStream.removeTrack(camTrack);
         try { camTrack.stop(); } catch (e) { /* ignore */ }
@@ -1497,8 +1837,15 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   }
 
   async function applySpeaker(id) {
-    if (typeof els.remoteVideo.setSinkId !== 'function') return;
-    try { await els.remoteVideo.setSinkId(id || ''); } catch (e) { /* ignore */ }
+    state.speakerId = id || '';
+    var list = [];
+    if (els.remoteVideo) list.push(els.remoteVideo);
+    peerList().forEach(function (peer) { if (peer.videoEl && list.indexOf(peer.videoEl) === -1) list.push(peer.videoEl); });
+    for (var i = 0; i < list.length; i++) {
+      var video = list[i];
+      if (typeof video.setSinkId !== 'function') continue;
+      try { await video.setSinkId(id || ''); } catch (e) { /* ignore */ }
+    }
   }
 
   // ---------------------------------------------------------------- ui
@@ -1506,7 +1853,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   var PHASE_TEXT = {
     idle: 'Not in a call',
     joining: 'Starting…',
-    waiting: 'Waiting for your friend',
+    waiting: 'Waiting for people',
     connecting: 'Connecting…',
     connected: 'Connected',
     reconnecting: 'Reconnecting…',
@@ -1523,13 +1870,181 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     els.joinError.classList.toggle('hidden', !message);
   }
 
+  function makeTile(isSelf) {
+    var tile = document.createElement('div');
+    tile.className = 'nxv-tile' + (isSelf ? ' is-self' : '');
+    var video = document.createElement('video');
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute('autoplay', '');
+    video.setAttribute('playsinline', '');
+    if (isSelf) video.muted = true;
+
+    var off = document.createElement('div');
+    off.className = 'nxv-tile-off';
+    var avatar = document.createElement('span');
+    avatar.className = 'nxv-tile-avatar';
+    var offText = document.createElement('span');
+    offText.className = 'nxv-tile-off-text';
+    off.appendChild(avatar);
+    off.appendChild(offText);
+
+    var nameChip = document.createElement('span');
+    nameChip.className = 'nxv-tile-name';
+    var muteBadge = document.createElement('span');
+    muteBadge.className = 'nxv-badge nxv-tile-mute hidden';
+    muteBadge.textContent = 'Mic off';
+    var statusChip = document.createElement('span');
+    statusChip.className = 'nxv-tile-status hidden';
+
+    tile.appendChild(video);
+    tile.appendChild(off);
+    tile.appendChild(nameChip);
+    tile.appendChild(muteBadge);
+    tile.appendChild(statusChip);
+
+    return {
+      tile: tile,
+      video: video,
+      off: off,
+      avatar: avatar,
+      offText: offText,
+      nameChip: nameChip,
+      muteBadge: muteBadge,
+      statusChip: statusChip
+    };
+  }
+
+  function ensureSelfTile() {
+    if (selfTile) return selfTile;
+    selfTile = makeTile(true);
+    selfTile.video.muted = true;
+    if (localStream.getTracks().length) selfTile.video.srcObject = localStream;
+    return selfTile;
+  }
+
+  function ensurePeerTile(peer) {
+    if (peer.tileParts) return peer.tileParts;
+    var parts = makeTile(false);
+    peer.tileParts = parts;
+    peer.tileEl = parts.tile;
+    peer.videoEl = parts.video;
+    return parts;
+  }
+
+  function placeTile(gallery, node, index) {
+    var current = gallery.children[index];
+    if (current !== node) gallery.insertBefore(node, current || null);
+  }
+
+  function renderGroup(peers) {
+    var gallery = els.gallery;
+    if (!gallery) return;
+    gallery.setAttribute('data-count', String(peers.length + 1));
+    var self = ensureSelfTile();
+    if (localStream.getTracks().length) {
+      if (self.video.srcObject !== localStream) self.video.srcObject = localStream;
+    } else if (self.video.srcObject) {
+      self.video.srcObject = null;
+    }
+    self.video.muted = true;
+    self.video.classList.toggle('mirror', !state.sharing);
+    try {
+      var selfPlay = self.video.play();
+      if (selfPlay && selfPlay.catch) selfPlay.catch(noop);
+    } catch (e) { /* ignore */ }
+    self.nameChip.textContent = (myName || 'You') + (state.sharing ? ' · sharing screen' : '');
+    self.muteBadge.classList.toggle('hidden', state.micOn);
+    self.off.classList.toggle('hidden', state.camOn);
+    self.avatar.textContent = initialOf(myName || 'You');
+    self.offText.textContent = 'Camera off';
+    placeTile(gallery, self.tile, 0);
+
+    var index = 1;
+    peers.forEach(function (peer) {
+      var parts = ensurePeerTile(peer);
+      if (parts.video.srcObject !== peer.remoteStream) {
+        parts.video.srcObject = peer.remoteStream;
+        applySink(parts.video);
+      }
+      parts.video.muted = !state.soundOn;
+      var peerName = peer.name || 'Guest';
+      parts.nameChip.textContent = peerName + (peer.media.screen ? ' · screen' : '');
+      parts.muteBadge.classList.toggle('hidden', peer.media.mic);
+      var camOff = !peer.media.cam && !peer.media.screen;
+      parts.off.classList.toggle('hidden', !camOff);
+      parts.avatar.textContent = initialOf(peerName);
+      parts.offText.textContent = peer.media.screen ? 'Sharing screen' : 'Camera off';
+      parts.tile.classList.toggle('is-sharing', !!peer.media.screen);
+      var status = '';
+      if (peer.state === 'connecting') status = 'Connecting…';
+      else if (peer.state === 'reconnecting') status = 'Reconnecting…';
+      else if (peer.state === 'failed') status = 'Not connected';
+      parts.statusChip.textContent = status;
+      parts.statusChip.classList.toggle('hidden', !status);
+      placeTile(gallery, parts.tile, index);
+      index += 1;
+    });
+    while (gallery.children.length > index) gallery.removeChild(gallery.lastChild);
+  }
+
+  function renderPeople(peers) {
+    if (!els.people) return;
+    els.people.textContent = '';
+    function addRow(name, status, avatarText) {
+      var wrap = document.createElement('div');
+      wrap.className = 'nxv-person';
+      var avatar = document.createElement('span');
+      avatar.className = 'nxv-person-avatar';
+      avatar.textContent = avatarText;
+      var info = document.createElement('div');
+      var strong = document.createElement('strong');
+      strong.textContent = name;
+      var span = document.createElement('span');
+      span.textContent = status;
+      info.appendChild(strong);
+      info.appendChild(span);
+      wrap.appendChild(avatar);
+      wrap.appendChild(info);
+      els.people.appendChild(wrap);
+    }
+    var meStatus = !state.joined ? 'Not joined' : (peers.length ? 'In the call' : 'Waiting for people');
+    if (state.joined && !state.micOn) meStatus += ' · mic off';
+    if (state.joined && state.camOn) meStatus += ' · camera on';
+    if (state.joined && state.sharing) meStatus += ' · sharing screen';
+    addRow(myName || 'You', meStatus, initialOf(myName || 'You'));
+    peers.forEach(function (peer) {
+      var name = peer.name || 'Guest';
+      var status;
+      if (peer.state === 'connected') {
+        status = 'In the call';
+        if (!peer.media.mic) status += ' · mic off';
+        if (!peer.media.cam) status += ' · camera off';
+        if (peer.media.screen) status += ' · sharing screen';
+      } else if (peer.state === 'reconnecting') {
+        status = 'Reconnecting…';
+      } else if (peer.state === 'failed') {
+        status = 'Not connected';
+      } else {
+        status = 'Connecting…';
+      }
+      addRow(name, status, initialOf(name));
+    });
+  }
+
   function updateUI() {
     var phase = state.phase;
     els.dot.className = 'nxv-dot ' + (phase === 'idle' ? 'idle' : phase);
     els.statusText.textContent = PHASE_TEXT[phase] || 'Not in a call';
 
+    var peers = peerList();
+    var hasPeers = peers.length > 0;
+    var single = peers.length === 1 ? peers[0] : null;
+    var groupMode = peers.length >= 2;
+    var isPrivate = callMode === 'private';
+
     els.join.classList.toggle('hidden', state.joined);
-    els.self.classList.toggle('hidden', !state.joined);
+    els.self.classList.toggle('hidden', !state.joined || groupMode);
     els.joinAv.disabled = state.connecting;
     els.joinAudio.disabled = state.connecting;
     els.joinCodeAv.disabled = state.connecting;
@@ -1560,68 +2075,98 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
     els.sound.classList.toggle('off', !state.soundOn);
     els.sound.setAttribute('aria-pressed', String(!state.soundOn));
-    els.sound.setAttribute('aria-label', state.soundOn ? 'Mute the other person' : 'Hear the other person');
+    els.sound.setAttribute('aria-label', state.soundOn ? 'Mute everyone else' : 'Hear everyone');
+    els.sound.title = state.soundOn ? 'Mute everyone else' : 'Hear everyone';
     els.soundLabel.textContent = state.soundOn ? 'Sound' : 'Muted';
 
-    var hasPeer = !!state.peerId;
-    var isPrivate = callMode === 'private';
-    var showEmpty = !hasPeer || (!state.peerMedia.cam && !state.peerMedia.screen);
+    var showEmpty = !hasPeers || (single && !single.media.cam && !single.media.screen);
     els.empty.classList.toggle('hidden', !showEmpty);
-    els.empty.classList.toggle('waiting', !hasPeer);
-    els.remoteName.classList.toggle('hidden', !hasPeer);
-    els.remoteMute.classList.toggle('hidden', !hasPeer || state.peerMedia.mic);
+    els.empty.classList.toggle('waiting', !hasPeers);
+    if (els.gallery) els.gallery.classList.toggle('hidden', !groupMode);
+    els.remoteName.classList.toggle('hidden', !single);
+    els.remoteMute.classList.toggle('hidden', !single || single.media.mic);
 
-    if (!hasPeer) {
+    if (single) {
+      if (els.remoteVideo.srcObject !== single.remoteStream) els.remoteVideo.srcObject = single.remoteStream;
+      var singleName = single.name || 'Guest';
+      if (single.media.screen) singleName += ' · screen';
+      if (single.state === 'connecting') singleName += ' · connecting…';
+      else if (single.state === 'reconnecting') singleName += ' · reconnecting…';
+      else if (single.state === 'failed') singleName += ' · not connected';
+      els.remoteName.textContent = singleName;
+    } else if (els.remoteVideo.srcObject) {
+      els.remoteVideo.srcObject = null;
+    }
+
+    if (!hasPeers) {
       els.peerAvatar.textContent = '?';
-      els.peerTitle.textContent = 'Waiting for your friend';
-      els.peerCopy.textContent = isPrivate
-        ? 'Send them the code. Only people who have it can join.'
-        : 'Send them the invite link to start the call.';
-      els.copyEmpty.classList.remove('hidden');
-      els.copyEmpty.textContent = isPrivate ? 'Copy code' : 'Copy invite link';
-      els.copyEmptyLink.classList.toggle('hidden', !isPrivate);
-      els.waitWrap.classList.toggle('hidden', !isPrivate);
-      els.waitCode.textContent = privateCode || '—';
-    } else {
-      var friendName = state.peerName || 'Friend';
+      if (state.joined && phase === 'reconnecting') {
+        els.peerTitle.textContent = 'Reconnecting…';
+        els.peerCopy.textContent = 'Trying to get back into the call.';
+        els.copyEmpty.classList.add('hidden');
+        els.copyEmptyLink.classList.add('hidden');
+        els.waitWrap.classList.add('hidden');
+      } else {
+        els.peerTitle.textContent = 'Waiting for people';
+        els.peerCopy.textContent = isPrivate
+          ? 'Share the code. Up to ' + MAX_PEOPLE + ' people can join.'
+          : 'Share the invite link. Up to ' + MAX_PEOPLE + ' people can join.';
+        els.copyEmpty.classList.remove('hidden');
+        els.copyEmpty.textContent = isPrivate ? 'Copy code' : 'Copy invite link';
+        els.copyEmptyLink.classList.toggle('hidden', !isPrivate);
+        els.waitWrap.classList.toggle('hidden', !isPrivate);
+        els.waitCode.textContent = privateCode || '—';
+      }
+    } else if (single) {
+      var friendName = single.name || 'Guest';
       els.peerAvatar.textContent = initialOf(friendName);
       els.peerTitle.textContent = friendName;
-      els.peerCopy.textContent = state.peerMedia.screen ? 'Sharing their screen.' : 'Camera is off.';
+      var singleCopy = single.media.screen ? 'Sharing their screen.' : 'Camera is off.';
+      if (single.state === 'connecting') singleCopy = 'Connecting…';
+      else if (single.state === 'reconnecting') singleCopy = 'Reconnecting…';
+      else if (single.state === 'failed') singleCopy = 'Not connected. Trying again…';
+      els.peerCopy.textContent = singleCopy;
       els.copyEmpty.classList.add('hidden');
       els.copyEmptyLink.classList.add('hidden');
       els.waitWrap.classList.add('hidden');
-      els.remoteName.textContent = state.peerMedia.screen ? friendName + ' · screen' : friendName;
+    } else {
+      els.peerAvatar.textContent = '?';
+      els.peerTitle.textContent = '';
+      els.peerCopy.textContent = '';
+      els.copyEmpty.classList.add('hidden');
+      els.copyEmptyLink.classList.add('hidden');
+      els.waitWrap.classList.add('hidden');
+    }
+
+    if (groupMode) {
+      renderGroup(peers);
+    } else {
+      if (els.gallery) els.gallery.classList.add('hidden');
+      peers.forEach(function (peer) {
+        if (peer.videoEl && peer.videoEl.srcObject) peer.videoEl.srcObject = null;
+      });
     }
 
     els.selfOff.classList.toggle('hidden', state.camOn);
     els.selfMute.classList.toggle('hidden', state.micOn);
     els.selfName.textContent = myName || 'You';
 
-    var meStatus = !state.joined ? 'Not joined' : (hasPeer ? 'In the call' : 'Waiting for friend');
-    if (state.joined && !state.micOn) meStatus += ' · mic off';
-    if (state.joined && state.camOn) meStatus += ' · camera on';
-    els.meState.textContent = meStatus;
-    els.meName.textContent = myName || 'You';
-    els.meAvatar.textContent = initialOf(myName);
+    renderPeople(peers);
 
-    var friendStatus = hasPeer ? 'In the call' : 'Not here yet';
-    if (hasPeer && !state.peerMedia.mic) friendStatus += ' · mic off';
-    if (hasPeer && !state.peerMedia.cam) friendStatus += ' · camera off';
-    if (hasPeer && state.peerMedia.screen) friendStatus += ' · sharing screen';
-    els.friendState.textContent = friendStatus;
-    els.friendName.textContent = state.peerName || 'Friend';
-    els.friendAvatar.textContent = hasPeer ? initialOf(state.peerName || 'Friend') : '?';
-
-    if (state.joined && hasPeer) {
+    if (state.joined && hasPeers) {
       els.inviteLead.textContent = isPrivate
-        ? 'Your friend is in the call. Keep the code to yourself.'
-        : 'Your friend is in the call. You can keep this window open and go back to the chat.';
+        ? 'Share the code to add more people. Up to ' + MAX_PEOPLE + ' people can join.'
+        : 'Share the link to add more people. Up to ' + MAX_PEOPLE + ' people can join.';
     } else if (state.joined) {
       els.inviteLead.textContent = isPrivate
-        ? 'Only people with this code can join. The link includes it, so share it privately.'
-        : 'Anyone with this link can join.';
+        ? 'Only people with this code can join. The link includes it, so share it privately. Up to ' + MAX_PEOPLE + ' people can join.'
+        : 'Anyone with this link can join. Up to ' + MAX_PEOPLE + ' people can join.';
     } else {
       els.inviteLead.textContent = 'Join the call to get a code and a link to share.';
+    }
+
+    if (els.peopleCount) {
+      els.peopleCount.textContent = state.joined ? String(1 + peers.length) : '';
     }
 
     if (phase === 'connected' && state.startedAt) {
@@ -1630,6 +2175,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     } else {
       els.timer.classList.add('hidden');
     }
+
+    applySoundToVideos();
+    if (hasPeers) playAllRemotes(false);
 
     refreshInvite();
     refreshDupe();
@@ -1661,8 +2209,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     els.dlgCopyLink.disabled = !link;
     els.dlgLinkLabel.textContent = isPrivate ? 'Or send the link' : 'Send this link';
     els.dlgNote.textContent = isPrivate
-      ? 'The invite link includes your code, so only send it to the person you want in the call. The call goes straight between the two browsers, and nothing is recorded.'
-      : 'Anyone with this link can join. The call goes straight between the two browsers, and nothing is recorded.';
+      ? 'The invite link includes your code, so only send it to people you want in the call. Up to ' + MAX_PEOPLE + ' people can join. The call goes straight between the browsers, and nothing is recorded.'
+      : 'Anyone with this link can join. Up to ' + MAX_PEOPLE + ' people can join. The call goes straight between the browsers, and nothing is recorded.';
   }
 
   // ---------------------------------------------------------------- join card
@@ -1700,12 +2248,16 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       ? (isPrivate ? 'You’re invited to a private call' : 'You’re invited to a call')
       : (EMBED_PUBLIC && tab === 'start' ? 'Talk while you play.' : 'Talk while you chat.');
     els.joinCopy.textContent = invited
-      ? (isPrivate ? 'Only people with this code can join. Press join and let your browser use the microphone.' : 'This is an open call. Press join and let your browser use the microphone.')
+      ? (isPrivate
+        ? 'Only people with this code can join. Press join and let your browser use your microphone. Up to ' + MAX_PEOPLE + ' people can join.'
+        : 'This is an open call. Press join and let your browser use your microphone. Up to ' + MAX_PEOPLE + ' people can join.')
       : (tab === 'code'
-        ? 'Type the code your friend sent you.'
+        ? 'Type the code someone sent you.'
         : (EMBED_PUBLIC
-          ? 'Press join, then close this window whenever you like. The call keeps going while you play. Nothing is recorded.'
-          : 'Start a call, then share the code. Nothing is recorded or saved.'));
+          ? 'Press join, then close this window whenever you like. The call keeps going while you play. Up to ' + MAX_PEOPLE + ' people can join. Nothing is recorded.'
+          : (isPrivate
+            ? 'Start a call, then share the code with the people you want in it. Up to ' + MAX_PEOPLE + ' people can join. Nothing is recorded or saved.'
+            : 'Start a call, then share the invite link with the people you want in it. Up to ' + MAX_PEOPLE + ' people can join. Nothing is recorded or saved.')));
 
     if (invited) {
       els.invitedLabel.textContent = isPrivate ? 'Private code' : 'Open room';
@@ -1722,7 +2274,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       var active = tabs[j].getAttribute('data-tab') === tab;
       tabs[j].setAttribute('aria-selected', active ? 'true' : 'false');
     }
-    els.segNote.textContent = isPrivate ? 'Only people with your code can join.' : 'Anyone with the link can join.';
+    els.segNote.textContent = isPrivate
+      ? 'Only people with your code can join. Up to ' + MAX_PEOPLE + ' people can join.'
+      : 'Anyone with the link can join. Up to ' + MAX_PEOPLE + ' people can join.';
     if (document.activeElement !== els.joinName && els.joinName.value !== myName) els.joinName.value = myName;
   }
 
@@ -1803,12 +2357,12 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   function copyInvite() {
     var text = els.invite.value || (room ? inviteUrl() : '');
     if (!text) { toast('Join the call first to get an invite link.'); return; }
-    copyText(text, 'Invite link copied. Send it to your friend.');
+    copyText(text, 'Invite link copied. Send it to the people you want in the call.');
   }
 
   function copyCode() {
     if (!privateCode) return;
-    copyText(privateCode, 'Code copied. Send it to your friend.');
+    copyText(privateCode, 'Code copied. Send it to the people you want in the call.');
   }
 
   function copyEmptyAction() {
@@ -1958,7 +2512,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   els.screen.classList.toggle('hidden', !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia);
   if (badInvite) {
     state.tab = 'code';
-    showJoinError('That invite code is not right. Ask your friend to send the link again.');
+    showJoinError('That invite code is not right. Ask the person who sent it to send the link again.');
   }
   renderJoinCard();
   updateUI();
@@ -1980,10 +2534,12 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   /* Browsers that blocked the first play get another chance as soon as the
      reader touches the page or comes back to the tab. */
   document.addEventListener('pointerdown', function () {
-    if (els.remoteVideo.paused && remoteStream.getTracks().length) playRemote(false);
+    var vids = remoteVideos();
+    var paused = vids.some(function (video) { return video.paused; });
+    if (paused && hasRemoteMedia()) playAllRemotes(false);
   }, true);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && remoteStream.getTracks().length) playRemote(false);
+    if (!document.hidden && hasRemoteMedia()) playAllRemotes(false);
   });
 
   if (!window.RTCPeerConnection) {
@@ -2028,6 +2584,17 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
   // Small read-only state for tests and for anyone debugging the call.
   window.__nxv = function () {
+    var peers = peerList();
+    var primary = peers.length ? peers[0] : null;
+    var primaryPc = primary ? primary.pc : null;
+    var remoteTracks = [];
+    peers.forEach(function (peer) {
+      peer.remoteStream.getTracks().forEach(function (track) {
+        remoteTracks.push({ kind: track.kind, muted: track.muted, readyState: track.readyState });
+      });
+    });
+    var singleMode = peers.length <= 1;
+    var primaryVideo = primary ? (singleMode ? els.remoteVideo : (primary.videoEl || els.remoteVideo)) : els.remoteVideo;
     return {
       room: room,
       mode: callMode,
@@ -2039,62 +2606,131 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       phase: state.phase,
       joined: state.joined,
       ws: state.ws ? state.ws.readyState : -1,
-      pc: state.pc ? state.pc.connectionState : 'none',
-      offerer: !!state.offerer,
-      signaling: state.pc ? state.pc.signalingState : 'none',
-      ice: state.pc ? state.pc.iceConnectionState : 'none',
+      pc: primaryPc ? primaryPc.connectionState : 'none',
+      offerer: primary ? !!primary.offerer : false,
+      signaling: primaryPc ? primaryPc.signalingState : 'none',
+      ice: primaryPc ? primaryPc.iceConnectionState : 'none',
       myId: state.myId,
-      peerId: state.peerId,
-      peerName: state.peerName,
+      peerId: primary ? primary.id : '',
+      peerName: primary ? primary.name : '',
+      peopleCount: state.joined ? 1 + peers.length : 0,
+      peerCount: peers.length,
+      connectedCount: countConnected(),
+      peers: peers.map(function (peer) {
+        var pc = peer.pc;
+        var v = singleMode ? els.remoteVideo : peer.videoEl;
+        return {
+          id: peer.id,
+          name: peer.name,
+          state: peer.state,
+          pc: pc ? pc.connectionState : 'none',
+          ice: pc ? pc.iceConnectionState : 'none',
+          signaling: pc ? pc.signalingState : 'none',
+          offerer: !!peer.offerer,
+          media: { mic: peer.media.mic, cam: peer.media.cam, screen: peer.media.screen },
+          remoteTracks: peer.remoteStream.getTracks().map(function (track) {
+            return { kind: track.kind, muted: track.muted, readyState: track.readyState };
+          }),
+          remoteVideo: v ? { width: v.videoWidth, height: v.videoHeight, readyState: v.readyState } : { width: 0, height: 0, readyState: 0 }
+        };
+      }),
       mic: state.micOn,
       cam: state.camOn,
       sharing: state.sharing,
       sound: state.soundOn,
-      peerMedia: state.peerMedia,
-      remoteTracks: remoteStream.getTracks().map(function (track) {
-        return { kind: track.kind, muted: track.muted, readyState: track.readyState };
-      }),
+      peerMedia: primary
+        ? { mic: primary.media.mic, cam: primary.media.cam, screen: primary.media.screen }
+        : { mic: true, cam: true, screen: false },
+      remoteTracks: remoteTracks,
       localTracks: localStream.getTracks().map(function (track) {
         return { kind: track.kind, enabled: track.enabled, readyState: track.readyState };
       }),
-      remoteVideo: { width: els.remoteVideo.videoWidth, height: els.remoteVideo.videoHeight, readyState: els.remoteVideo.readyState }
+      remoteVideo: {
+        width: primaryVideo ? primaryVideo.videoWidth : 0,
+        height: primaryVideo ? primaryVideo.videoHeight : 0,
+        readyState: primaryVideo ? primaryVideo.readyState : 0
+      }
     };
   };
 
   window.__nxvSdp = function () {
-    if (!state.pc) return null;
-    return {
-      local: state.pc.localDescription ? state.pc.localDescription.sdp : '',
-      remote: state.pc.remoteDescription ? state.pc.remoteDescription.sdp : '',
-      transceivers: state.pc.getTransceivers().map(function (t) {
-        return {
-          mid: t.mid,
-          direction: t.direction,
-          current: t.currentDirection,
-          sender: t.sender && t.sender.track ? t.sender.track.kind : '',
-          receiver: t.receiver && t.receiver.track ? t.receiver.track.kind : ''
-        };
-      })
-    };
+    function info(peer) {
+      var pc = peer && peer.pc;
+      if (!pc) return null;
+      return {
+        local: pc.localDescription ? pc.localDescription.sdp : '',
+        remote: pc.remoteDescription ? pc.remoteDescription.sdp : '',
+        transceivers: pc.getTransceivers().map(function (t) {
+          return {
+            mid: t.mid,
+            direction: t.direction,
+            current: t.currentDirection,
+            sender: t.sender && t.sender.track ? t.sender.track.kind : '',
+            receiver: t.receiver && t.receiver.track ? t.receiver.track.kind : ''
+          };
+        })
+      };
+    }
+    var peers = peerList();
+    if (!peers.length) return null;
+    var base = info(peers[0]) || { local: '', remote: '', transceivers: [] };
+    base.peers = peers.map(function (peer) {
+      var one = info(peer);
+      if (!one) return { id: peer.id, local: '', remote: '', transceivers: [] };
+      one.id = peer.id;
+      return one;
+    });
+    return base;
   };
 
   window.__nxvStats = async function () {
-    if (!state.pc) return null;
-    var summary = { audioBytes: 0, audioPackets: 0, videoBytes: 0, videoPackets: 0, remoteAudio: 0, remoteVideo: 0 };
-    var report = await state.pc.getStats();
-    report.forEach(function (stats) {
-      if (stats.type !== 'inbound-rtp') return;
-      var kind = stats.kind || stats.mediaType;
-      if (kind === 'audio') {
-        summary.audioBytes += stats.bytesReceived || 0;
-        summary.audioPackets += stats.packetsReceived || 0;
-      } else if (kind === 'video') {
-        summary.videoBytes += stats.bytesReceived || 0;
-        summary.videoPackets += stats.packetsReceived || 0;
+    var peers = peerList();
+    if (!peers.length) return null;
+    var summary = {
+      audioBytes: 0,
+      audioPackets: 0,
+      videoBytes: 0,
+      videoPackets: 0,
+      remoteAudio: 0,
+      remoteVideo: 0,
+      peerCount: peers.length,
+      peers: {}
+    };
+    for (var i = 0; i < peers.length; i++) {
+      var peer = peers[i];
+      var one = {
+        audioBytes: 0,
+        audioPackets: 0,
+        videoBytes: 0,
+        videoPackets: 0,
+        remoteAudio: peer.remoteStream.getAudioTracks().length,
+        remoteVideo: peer.remoteStream.getVideoTracks().length
+      };
+      if (peer.pc) {
+        try {
+          var report = await peer.pc.getStats();
+          report.forEach(function (stats) {
+            if (stats.type !== 'inbound-rtp') return;
+            var kind = stats.kind || stats.mediaType;
+            if (kind === 'audio') {
+              one.audioBytes += stats.bytesReceived || 0;
+              one.audioPackets += stats.packetsReceived || 0;
+            } else if (kind === 'video') {
+              one.videoBytes += stats.bytesReceived || 0;
+              one.videoPackets += stats.packetsReceived || 0;
+            }
+          });
+        } catch (e) { /* ignore */ }
       }
-    });
-    summary.remoteAudio = remoteStream.getAudioTracks().length;
-    summary.remoteVideo = remoteStream.getVideoTracks().length;
+      summary.audioBytes += one.audioBytes;
+      summary.audioPackets += one.audioPackets;
+      summary.videoBytes += one.videoBytes;
+      summary.videoPackets += one.videoPackets;
+      summary.remoteAudio += one.remoteAudio;
+      summary.remoteVideo += one.remoteVideo;
+      summary.peers[peer.id] = one;
+    }
     return summary;
   };
+
 })();

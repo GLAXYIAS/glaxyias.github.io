@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#140d1c">
   <title>Voice and video call — NULL Grades</title>
-  <link rel="stylesheet" href="/chat/voice.css?v=20261209vc11">
+  <link rel="stylesheet" href="/chat/voice.css?v=20261216vc12">
   <style>
     #nxv-boot {
       min-height: 100vh;
@@ -85,7 +85,7 @@
       <a class="nxv-top-btn" href="/chat/chat.html" target="_blank" rel="noopener" title="Open the chat in a new tab" aria-label="Open the chat in a new tab">
         <svg class="nxv-ico" aria-hidden="true"><use href="#i-chat"></use></svg>
       </a>
-      <button type="button" class="nxv-top-btn" id="nxv-copy-top" title="Invite someone" aria-label="Invite someone">
+      <button type="button" class="nxv-top-btn" id="nxv-copy-top" title="Invite people" aria-label="Invite people">
         <svg class="nxv-ico" aria-hidden="true"><use href="#i-link"></use></svg>
       </button>
       <button type="button" class="nxv-top-btn" id="nxv-settings-btn" title="Call settings" aria-label="Open call settings">
@@ -97,11 +97,12 @@
   <main class="nxv-main">
     <section class="nxv-stage" aria-label="Call">
       <video class="nxv-remote" id="nxv-remote" autoplay playsinline></video>
+      <div class="nxv-gallery hidden" id="nxv-gallery" aria-label="People in this call"></div>
 
       <div class="nxv-empty waiting" id="nxv-empty">
         <div class="nxv-avatar" id="nxv-peer-avatar">?</div>
-        <h2 id="nxv-peer-title">Waiting for your friend</h2>
-        <p id="nxv-peer-copy">Share the code with them to start the call.</p>
+        <h2 id="nxv-peer-title">Waiting for people</h2>
+        <p id="nxv-peer-copy">Share the code. Up to 6 people can join.</p>
         <div class="nxv-wait" id="nxv-wait">
           <span class="nxv-wait-label"><svg class="nxv-ico" aria-hidden="true"><use href="#i-lock"></use></svg>Private code</span>
           <strong class="nxv-code" id="nxv-wait-code">—</strong>
@@ -113,7 +114,7 @@
       </div>
 
       <div class="nxv-remote-top">
-        <span class="nxv-name-chip hidden" id="nxv-remote-name">Friend</span>
+        <span class="nxv-name-chip hidden" id="nxv-remote-name">Guest</span>
         <span class="nxv-badge hidden" id="nxv-remote-mute">Mic off</span>
       </div>
 
@@ -128,7 +129,7 @@
         <div class="nxv-join-card">
           <p class="nxv-eyebrow">Voice &amp; video</p>
           <h1 id="nxv-join-title">Talk while you chat.</h1>
-          <p class="nxv-join-copy" id="nxv-join-copy">Start a call, then share the code. Nothing is recorded or saved.</p>
+          <p class="nxv-join-copy" id="nxv-join-copy">Start a call, then share the code with the people you want in it. Up to 6 people can join. Nothing is recorded or saved.</p>
 
           <div class="nxv-invited hidden" id="nxv-invited">
             <span class="nxv-code-label" id="nxv-invited-label">Private code</span>
@@ -153,7 +154,7 @@
               <button type="button" data-mode="private" aria-pressed="true"><svg class="nxv-ico" aria-hidden="true"><use href="#i-lock"></use></svg>Private</button>
               <button type="button" data-mode="open" aria-pressed="false"><svg class="nxv-ico" aria-hidden="true"><use href="#i-link"></use></svg>Open link</button>
             </div>
-            <p class="nxv-seg-note" id="nxv-seg-note">Only people with your code can join.</p>
+            <p class="nxv-seg-note" id="nxv-seg-note">Only people with your code can join. Up to 6 people can join.</p>
             <div class="nxv-join-actions">
               <button type="button" class="nxv-btn primary" id="nxv-join-av">
                 <svg class="nxv-ico" aria-hidden="true"><use href="#i-cam"></use></svg>
@@ -178,7 +179,7 @@
                 Join with mic only
               </button>
             </div>
-            <p class="nxv-fine">Ask the person who started the call for the code.</p>
+            <p class="nxv-fine">Ask the person who started the call for the code. Up to 6 people can join.</p>
           </div>
 
           <p class="nxv-error hidden" id="nxv-join-error" role="alert" aria-live="assertive"></p>
@@ -189,8 +190,8 @@
 
     <aside class="nxv-side" aria-label="Call details">
       <section class="nxv-card">
-        <h2>Invite someone</h2>
-        <p id="nxv-invite-lead">Only people with your code can join.</p>
+        <h2>Invite people</h2>
+        <p id="nxv-invite-lead">Only people with your code can join. Up to 6 people can join.</p>
         <div class="nxv-code-wrap" id="nxv-code-wrap">
           <span class="nxv-code-label">Share code</span>
           <div class="nxv-invite-code-line">
@@ -205,14 +206,12 @@
       </section>
 
       <section class="nxv-card">
-        <h2>In this call</h2>
-        <div class="nxv-person">
-          <span class="nxv-person-avatar" id="nxv-me-avatar">Y</span>
-          <div><strong id="nxv-me-name">You</strong><span id="nxv-me-state">Not joined</span></div>
-        </div>
-        <div class="nxv-person">
-          <span class="nxv-person-avatar" id="nxv-friend-avatar">?</span>
-          <div><strong id="nxv-friend-name">Friend</strong><span id="nxv-friend-state">Not here yet</span></div>
+        <h2>In this call <span class="nxv-count" id="nxv-people-count"></span></h2>
+        <div id="nxv-people">
+          <div class="nxv-person">
+            <span class="nxv-person-avatar">Y</span>
+            <div><strong>You</strong><span>Not joined</span></div>
+          </div>
         </div>
       </section>
 
@@ -236,7 +235,7 @@
       <svg class="nxv-ico" aria-hidden="true"><use href="#i-screen"></use></svg>
       <span id="nxv-screen-label">Share</span>
     </button>
-    <button type="button" class="nxv-ctl" id="nxv-sound" aria-pressed="false" aria-label="Mute the other person" title="Mute the other person" disabled>
+    <button type="button" class="nxv-ctl" id="nxv-sound" aria-pressed="false" aria-label="Mute everyone else" title="Mute everyone else" disabled>
       <svg class="nxv-ico" aria-hidden="true"><use href="#i-speaker"></use></svg>
       <span id="nxv-sound-label">Sound</span>
     </button>
@@ -265,14 +264,14 @@
 <dialog class="nxv-dialog-wrap" id="nxv-invite-dialog">
   <form method="dialog" class="nxv-dialog">
     <header class="nxv-dialog-head">
-      <h2>Invite someone</h2>
+      <h2>Invite people</h2>
       <button type="submit" class="nxv-x" aria-label="Close invite">✕</button>
     </header>
     <div id="nxv-dlg-code-wrap">
       <p class="nxv-dlg-label">Share this code</p>
       <div class="nxv-code nxv-code-block" id="nxv-dlg-code">—</div>
       <button type="button" class="nxv-btn primary nxv-dlg-copy" id="nxv-dlg-copy-code">Copy code</button>
-      <p class="nxv-hint">Only people who have this code can join this call.</p>
+      <p class="nxv-hint">Only people who have this code can join this call. Up to 6 people can join.</p>
     </div>
     <p class="nxv-dlg-label" id="nxv-dlg-link-label">Or send the link</p>
     <div class="nxv-invite-row">
@@ -296,7 +295,7 @@
     .nxv-brand-text { display: none; }
   }
   </style>
-  <script src="/chat/voice.js?v=20261209vc11"></script>
+  <script src="/chat/voice.js?v=20261216vc12"></script>
   <script>
   (function () {
     'use strict';
