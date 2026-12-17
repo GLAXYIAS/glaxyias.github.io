@@ -87,6 +87,16 @@ button { font: inherit; color: inherit; }
   background: linear-gradient(170deg, rgba(26, 17, 41, .96), rgba(14, 9, 24, .98));
   box-shadow: 0 16px 38px rgba(0, 0, 0, .26);
 }
+.nxq-poll-note {
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border-left: 3px solid var(--nxq-accent);
+  border-radius: 0 10px 10px 0;
+  background: rgba(176, 108, 255, .08);
+  color: #e3d7f1;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 .nxq-poll h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
 .nxq-meta { margin: 0 0 14px; color: var(--nxq-muted); font-size: 12.5px; }
 .nxq-options { display: flex; flex-direction: column; gap: 9px; }
