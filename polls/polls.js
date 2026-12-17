@@ -80,7 +80,9 @@
     } else {
       mineText = 'Sign in to vote.';
     }
+    var note = poll.description ? '<p class="nxq-poll-note">' + esc(poll.description) + '</p>' : '';
     return '<article class="nxq-poll" data-poll-id="' + esc(poll.id) + '">' +
+      note +
       '<h2>' + esc(poll.question) + '</h2>' +
       '<p class="nxq-meta">' + esc(total) + (total === 1 ? ' total vote' : ' total votes') + '</p>' +
       '<div class="nxq-options">' + rows + '</div>' +
