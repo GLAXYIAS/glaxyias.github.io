@@ -134,8 +134,8 @@
          Only plain site paths are accepted. */
       try {
         var next = new URLSearchParams(window.location.search || '').get('next') || '';
-        if (/^\/[A-Za-z0-9_\-./]*$/.test(next) && next.indexOf('..') === -1 &&
-            next !== '/' && !/^\/Login\//i.test(next)) {
+        if (/^\/(?!\/)[A-Za-z0-9_\-./]*$/.test(next) && next.indexOf('..') === -1 &&
+            next.indexOf('\\') === -1 && next !== '/' && !/^\/Login\//i.test(next)) {
           return next;
         }
       } catch (e) { /* ignore */ }
