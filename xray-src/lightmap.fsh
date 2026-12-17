@@ -36,6 +36,15 @@ float parabolicMixFactor(float level) {
 }
 
 void main() {
+    // Full Bright 26.2 compatibility: when Full Bright ON sets the gamma option to
+    // 0.9876543, return a white lightmap. Full Bright's own shader has the same
+    // branch, so both mods work together when both are installed.
+    float fullbrightOn = step(abs(lightmapInfo.BrightnessFactor - 0.9876543), 0.0002);
+    if (fullbrightOn > 0.5) {
+        fragColor = vec4(1.0, 1.0, 1.0, 1.0);
+        return;
+    }
+
     // X-Ray toggle: X-Ray ON sets the gamma option to the sentinel value 0.00314159.
     // While on, the lightmap is white with alpha 0.5. The terrain shader reads the
     // alpha as the toggle flag, and white RGB makes buried ores fully bright.
