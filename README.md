@@ -2,6 +2,9 @@
 
 ## Cool isn't it? 
 
+> [!NOTE]
+> This site may or may not use ads based on community decisions. Any ads are used to fund things for the users.
+
 > [!IMPORTANT]
 > This site is non-compatible with vercel and some others because of some dumb file sortage thing (something to do where on vercel, it doesn't actually have the folders or something and ../ breaks it? I am just going off what AI said).
 
