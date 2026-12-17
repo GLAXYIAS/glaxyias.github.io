@@ -49,9 +49,20 @@
     var total = Number(poll.totalVotes) || 0;
     var myVote = poll.myVote ? Number(poll.myVote.option) : -1;
     var options = Array.isArray(poll.options) ? poll.options : [];
-    var rows = options.map(function (opt) {
+    // Round to whole percents so the options add up to exactly 100%.
+    var exact = options.map(function (opt) {
       var votes = Number(opt.votes) || 0;
-      var pct = total > 0 ? Math.round((votes / total) * 100) : 0;
+      return total > 0 ? (votes / total) * 100 : 0;
+    });
+    var pcts = exact.map(function (value) { return Math.floor(value); });
+    var left = total > 0 ? 100 - pcts.reduce(function (sum, value) { return sum + value; }, 0) : 0;
+    var order = exact.map(function (value, pos) {
+      return { pos: pos, frac: value - Math.floor(value) };
+    }).sort(function (a, b) { return b.frac - a.frac || a.pos - b.pos; });
+    for (var i = 0; i < left && i < order.length; i++) pcts[order[i].pos] += 1;
+    var rows = options.map(function (opt, pos) {
+      var votes = Number(opt.votes) || 0;
+      var pct = pcts[pos] || 0;
       var mine = myVote === Number(opt.index);
       return '<button type="button" class="nxq-option' + (mine ? ' is-mine' : '') + '" data-poll="' + esc(poll.id) +
         '" data-option="' + esc(opt.index) + '" aria-pressed="' + (mine ? 'true' : 'false') + '">' +
