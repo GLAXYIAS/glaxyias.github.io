@@ -6,9 +6,11 @@
   var NXM = window.NXMembers;
   if (!NXM) return;
   var API = NXM.API;
+  var SUPABASE_POLL_API = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/nx-poll';
   var esc = NXM.esc;
+  var remotePoll = null;
 
-  var state = { polls: [], me: null, signedIn: false, loading: true, busy: false };
+  var state = { polls: [], me: null, signedIn: false, loading: true, busy: false, voteVersion: 0 };
 
   function byId(id) { return document.getElementById(id); }
 
@@ -81,9 +83,10 @@
       mineText = 'Sign in to vote.';
     }
     var note = poll.description ? '<p class="nxq-poll-note">' + esc(poll.description) + '</p>' : '';
-    return '<article class="nxq-poll" data-poll-id="' + esc(poll.id) + '">' +
+    var headingId = 'nxq-q-' + String(poll.id);
+    return '<article class="nxq-poll" data-poll-id="' + esc(poll.id) + '" aria-labelledby="' + esc(headingId) + '">' +
       note +
-      '<h2>' + esc(poll.question) + '</h2>' +
+      '<h2 id="' + esc(headingId) + '">' + esc(poll.question) + '</h2>' +
       '<p class="nxq-meta">' + esc(total) + (total === 1 ? ' total vote' : ' total votes') + '</p>' +
       '<div class="nxq-options">' + rows + '</div>' +
       '<p class="nxq-mine">' + mineText + '</p>' +
@@ -111,17 +114,60 @@
 
   function applyData(data) {
     if (!data || !Array.isArray(data.polls)) return;
-    state.polls = data.polls;
+    var next = data.polls.slice();
+    if (remotePoll) {
+      var updated = null;
+      for (var i = 0; i < next.length; i++) {
+        if (String(next[i].id) === String(remotePoll.id)) { updated = next[i]; break; }
+      }
+      if (updated) remotePoll = updated;
+      else next = [remotePoll].concat(next);
+    }
+    state.polls = next;
     state.me = data.me || null;
+  }
+
+  function applyRemotePoll(poll) {
+    if (!poll || poll.id === undefined || poll.id === null) return;
+    remotePoll = poll;
+    var others = state.polls.filter(function (p) { return String(p.id) !== String(poll.id); });
+    state.polls = [poll].concat(others);
+  }
+
+  function fetchRemotePoll(headers, version, attempt) {
+    return fetch(SUPABASE_POLL_API, { headers: headers, cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (state.voteVersion !== version) return;
+      if (!data || !data.success || !data.poll || data.poll.id === undefined || data.poll.id === null) return;
+      applyRemotePoll(data.poll);
+      renderPolls();
+    }).catch(function () {
+      if (attempt >= 1 || state.voteVersion !== version) return;
+      return new Promise(function (resolve) { setTimeout(resolve, 1500); }).then(function () {
+        return fetchRemotePoll(headers, version, attempt + 1);
+      });
+    });
   }
 
   function loadPolls() {
     var headers = {};
     if (NXM.getToken()) headers['Authorization'] = 'Bearer ' + NXM.getToken();
+    var version = state.voteVersion;
+    // Load the ads poll straight from Supabase too, so it still appears when
+    // the main polls request is slow to ask Supabase.
+    fetchRemotePoll(headers, version, 0);
     return fetch(API + '/polls', { headers: headers, cache: 'no-store' }).then(function (res) {
       return res.ok ? res.json() : null;
     }).then(function (data) {
-      if (data && data.success) applyData(data);
+      if (data && data.success) {
+        state.polls = Array.isArray(data.polls) ? data.polls.slice() : [];
+        state.me = data.me || null;
+        if (remotePoll && !state.polls.some(function (p) { return String(p.id) === String(remotePoll.id); })) {
+          state.polls = [remotePoll].concat(state.polls);
+        }
+      }
       state.loading = false;
       renderAll();
     }).catch(function () {
@@ -158,6 +204,7 @@
         showMessage((res.data && res.data.error) || 'Your vote could not be saved. Try again in a minute.');
         return;
       }
+      state.voteVersion += 1;
       applyData(res.data);
       renderAll();
       var weight = Number(res.data.weight) || 1;
