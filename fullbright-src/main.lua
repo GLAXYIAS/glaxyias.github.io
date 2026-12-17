@@ -1,6 +1,6 @@
 -- name: Full Bright 26.2
 -- id: fullbright262
--- version: 1.0.0
+-- version: 1.0.1
 -- author: Glaxyias
 -- description: Toggle Full Bright on and off with the G key. Makes dark places look like daytime.
 
@@ -135,6 +135,10 @@ end)
 
 hud.add("fullbright_badge", function(ctx)
   if not player.exists() then return end
+  -- Another mod may have restored a stale gamma value; put it back when Full Bright is off.
+  if not fullbrightOn and isSentinel(readGamma()) then
+    restoreGamma()
+  end
   local y = 50
   if fullbrightOn then
     ctx:text("Full Bright ON", 4, y, "#FFFF55", true)

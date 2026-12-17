@@ -1,5 +1,15 @@
-import json, math, os, shutil, zipfile
-from pnglib import png_rgba_pixels
+import json, math, os, shutil, struct, zipfile, zlib
+
+def png_chunk(tag, data):
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+
+def png_rgba_pixels(w, h, pixels):
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        raw += pixels[y * w * 4:(y + 1) * w * 4]
+    return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+            + png_chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + png_chunk(b"IEND", b""))
 
 base = "downloads/fullbright-build"
 shutil.rmtree(base, ignore_errors=True)
@@ -8,7 +18,7 @@ os.makedirs(base + "/assets/minecraft/shaders/core", exist_ok=True)
 meta = {
     "id": "fullbright262",
     "name": "Full Bright 26.2",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Toggle Full Bright on and off with the G key in Eaglercraft 26.2. Makes dark places look like daytime. Reload the page after installing.",
     "authors": ["Glaxyias"],
     "icon": "icon.png",
