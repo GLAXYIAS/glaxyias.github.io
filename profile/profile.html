@@ -25,6 +25,8 @@
         } catch (e) {}
     </script>
   <script src="../JS/tos-gate.js"></script>
+    <link rel="stylesheet" href="/CSS/nx-members.css?v=20261217members1">
+    <script src="/JS/nx-members.js?v=20261217members1"></script>
 </head>
 <body>
     <div class="profile-container">
@@ -129,5 +131,31 @@
     </div>
 
     <script type="module" src="profile.js?v=20261204admin4"></script>
+    <script>
+    (function () {
+      function nxAddMemberBadge() {
+        try {
+          if (!window.NXMembers || !window.NXMembers.API) return;
+          var params = new URLSearchParams(location.search);
+          var name = (params.get('user') || localStorage.getItem('chatUser') || '').trim();
+          if (!name) return;
+          fetch(window.NXMembers.API + '/membership?username=' + encodeURIComponent(name), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (info) {
+              if (!info || !info.badge) return;
+              var old = document.getElementById('nx-member-badge');
+              if (old && old.parentNode) old.parentNode.removeChild(old);
+              var memberBadge = window.NXMembers.makeBadge(info);
+              if (!memberBadge) return;
+              memberBadge.id = 'nx-member-badge';
+              var hero = document.getElementById('hero-username');
+              if (hero && hero.parentNode) hero.parentNode.insertBefore(memberBadge, hero.nextSibling);
+            }).catch(function () {});
+        } catch (e) {}
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', nxAddMemberBadge);
+      else nxAddMemberBadge();
+    })();
+    </script>
 </body>
 </html>

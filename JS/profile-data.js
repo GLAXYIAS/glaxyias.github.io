@@ -101,7 +101,30 @@
     avatar.src = safe;
   }
 
+  function removeMemberBadge() {
+    var old = document.getElementById('nx-member-badge');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  /* Adds the NULL_PRO or NULL_PREMIUM badge beside the profile name. */
+  function paintMemberBadge(name) {
+    removeMemberBadge();
+    var members = window.NXMembers;
+    if (!name || !members || !members.API) return;
+    fetch(members.API + '/membership?username=' + encodeURIComponent(name), { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (!info || !info.badge || loadedFor !== name) return;
+        var badge = members.makeBadge(info);
+        if (!badge) return;
+        badge.id = 'nx-member-badge';
+        var target = nameEl || infoUser;
+        if (target && target.parentNode) target.parentNode.insertBefore(badge, target.nextSibling);
+      }).catch(function () { /* ignore */ });
+  }
+
   function renderGuest() {
+    removeMemberBadge();
     if (upload) upload.style.display = 'none';
     if (details) details.style.display = 'none';
     if (recoveryCard) recoveryCard.style.display = 'none';
@@ -494,6 +517,7 @@
   function loadProfile(name) {
     if (loadedFor === name) return;
     loadedFor = name;
+    paintMemberBadge(name);
     setStatus('Loading\u2026', '#c4b5fd');
 
     fetch(WORKER + '/user-roles?username=' + encodeURIComponent(name), {

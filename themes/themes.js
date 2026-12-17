@@ -29,7 +29,7 @@ window.applyTheme = function(themeName) {
   // palette (including the dashboard CSS variables) so every theme choice is
   // visible everywhere instead of only being written to localStorage.
   if (window.NXThemes && typeof window.NXThemes.apply === 'function') {
-    window.NXThemes.apply(name, { persist: true });
+    window.NXThemes.apply(name, { persist: true, quiet: true });
     return;
   }
 
@@ -567,13 +567,43 @@ body.theme-techno { animation: none !important; }
 
   var CHOICES = FEATURED.slice();
 
+  /* Extra backgrounds that need a paid plan: 1 = Null_Pro, 2 = Null_Premium.
+     Any background not listed here stays free for everyone. */
+  var TIER_BY_KEY = {
+    sakura: 1, mint: 1, lavender: 1, sunset: 1, abyss: 1, rust: 1,
+    lime: 2, rosegold: 2, cobalt: 2, peach: 2, jade: 2, onyx: 2
+  };
+  function tierOfKey(key) { return TIER_BY_KEY[key] || 0; }
+  function planKnown() {
+    return !!(window.NXMembers && typeof window.NXMembers.meLoaded === 'function' && window.NXMembers.meLoaded());
+  }
+  function rankNow() {
+    if (window.NXMembers && typeof window.NXMembers.rank === 'function') return window.NXMembers.rank();
+    return 0;
+  }
+  function canUseKey(key) {
+    if (!planKnown()) return true;
+    return tierOfKey(key) <= rankNow();
+  }
+  function tierLabel(level) { return level >= 2 ? 'Null_Premium' : 'Null_Pro'; }
+  function refreshLocks() {
+    var choices = document.querySelectorAll('.nx-bg-choice');
+    for (var i = 0; i < choices.length; i++) {
+      var key = choices[i].getAttribute('data-bg-key');
+      var locked = planKnown() && tierOfKey(key) > rankNow();
+      choices[i].classList.toggle('nx-locked', locked);
+      if (locked) choices[i].setAttribute('aria-disabled', 'true');
+      else choices[i].removeAttribute('aria-disabled');
+    }
+  }
+
   CLASSIC.forEach(function (row) {
     var c = row[3].split(',');
     PALETTES[row[0]] = {
       bg: c[0], sidebar: c[1], accent: c[2], hover: c[3],
       border: c[4], text: c[5], muted: c[6]
     };
-    CHOICES.push({ key: row[0], site: row[0], name: row[1], desc: row[2] });
+    CHOICES.push({ key: row[0], site: row[0], name: row[1], desc: row[2], tier: tierOfKey(row[0]) });
   });
 
   var THEME_BY_KEY = {};
@@ -747,7 +777,7 @@ body.theme-techno { animation: none !important; }
   }
 
   /* One saved choice, read by the Settings picker and the dashboard. */
-  function storedTheme() {
+  function storedThemeRaw() {
     var fromPicker = null;
     try {
       var raw = localStorage.getItem('nxup_theme');
@@ -767,6 +797,11 @@ body.theme-techno { animation: none !important; }
     if (fromPicker && fromPicker !== 'purple') return fromPicker;
     if (fromSite) return fromSite;
     return fromPicker || 'purple';
+  }
+
+  function storedTheme() {
+    var key = storedThemeRaw();
+    return canUseKey(key) ? key : 'purple';
   }
 
   function ensurePickerStyles() {
@@ -791,6 +826,8 @@ body.theme-techno { animation: none !important; }
       '.nx-bg-tick{position:absolute;top:9px;right:9px;display:none;width:22px;height:22px;align-items:center;justify-content:center;border:1px solid var(--accent,#8b00ff);border-radius:50%;background:var(--bg-dashboard,#0b0813);color:var(--accent,#8b00ff);font-size:.75rem;font-weight:900}' +
       '.nx-bg-choice.nx-active{border-color:var(--accent-hover,#a033ff)!important}.nx-bg-choice.nx-active .nx-bg-tick{display:inline-flex}' +
       '.nx-bg-choice:hover{border-color:var(--accent-hover,#a033ff)!important}.nx-bg-choice:hover img{opacity:.92}' +
+      '.nx-bg-choice.nx-locked img{opacity:.55;filter:saturate(.6)}' +
+      '.nx-bg-lock{position:absolute;left:9px;top:9px;display:inline-flex;padding:3px 7px;border-radius:999px;background:rgba(8,5,12,.9);border:1px solid var(--accent,#8b00ff);color:#ffe9a8;font:800 9px/1.4 ui-sans-serif,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;pointer-events:none}' +
       '.nx-bg-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 20px;border-top:1px solid var(--border-color,#3f2566);color:var(--text-muted,#a99cc0);font-size:.78rem}' +
       '.nx-bg-foot button{flex:0 0 auto;border:1px solid var(--accent,#8b00ff)!important;border-radius:8px!important;background:var(--bg-dashboard,#0b0813)!important;color:var(--text-main,#fff)!important;padding:8px 14px;cursor:pointer;font:inherit}' +
       '@media(max-width:620px){.nx-bg-grid{grid-template-columns:1fr;padding:14px 16px 16px}.nx-bg-head,.nx-bg-foot{padding-left:16px;padding-right:16px}.nx-bg-foot{flex-direction:column;align-items:stretch}}';
@@ -912,8 +949,11 @@ body.theme-techno { animation: none !important; }
 
   function buildCards() {
     return CHOICES.map(function (item) {
-      return '<button type="button" class="nx-bg-choice" data-bg-key="' + item.key + '" data-bg-site="' + item.site + '" data-bg-name="' + item.name + '" data-bg-desc="' + item.desc + '" aria-pressed="false" onclick="nxChooseBackground(this)">' +
+      var tier = tierOfKey(item.key);
+      var locked = planKnown() && tier > rankNow();
+      return '<button type="button" class="nx-bg-choice' + (locked ? ' nx-locked' : '') + '" data-bg-key="' + item.key + '" data-bg-site="' + item.site + '" data-bg-tier="' + tier + '" data-bg-name="' + item.name + '" data-bg-desc="' + item.desc + '" aria-pressed="false" onclick="nxChooseBackground(this)">' +
         '<img src="' + previewFor(item) + '" alt="' + item.name + ' background preview" loading="lazy">' +
+        (tier ? '<span class="nx-bg-lock">' + (tier >= 2 ? 'Null_Premium' : 'Null_Pro') + '</span>' : '') +
         '<span class="nx-bg-choice-copy"><strong>' + item.name + '</strong><small>' + item.desc + '</small></span>' +
         '<span class="nx-bg-tick" aria-hidden="true">&check;</span>' +
       '</button>';
@@ -970,6 +1010,7 @@ body.theme-techno { animation: none !important; }
 
   window.nxInitBackgroundPicker = function (scope) {
     ensureBackgroundPicker();
+    refreshLocks();
     var choices = document.querySelectorAll('.nx-bg-choice');
     if (!choices.length) return;
     var key = storedTheme();
@@ -979,6 +1020,7 @@ body.theme-techno { animation: none !important; }
 
   window.nxOpenBackgroundPicker = function () {
     ensureBackgroundPicker();
+    refreshLocks();
     var modal = document.getElementById('nx-bg-modal');
     if (!modal) return;
     window.nxInitBackgroundPicker(document);
@@ -1000,6 +1042,13 @@ body.theme-techno { animation: none !important; }
   window.nxChooseBackground = function (choice) {
     if (!choice) return;
     var key = canonicalKey(choice.getAttribute('data-bg-key'));
+    var need = tierOfKey(key);
+    if (planKnown() && need > rankNow()) {
+      if (window.NXMembers && typeof window.NXMembers.showNotice === 'function') {
+        window.NXMembers.showNotice('That background needs ' + tierLabel(need) + '. <a href="/premium/">See plans</a>');
+      }
+      return;
+    }
     /* The dashboard upgrade pack awards the theme XP/toast; on Settings we
        apply the same shared choice directly. */
     if (window.NXUpgrade && typeof window.NXUpgrade.applyTheme === 'function') {
@@ -1091,18 +1140,46 @@ body.theme-techno { animation: none !important; }
   };
 
   window.NXThemes = {
-    version: '2.1.1',
+    version: '2.2.0',
     list: CHOICES,
     palettes: PALETTES,
     current: storedTheme,
     get: function (key) { return THEME_BY_KEY[canonicalKey(key)]; },
-    apply: applyThemeKey,
-    choose: function (key) { return applyThemeKey(canonicalKey(key)); },
+    apply: function (key, opts) {
+      var k = canonicalKey(key);
+      if (planKnown() && !canUseKey(k)) {
+        if (!(opts && opts.quiet) && window.NXMembers && typeof window.NXMembers.showNotice === 'function') {
+          window.NXMembers.showNotice('That background needs ' + tierLabel(tierOfKey(k)) + '. <a href="/premium/">See plans</a>');
+        }
+        var fallback = canonicalKey(document.documentElement.getAttribute('data-nxup-theme') || storedTheme());
+        return applyThemeKey(fallback, { persist: false });
+      }
+      return applyThemeKey(k, opts);
+    },
+    choose: function (key) { return window.NXThemes.apply(key, { persist: true }); },
     openPicker: function () { window.nxOpenBackgroundPicker(); }
   };
 
-  /* Restore the saved background immediately, before the first paint. */
-  try { applyThemeKey(storedTheme(), { persist: true }); } catch (e) {}
+  /* Restore the saved background immediately, before the first paint. When
+     the saved background needs a plan that is not known yet (the plan check
+     runs in the background), it is applied for now and the listener below
+     swaps it back to purple if the plan does not allow it. */
+  try {
+    var bootRaw = storedThemeRaw();
+    if (canUseKey(bootRaw)) applyThemeKey(bootRaw, { persist: true });
+    else applyThemeKey('purple', { persist: false });
+  } catch (e) {}
+
+  window.addEventListener('nx-member-change', function () {
+    refreshLocks();
+    var raw = storedThemeRaw();
+    var current = document.documentElement.getAttribute('data-nxup-theme') || '';
+    if (canUseKey(raw)) {
+      if (current !== canonicalKey(raw)) applyThemeKey(raw, { persist: false });
+    } else if (raw !== 'purple' && current !== 'purple') {
+      applyThemeKey('purple', { persist: false });
+    }
+  });
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') window.nxCloseBackgroundPicker();

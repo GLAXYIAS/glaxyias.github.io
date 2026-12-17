@@ -1,0 +1,122 @@
+/* NULL Grades polls page */
+:root {
+  --nxq-bg: #090612;
+  --nxq-panel: #130c20;
+  --nxq-panel-2: #1a1129;
+  --nxq-line: #33224a;
+  --nxq-text: #f4eefb;
+  --nxq-muted: #a99ab9;
+  --nxq-accent: #b06cff;
+  --nxq-green: #34d399;
+}
+* { box-sizing: border-box; }
+body.nxq-body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--nxq-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  background:
+    radial-gradient(900px 620px at 12% -8%, rgba(124, 58, 237, .28) 0%, rgba(124, 58, 237, 0) 58%),
+    radial-gradient(760px 560px at 100% 0%, rgba(176, 108, 255, .10) 0%, rgba(176, 108, 255, 0) 55%),
+    var(--nxq-bg);
+}
+a { color: #d4a6ff; }
+button { font: inherit; color: inherit; }
+
+.nxq-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px clamp(16px, 4vw, 36px);
+  border-bottom: 1px solid var(--nxq-line);
+  background: rgba(9, 6, 18, .82);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 20;
+}
+.nxq-brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--nxq-text); font-weight: 900; letter-spacing: .06em; text-decoration: none; font-size: 14px;
+}
+.nxq-logo {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+  background: linear-gradient(145deg, #c58cff, #7c3aed 65%, #4c1d95);
+  color: #160b22; font-weight: 900; font-size: 17px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 14px rgba(124, 58, 237, .35);
+}
+.nxq-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.nxq-nav a {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid transparent;
+  color: #d9cbe8; text-decoration: none; font-size: 13px; font-weight: 650;
+}
+.nxq-nav a:hover { border-color: var(--nxq-line); background: rgba(255, 255, 255, .04); }
+
+.nxq-main {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 42px) clamp(16px, 4vw, 28px) 56px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.nxq-hero { text-align: center; }
+.nxq-eyebrow {
+  margin: 0 0 8px; color: var(--nxq-accent); font-size: 11px; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.nxq-hero h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; letter-spacing: -.03em; }
+.nxq-lead { margin: 0 auto; max-width: 560px; color: #cdbfdd; font-size: 15px; }
+.nxq-votes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 0; }
+.nxq-vote-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--nxq-line); background: rgba(19, 12, 32, .8); color: #d9cbe8; font-size: 12.5px;
+}
+.nxq-vote-chip strong { color: #fff; }
+.nxq-who {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  margin: 16px auto 0; padding: 9px 14px; border-radius: 12px; max-width: 100%;
+  border: 1px solid var(--nxq-line); background: rgba(19, 12, 32, .8); color: #e3d7f1; font-size: 13px;
+}
+.nxq-who a { font-weight: 750; }
+.nxq-who .nx-member-badge { margin-left: 0; }
+
+.nxq-message {
+  padding: 11px 14px; border-radius: 12px; font-size: 13px; text-align: center;
+  border: 1px solid rgba(255, 107, 122, .5); background: rgba(74, 12, 24, .45); color: #ffd3d8;
+}
+.nxq-list { display: flex; flex-direction: column; gap: 16px; }
+.nxq-poll {
+  padding: 20px; border-radius: 18px; border: 1px solid var(--nxq-line);
+  background: linear-gradient(170deg, rgba(26, 17, 41, .96), rgba(14, 9, 24, .98));
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .26);
+}
+.nxq-poll h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.01em; }
+.nxq-meta { margin: 0 0 14px; color: var(--nxq-muted); font-size: 12.5px; }
+.nxq-options { display: flex; flex-direction: column; gap: 9px; }
+.nxq-option {
+  width: 100%; display: block; text-align: left; padding: 11px 13px 12px; border-radius: 12px;
+  border: 1px solid #3a2a52; background: #1a1129; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .1s ease;
+}
+.nxq-option:hover { border-color: var(--nxq-accent); background: #221636; }
+.nxq-option:active { transform: scale(.995); }
+.nxq-option:disabled { opacity: .6; cursor: not-allowed; }
+.nxq-option.is-mine { border-color: var(--nxq-accent); background: rgba(176, 108, 255, .12); box-shadow: inset 0 0 0 1px rgba(176, 108, 255, .35); }
+.nxq-option-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.nxq-option-text { font-size: 14px; font-weight: 650; color: #f1e8fb; display: inline-flex; align-items: center; gap: 7px; }
+.nxq-option.is-mine .nxq-option-text::before { content: "\2713"; font-size: 11px; font-weight: 900; color: #1a0f2b; background: #c9a1ff; width: 17px; height: 17px; border-radius: 50%; display: inline-grid; place-items: center; }
+.nxq-option-count { color: var(--nxq-muted); font-size: 12px; white-space: nowrap; }
+.nxq-bar { display: block; height: 8px; border-radius: 999px; background: #241833; border: 1px solid #33224a; overflow: hidden; }
+.nxq-bar-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8f5bff, #c58cff); transition: width .25s ease; }
+.nxq-option.is-mine .nxq-bar-fill { background: linear-gradient(90deg, #b06cff, #f0d4ff); }
+.nxq-mine { margin: 11px 0 0; color: #ffd76a; font-size: 12.5px; font-weight: 650; }
+.nxq-empty { text-align: center; color: var(--nxq-muted); padding: 30px 16px; border: 1px dashed var(--nxq-line); border-radius: 16px; }
+
+.nxq-foot {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  padding: 22px 16px 34px; color: var(--nxq-muted); font-size: 13px;
+}
+.nxq-foot a { color: #d4a6ff; text-decoration: none; font-weight: 650; }
+.nxq-foot a:hover { text-decoration: underline; }
+
+@media (max-width: 560px) {
+  .nxq-poll { padding: 16px; }
+  body.nxq-body { font-size: 14.5px; }
+}

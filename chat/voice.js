@@ -171,6 +171,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     joinAv: byId('nxv-join-av'),
     joinAudio: byId('nxv-join-audio'),
     joinError: byId('nxv-join-error'),
+    planLine: byId('nxv-plan-line'),
     joinSettings: byId('nxv-join-settings'),
     joinName: byId('nxv-join-name'),
     joinTitle: byId('nxv-join-title'),
@@ -322,6 +323,12 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
   }
 
+  /* The sign-in pass saved by nx-auth.js. The call server checks it before
+     a call socket opens, so the plan and monthly call time can be checked. */
+  function sessionToken() {
+    try { return localStorage.getItem('nx_token') || localStorage.getItem('nxChatToken') || ''; } catch (e) { return ''; }
+  }
+
   function savedName() {
     var name = '';
     try { name = localStorage.getItem(NAME_KEY) || localStorage.getItem('chatUser') || ''; } catch (e) { name = ''; }
@@ -457,7 +464,66 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   }
 
   function wsUrl() {
-    return server + '/room/' + encodeURIComponent(room);
+    var token = sessionToken();
+    return server + '/room/' + encodeURIComponent(room) + (token ? '?token=' + encodeURIComponent(token) : '');
+  }
+
+  var lastPlan = null;
+
+  function formatLeft(seconds) {
+    var total = Math.max(0, Math.floor(Number(seconds) || 0));
+    var hours = Math.floor(total / 3600);
+    var mins = Math.floor((total % 3600) / 60);
+    if (hours && mins) return hours + ' h ' + mins + ' min';
+    if (hours) return hours + ' h';
+    if (mins) return mins + ' min';
+    return total > 0 ? total + ' sec' : '0 min';
+  }
+
+  function paintPlanLine() {
+    if (!els.planLine) return;
+    if (lastPlan) {
+      els.planLine.textContent = (lastPlan.tierName || 'Null_Basic') + ' · ' + formatLeft(lastPlan.remainingSeconds) + ' of call time left this month';
+      els.planLine.classList.remove('hidden');
+      return;
+    }
+    if (!sessionToken()) {
+      els.planLine.textContent = 'Sign in to join calls.';
+      els.planLine.classList.remove('hidden');
+    } else {
+      els.planLine.textContent = '';
+      els.planLine.classList.add('hidden');
+    }
+  }
+
+  /* Ask the membership server how much call time this account has left, so
+     the join card can show it before the call starts. */
+  function refreshPlanLine() {
+    if (!els.planLine) return;
+    paintPlanLine();
+    if (lastPlan) return;
+    var token = sessionToken();
+    if (!token) return;
+    fetch('https://nx-members.jlsniperelite4.workers.dev/me', {
+      headers: { 'Authorization': 'Bearer ' + token },
+      cache: 'no-store'
+    }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (data) {
+      if (!els.planLine || lastPlan) return;
+      if (!data || !data.success) {
+        els.planLine.textContent = 'Sign in to join calls.';
+        els.planLine.classList.remove('hidden');
+        return;
+      }
+      var usage = data.usage || {};
+      lastPlan = {
+        tierName: data.tierName,
+        remainingSeconds: usage.remainingSeconds,
+        limitSeconds: usage.userLimitSeconds
+      };
+      paintPlanLine();
+    }).catch(function () { /* ignore */ });
   }
 
   function notifyCount(n) {
@@ -942,6 +1008,10 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     if (message.t === 'welcome') {
       state.myId = String(message.self || '');
       state.attempt = 0;
+      if (message.plan) {
+        lastPlan = message.plan;
+        paintPlanLine();
+      }
       var list = Array.isArray(message.peers) ? message.peers : [];
       if (!list.length && message.peer) list = [{ id: message.peer, name: message.peerName || '', media: message.media }];
       var seen = {};
@@ -1054,6 +1124,18 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
       var byeName = byePeer.name || 'Someone';
       removePeer(byePeer.id);
       if (state.joined) toast(byeName + ' left the call.' + (peerCount() ? '' : ' The room is still open.'));
+      return;
+    }
+
+    if (message.t === 'denied') {
+      var denyReason = String(message.reason || 'server');
+      var denyText = (typeof message.message === 'string' && message.message)
+        ? message.message
+        : 'Calls are not available right now. Please try again in a minute.';
+      var denyLink = null;
+      if (denyReason === 'login') denyLink = { label: 'Sign in', href: '/Login/login.html' };
+      else if (denyReason === 'user_limit' || denyReason === 'site_limit') denyLink = { label: 'See plans', href: '/premium/' };
+      fatal(denyText, denyLink);
       return;
     }
 
@@ -1453,6 +1535,10 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
 
   async function join(withVideo, codeOverride) {
     if (state.joined || state.connecting) return;
+    if (!sessionToken()) {
+      showJoinError('Sign in to join calls.', { label: 'Sign in', href: '/Login/login.html' });
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showJoinError('This browser cannot use the microphone. Try Chrome, Edge, Firefox or Safari.');
       return;
@@ -1601,7 +1687,9 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     syncUrl(true);
     setPhase('idle');
     showJoinError('');
+    lastPlan = null;
     renderJoinCard();
+    refreshPlanLine();
     updateUI();
     if (showMessage !== false) toast('You left the call.');
     state.intentionalClose = false;
@@ -1610,7 +1698,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     }
   }
 
-  function fatal(message) {
+  function fatal(message, link) {
     state.intentionalClose = true;
     state.joined = false;
     state.connecting = false;
@@ -1648,8 +1736,10 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     els.codeInput.value = '';
     syncUrl(true);
     setPhase('error');
+    lastPlan = null;
     renderJoinCard();
-    showJoinError(message);
+    showJoinError(message, link);
+    refreshPlanLine();
     updateUI();
     state.intentionalClose = false;
     /* The call is over, so the panel's number must stop counting this page. */
@@ -1882,9 +1972,20 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
     updateUI();
   }
 
-  function showJoinError(message) {
-    els.joinError.textContent = message || '';
+  function showJoinError(message, link) {
+    if (!els.joinError) return;
+    els.joinError.textContent = '';
     els.joinError.classList.toggle('hidden', !message);
+    if (!message) return;
+    els.joinError.appendChild(document.createTextNode(message));
+    if (link && link.href) {
+      var anchor = document.createElement('a');
+      anchor.href = link.href;
+      anchor.textContent = link.label || 'Open';
+      anchor.className = 'nxv-error-link';
+      els.joinError.appendChild(document.createTextNode(' '));
+      els.joinError.appendChild(anchor);
+    }
   }
 
   function makeTile(isSelf) {
@@ -2533,6 +2634,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   }
   renderJoinCard();
   updateUI();
+  refreshPlanLine();
   if (returnCall) {
     setTimeout(function () {
       if (!state.joined && !state.connecting && !document.getElementById('nx-tos-gate')) {

@@ -130,6 +130,15 @@
   function loginPageDestination() {
     var path = String(window.location.pathname || '');
     if (/^\/Login\/login\.html$/i.test(path) || /^\/Login\/$/i.test(path)) {
+      /* A page can ask to come back after sign-in, for example /premium/.
+         Only plain site paths are accepted. */
+      try {
+        var next = new URLSearchParams(window.location.search || '').get('next') || '';
+        if (/^\/[A-Za-z0-9_\-./]*$/.test(next) && next.indexOf('..') === -1 &&
+            next !== '/' && !/^\/Login\//i.test(next)) {
+          return next;
+        }
+      } catch (e) { /* ignore */ }
       return '/index.html';
     }
     return '';

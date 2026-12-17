@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '20261216vc13';
+  var VERSION = '20261217vc14';
   if (window.NXCall && window.NXCall.version === VERSION) return;
 
   var VOICE_PAGE = '/chat/voice.html';

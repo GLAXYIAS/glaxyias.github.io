@@ -1317,6 +1317,13 @@ function launchGame(gameId) {
     return;
   }
 
+  /* Some games open first for Null_Pro and Null_Premium members. The list is
+     in /premium/early-access.json. Other plans see a short notice instead. */
+  if (window.NXMembers && typeof window.NXMembers.gateGame === 'function') {
+    var nxEarlyGate = window.NXMembers.gateGame(gameId, function () { launchGame(gameId); });
+    if (nxEarlyGate !== 'allow') return;
+  }
+
   /* On a device that has not checked this account's cloud save yet, wait for
      that check before the game can create a new local save. The check is quick
      and runs once per device and account. */
