@@ -241,8 +241,7 @@ function localFirst(request) {
   return fetch(request, options).then(function (response) {
     if (response.ok || response.status === 304) return response;
     if (response.status >= 300 && response.status < 400) return response;
-    /* A page that is not in the repository yet still comes from the bucket. */
-    if (response.status !== 404) return response;
+    /* A missing file or a temporary GitHub Pages error still comes from the bucket. */
     return bucketFetch(request);
   });
 }
