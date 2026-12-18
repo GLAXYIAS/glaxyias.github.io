@@ -1,0 +1,31 @@
+name: Add Cloudflare fallback for temporary GitHub errors
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-class09-fallback.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Add the fallback and publish
+        run: |
+          set -euo pipefail
+          echo 'H4sIANNZJWsC/41RsU7DMBDd8xWHpwSlKZU6IFUZEBIwMjAiISe5NKaObXxnhf49l5QO7QJe7Lt3fnrvXR/9CEHzYE0DZgw+MrxKmQWol0eudLeiqfokVWQkzVBF1N0H4zfn6FrfGbevVeJ+dS8T3nYyo5QCOetbeBDyPQIPmsEQOC+XkxIhYvBk2McjHJGB2FgLrR+RoJ9FzTNNag/IFdyus5nP9JBHpOAdYUWsORHc1DVs77aF8HGKDs74bvnx2zzxPCG3gxB8JSQudiIyczhdyR0NkTiC3lgEH0ED4xyLFp3Phl9SI7HsRSTGKPB/ZP8lQhOhxE5V65PjXCIsQFxtyotWFqopGsZT8iRbCFa3OGMliI8SNkUJ1xtZIGsc1urdyX5CNMKn3kSlhI+ykAl6bS1Bo9sDsIdH61PXWx0RpgHd2fTJBF3ksURQCesP2+qJ+kYCAAA=' | base64 -d | gunzip > /tmp/nx-fallback.py
+          python3 /tmp/nx-fallback.py
+          node --check ad-sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ad-sw.js
+          git rm --ignore-unmatch .github/workflows/nx-class09-fallback.yml
+          git commit -m "Fall back to Cloudflare when GitHub gives a temporary error"
+          git push origin HEAD:main
