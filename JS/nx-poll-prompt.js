@@ -5,7 +5,9 @@
  *   sign-in, Terms of Service and production-notice layers.
  * - Waits for the study splash, the sign-in gate, the Terms of Service gate
  *   and the production notice to finish, then waits a moment before opening.
- * - Shows once per browser tab. A new tab (a new visit) shows it again.
+ * - Shows once per browser tab. A new tab (a new visit) shows it again,
+ *   unless the signed-in visitor already voted in the poll. Then it never
+ *   shows, on any tab or device.
  * - Load on the home page with: <script src="/JS/nx-poll-prompt.js"></script>
  */
 (function () {
@@ -16,8 +18,13 @@
   window.__nxPollPromptLoaded = true;
 
   var SEEN_KEY = 'nullx_poll_prompt_2026_12';
+  var POLL_API = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/nx-poll';
+  var VOTE_CHECK_MS = 6000;
   var POLL_MS = 300;
   var SETTLE_MS = 1000;
+
+  /* idle -> checking -> not-voted | voted */
+  var voteState = 'idle';
 
   var overlay = null;
   var goBtn = null;
@@ -44,6 +51,99 @@
 
   function markSeen() {
     try { window.sessionStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+
+  function readToken() {
+    try {
+      if (window.NXMembers && typeof window.NXMembers.getToken === 'function') {
+        var token = window.NXMembers.getToken();
+        if (token) return String(token);
+      }
+    } catch (e) {}
+    try {
+      return String(localStorage.getItem('nx_token') || localStorage.getItem('nxChatToken') || '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function onVoted() {
+    voteState = 'voted';
+    markSeen();
+    if (shown) {
+      shown = false;
+      close(false, true);
+    }
+    stopWatch();
+  }
+
+  /* Ask the poll server with this browser's sign-in whether the visitor has
+     already voted. If the server cannot answer in time, treat the visitor as
+     not voted so a network problem never hides the message from someone who
+     still needs it. */
+  function checkVoted() {
+    if (voteState === 'checking' || voteState === 'voted') return;
+    var token = readToken();
+    if (!token) {
+      voteState = 'not-voted';
+      return;
+    }
+    voteState = 'checking';
+    var done = false;
+    var controller = null;
+    var timer = null;
+
+    function finish(next) {
+      if (done) return;
+      done = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (next === 'voted') {
+        onVoted();
+        return;
+      }
+      voteState = next;
+      check();
+    }
+
+    try {
+      if (typeof AbortController === 'function') {
+        controller = new AbortController();
+        timer = setTimeout(function () {
+          finish('not-voted');
+          try { controller.abort(); } catch (e) {}
+        }, VOTE_CHECK_MS);
+      } else {
+        timer = setTimeout(function () { finish('not-voted'); }, VOTE_CHECK_MS);
+      }
+    } catch (e) {}
+
+    var options = {
+      headers: { 'Authorization': 'Bearer ' + token },
+      cache: 'no-store'
+    };
+    if (controller) options.signal = controller.signal;
+
+    Promise.resolve().then(function () {
+      return fetch(POLL_API, options);
+    }).then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then(function (data) {
+      var poll = data && data.success ? data.poll : null;
+      if (poll && poll.myVote) {
+        finish('voted');
+        return;
+      }
+      finish('not-voted');
+    }).catch(function () {
+      finish('not-voted');
+    });
+  }
+
+  function refreshVoteStateForAuth() {
+    if (voteState === 'voted' || voteState === 'checking') return;
+    if (!readToken()) return;
+    checkVoted();
   }
 
   /* ----------------------------------------------------------- gate helpers */
@@ -303,6 +403,10 @@
   /* ------------------------------------------------------------------ boot */
 
   function check() {
+    if (voteState === 'voted') {
+      stopWatch();
+      return;
+    }
     if (shown) {
       if (blocked()) suspend();
       return;
@@ -311,6 +415,7 @@
       stopWatch();
       return;
     }
+    if (voteState === 'checking') return;
     if (blocked()) {
       clearSince = 0;
       return;
@@ -333,10 +438,11 @@
   }
 
   function ensureWatch() {
-    if (alreadySeen()) return;
+    if (alreadySeen() || voteState === 'voted') return;
     if (!authReadyBound) {
       authReadyBound = true;
       document.addEventListener('nx-auth-ready', function () {
+        refreshVoteStateForAuth();
         clearSince = 0;
         check();
       });
@@ -356,6 +462,7 @@
 
   function start() {
     if (alreadySeen()) return;
+    checkVoted();
     ensureWatch();
     window.addEventListener('load', check);
     window.addEventListener('pagehide', stopWatch);
