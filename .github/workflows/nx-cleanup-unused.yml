@@ -1,0 +1,204 @@
+name: Remove unused files and make room on the site
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-cleanup-unused.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Remove unused cover pictures
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, urllib.parse
+          from pathlib import Path
+
+          COV = Path('Games/_covers')
+          covers = sorted(p.relative_to(COV).as_posix() for p in COV.rglob('*') if p.is_file())
+          cover_set = set(covers)
+
+          def refs(text):
+              out = set()
+              for mm in re.finditer(r'_covers/', text):
+                  rest = text[mm.end():mm.end() + 400]
+                  cut = len(rest)
+                  for ch in ['"', "'", '`', ')', '<', '>', '?', '#', '\\', '\n', '\r', '\t']:
+                      i = rest.find(ch)
+                      if i != -1 and i < cut:
+                          cut = i
+                  cand = rest[:cut].strip()
+                  dec = urllib.parse.unquote(cand)
+                  if dec in cover_set:
+                      out.add(dec)
+                  else:
+                      hits = sorted([r for r in cover_set if dec.startswith(r) and len(r) < len(dec)], key=len)
+                      if not hits:
+                          raise SystemExit('unmatched cover reference: ' + repr(cand[:120]))
+                      out.add(hits[-1])
+              return out
+
+          main_t = Path('JS/main.js').read_text(encoding='utf-8')
+          frag_t = Path('JS/fragen-17-games-v2.js').read_text(encoding='utf-8')
+          keep = refs(main_t) | refs(frag_t)
+          assert '_fallback.svg' in keep, 'fallback cover reference missing'
+          assert 'actual/super-star-car.jpg' in keep, 'Super Star Car cover reference missing'
+
+          games = json.loads(main_t.split('\n')[3][len('let _0xData = '):].rstrip()[:-1])
+          for g in games:
+              im = str(g.get('image', ''))
+              if '_covers/' in im:
+                  tail = urllib.parse.unquote(im.split('_covers/', 1)[1])
+                  assert tail in keep, (g['id'], im)
+
+          # Only the covers that main.js and fragen-17-games-v2.js point at are kept.
+          unused = [r for r in covers if r not in keep]
+          unused_bytes = sum((COV / r).stat().st_size for r in unused)
+          assert len(unused) == 1600, len(unused)
+          assert unused_bytes == 35866960, unused_bytes
+          for r in unused:
+              (COV / r).unlink()
+          for d in sorted([p for p in COV.rglob('*') if p.is_dir()], key=lambda p: -len(p.parts)):
+              try:
+                  d.rmdir()
+              except OSError:
+                  pass
+          for r in keep:
+              assert (COV / r).is_file(), r
+          print('removed', len(unused), 'unused covers (', unused_bytes, 'bytes); kept', len(keep))
+          PY
+
+      - name: Remove other unused files
+        run: |
+          set -euo pipefail
+          git rm -r -q node_modules gifs administrative brand-new-start-up-screen
+          git rm -q TEST.sh TEST2.sh main.rs
+          for p in node_modules gifs administrative brand-new-start-up-screen TEST.sh TEST2.sh main.rs; do
+            test ! -e "$p" || { echo "still present: $p" >&2; exit 1; }
+          done
+          echo "removed dev and unused files"
+
+      - name: Check the site is still complete
+        run: |
+          set -euo pipefail
+          node --check JS/main.js
+          node --check JS/fragen-17-games-v2.js
+          python3 - <<'PY'
+          import json, os, re, urllib.parse
+          from pathlib import Path
+
+          # Entry points and main pages still exist.
+          must = [
+              'index.html', '404.html', 'TOS/TOS.html', 'JS/tos-gate.js', 'themes/themes.css',
+              'JS/main.js', 'JS/fragen-17-games-v2.js', 'JS/adblock.js', 'ad-sw.js', 'debug.js',
+              'Settings/settings.html', 'Settings/newsettings.html', 'polls/index.html',
+              'chat/chat.html', 'calculator/index.html', 'favorites/favorites.html',
+              'profile/profile.html', 'Newhomepage/index.html', 'Games/game-player.html',
+              'Games/super-star-car/index.html', 'Games/super-star-car/Build/Build.data.unityweb',
+              'Games/_covers/_fallback.svg', 'Games/_covers/actual/super-star-car.jpg',
+              'scripts/build-hidden-games.cjs',
+          ]
+          for rel in must:
+              assert Path(rel).is_file(), 'missing: ' + rel
+
+          # JSON config files still parse.
+          for rel in ['package.json', 'package-lock.json', 'version.json', 'vercel.json']:
+              json.loads(Path(rel).read_text(encoding='utf-8'))
+
+          text_exts = {'.html', '.htm', '.js', '.mjs', '.cjs', '.css', '.json', '.md', '.txt', '.xml', '.yml', '.yaml', '.py', '.sh', '.ts', '.svg'}
+          HELPER = './.github/workflows/nx-cleanup-unused.yml'
+
+          # Every cover path still mentioned by the site points at a real file.
+          COV = Path('Games/_covers')
+          cover_set = {p.relative_to(COV).as_posix() for p in COV.rglob('*') if p.is_file()}
+          mentions = []
+          for dp, dn, fn in os.walk('.'):
+              if dp.startswith('./.git') or dp.startswith('./Games/_covers'):
+                  continue
+              for f in fn:
+                  p = os.path.join(dp, f)
+                  if p == HELPER or os.path.splitext(f)[1].lower() not in text_exts or os.path.getsize(p) > 25_000_000:
+                      continue
+                  data = open(p, 'rb').read()
+                  if b'\x00' in data[:4096]:
+                      continue
+                  t = data.decode('utf-8', 'ignore')
+                  if '_covers/' in t:
+                      mentions.append(p[2:])
+                      for mm in re.finditer(r'_covers/', t):
+                          rest = t[mm.end():mm.end() + 400]
+                          cut = len(rest)
+                          for ch in ['"', "'", '`', ')', '<', '>', '?', '#', '\\', '\n', '\r', '\t']:
+                              i = rest.find(ch)
+                              if i != -1 and i < cut:
+                                  cut = i
+                          dec = urllib.parse.unquote(rest[:cut].strip())
+                          if dec not in cover_set:
+                              hits = [r for r in cover_set if dec.startswith(r) and len(r) < len(dec)]
+                              assert hits, 'broken cover reference in ' + p + ': ' + repr(dec[:120])
+          assert sorted(mentions) == ['JS/fragen-17-games-v2.js', 'JS/main.js'], mentions
+
+          # Deleted unused things are not referenced by the site files.
+          forbidden = ['brand-new-start-up-screen', 'administrative/administrative', 'TEST.sh', 'TEST2.sh', 'main.rs', 'gifs/bGOrl9.gif', 'gifs/giphy.webp']
+          bad = []
+          for dp, dn, fn in os.walk('.'):
+              if dp.startswith('./.git'):
+                  continue
+              for f in fn:
+                  p = os.path.join(dp, f)
+                  if p == HELPER or os.path.splitext(f)[1].lower() not in text_exts or os.path.getsize(p) > 25_000_000:
+                      continue
+                  data = open(p, 'rb').read()
+                  if b'\x00' in data[:4096]:
+                      continue
+                  t = data.decode('utf-8', 'ignore')
+                  for needle in forbidden:
+                      if needle in t:
+                          # Only the deploy workflow's ignore list may name the old test files.
+                          if p == './.github/workflows/static.yml' and needle in ('TEST.sh', 'TEST2.sh'):
+                              continue
+                          bad.append((p, needle))
+          assert not bad, bad[:10]
+          print('site files still complete; unused things are gone')
+
+          # Report the new published size.
+          total = 0
+          count = 0
+          for dp, dn, fn in os.walk('.'):
+              if dp.startswith('./.git'):
+                  continue
+              for f in fn:
+                  total += os.path.getsize(os.path.join(dp, f))
+                  count += 1
+          assert total < 930_000_000, total
+          print('site files:', count, 'total bytes:', total, '= %.2f MB' % (total / 1e6))
+          PY
+
+      - name: Commit, remove the helper workflow, and push
+        run: |
+          set -euo pipefail
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add -A Games/_covers
+          git rm -q .github/workflows/nx-cleanup-unused.yml
+          git diff --cached --shortstat
+          git commit -q -m "Remove unused files to make room under the 1 GB Pages limit"
+          git push origin HEAD:main
