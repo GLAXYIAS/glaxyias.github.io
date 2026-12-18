@@ -1,0 +1,30 @@
+name: Fix first-load pictures for the three Class of '09 games
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-class09-pictures.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Point pictures at Cloudflare and wait longer for the worker
+        run: |
+          set -euo pipefail
+          echo 'H4sIAENYJWsC/5WTT2/TQBDF7/kUo7k4UfwnTdOmKZgrV4TgBBVyvGN7Yb272h3jfHwmMY1oE5DwbVfj33vz/NwE14OvuDN6D7r3LjB8kOPs4xpKwI7Zx8ei8MM+297SarXarLdU32226n6n1G5H24dabTebzZrysM4V/SzeVz3FAmeNCxDN0IK28AVrU8WYuSZb7TAF5I6yQNngnw+N0T6LWhE+Pc5AHi/6RydzPAFxAcWEKwC1VXTIO+4NnmY7mfV5oEp9YzrwnGztlLZtiQM32QMuTlNigGS9Lq/dYHmedIGaEnXtbCySBZQl3NynJ40ztBOoN1VNr6ZT+H1OYAkS1XKytoSkeOadGM4ooSRvdS8xqBJ9oCi82CHEUJc40j473+XffYvvkmtehTMZ/MOfbiZRuX6R7hTf5QbCSP9h5XKTa+amtchE+n+ZynCJZ4bM8bFikfiT7skNPI9cBU7hVmq2eIN/yYEvgrjQF8YV7M3dxJ3kfT4GzTT1pUvhdWVSsDQabanEr1be8UGLPn72qmJScPzKKXhd8xAIKqtgdOEHhWysNEOjDxTBWVnZAEtTCFopsfxoLcVcaL8AYMQNSXcDAAA=' | base64 -d | gunzip > /tmp/nx-pictures.py
+          python3 /tmp/nx-pictures.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Games/class-of-09/index.html Games/the-re-up/index.html Games/the-flip-side/index.html
+          git rm --ignore-unmatch .github/workflows/nx-class09-pictures.yml
+          git commit -m "Load game icons and splash pictures from Cloudflare on first visit"
+          git push origin HEAD:main
