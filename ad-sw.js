@@ -247,11 +247,39 @@ function localFirst(request) {
   });
 }
 
-/* One place that decides whether a request is answered by the bucket, so the
- * fetch listener and the HTML injection below can never disagree.
- */
+/* Large Class of '09 media comes from raw GitHub; small runtime files stay in R2.
+ * raw GitHub hides Content-Range on cross-origin reads, which breaks video, so
+ * never send Range and return one full 200 response with the right file type. */
+var RAW_SLUGS = {"class-of-09": 1, "the-re-up": 1, "the-flip-side": 1};
+var RAW_BASE = "https://raw.githubusercontent.com/GLAXYIAS/class-of-09s/main/";
+var RAW_TYPES = {webm: "video/webm", mp4: "video/mp4", ogv: "video/ogg", mkv: "video/x-matroska",
+  mp3: "audio/mpeg", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml"};
+function rawMediaUrl(url) {
+  try {
+    var u = new URL(url);
+    if (u.origin !== self.location.origin) return null;
+    var m = /^\/Games\/([a-z0-9-]+)\/(game\/.+)$/.exec(decodeURIComponent(u.pathname));
+    if (!m || !Object.prototype.hasOwnProperty.call(RAW_SLUGS, m[1])) return null;
+    return RAW_BASE + m[1] + "/" + m[2].split("/").map(encodeURIComponent).join("/") + u.search;
+  } catch (e) { return null; }
+}
+function rawMediaFetch(request, raw) {
+  return fetch(raw, {method: request.method === "HEAD" ? "HEAD" : "GET", mode: "cors", credentials: "omit"}).then(function (r) {
+    if (!r.ok) return localFirst(request);
+    var ext = "";
+    try { ext = (new URL(raw).pathname.split(".").pop() || "").toLowerCase(); } catch (e) {}
+    var type = RAW_TYPES[ext];
+    if (!type) return withSiteCache(r);
+    var h = new Headers(r.headers);
+    h.set("content-type", type);
+    return withSiteCache(new Response(r.body, {status: r.status, statusText: r.statusText, headers: h}));
+  }).catch(function () { return localFirst(request); });
+}
 function gameResponse(request) {
   if (!GAMES_FROM_BUCKET || !isGameUrl(request.url)) return fetch(request);
+  var raw = rawMediaUrl(request.url);
+  if (raw) return rawMediaFetch(request, raw);
   if (isBucketAsset(new URL(request.url).pathname)) return bucketFetch(request);
   return localFirst(request);
 }

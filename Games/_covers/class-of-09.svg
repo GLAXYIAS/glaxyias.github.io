@@ -4,6 +4,7 @@
   <circle cx="392" cy="90" r="118" fill="hsl(2 75% 62%)" opacity=".16"/>
   <circle cx="74" cy="540" r="150" fill="hsl(2 75% 62%)" opacity=".10"/>
   <path d="M0 470L480 330v310H0z" fill="hsl(2 75% 62%)" opacity=".08"/>
-  <text x="240" y="210" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="180" font-weight="900" fill="hsl(2 75% 62%)" opacity=".86">C</text>
+  <text x="240" y="245" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="180" font-weight="900" fill="hsl(2 75% 62%)" opacity=".86">C</text>
+  <text x="240" y="510" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="1" fill="#ffffff">CLASS OF '09</text>
   <text x="240" y="574" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" letter-spacing="6" font-weight="700" fill="#ffffff" opacity=".55">NULL X</text>
 </svg>
