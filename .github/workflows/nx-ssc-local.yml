@@ -1,0 +1,178 @@
+name: Host Super Star Car on the site
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-ssc-local.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download the Super Star Car game files
+        run: |
+          set -euo pipefail
+          BASE="https://superstarcar.org/hosted/game_bfbf2b90bda6419d935bcb4504ff7a96"
+          DIR="Games/super-star-car"
+          rm -rf "$DIR"
+          mkdir -p "$DIR/Build" "$DIR/assets/fonts"
+          fetch() {
+            local rel="$1"
+            local tries=0
+            while [ "$tries" -lt 5 ]; do
+              if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 600 "$BASE/$rel" -o "$DIR/$rel.part"; then
+                mv "$DIR/$rel.part" "$DIR/$rel"
+                return 0
+              fi
+              tries=$((tries + 1))
+              sleep $((tries * 3))
+            done
+            echo "Download failed: $rel" >&2
+            return 1
+          }
+          for f in \
+            index.html \
+            master-loader.js \
+            unity.js \
+            poki-sdk.js \
+            poki-sdk-core-v2.263.0.js \
+            UnityLoader.2019.2.js \
+            splash.avif \
+            assets/fonts/torus-bold-webfont.woff2 \
+            assets/fonts/torus-bold-webfont.woff \
+            Build/Build.json \
+            Build/Build.data.unityweb \
+            Build/Build.wasm.code.unityweb \
+            Build/Build.wasm.framework.unityweb
+          do
+            fetch "$f"
+            echo "downloaded $f $(wc -c < "$DIR/$f") bytes"
+          done
+
+      - name: Check the downloads and make the game work on this site
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+
+          DIR = Path('Games/super-star-car')
+          # rel path -> (size, sha256) of the original files on superstarcar.org
+          MANIFEST = {
+              'index.html': (773, '6c05220fbfe36416d747406d6ee597370571c7c55bf5dc8f64a7f7932320cee3'),
+              'master-loader.js': (1435, 'a354d10ac4f0fecb232826c1f2c97c5d211b28483d2d4c9c643efe6df856191e'),
+              'unity.js': (30911, 'ccdf2d3ce688b075f32d18c983b006f3c51139d8549fa2476d1ae819f7939cb7'),
+              'poki-sdk.js': (3214, '5b9c7a28d2abf58a25b10ee68a2303a40852590df9a857acc2466f631746b76d'),
+              'poki-sdk-core-v2.263.0.js': (171575, '4c03ad50d97b099f7722e25330759808985107c390efceea8683b7084f444b14'),
+              'UnityLoader.2019.2.js': (281516, '9c10a722eceda01cf13f1163d5b3555fb10e770c5aba31285a5b7322259766b2'),
+              'splash.avif': (21555, 'a83812261154b95ded5ee26dda4bf7c074ba038ad09d01de357a134eafad5e81'),
+              'assets/fonts/torus-bold-webfont.woff2': (23064, 'af95aaf09528c2abfc0203c1fd9a56f9d6090fa969abdb65b4d0b73b5c905dd5'),
+              'assets/fonts/torus-bold-webfont.woff': (28720, 'aefb667bd410a1459eea392aebbf86c00cdcdd751b011eb1134db9028b11e795'),
+              'Build/Build.json': (508, 'f9ead7dc8ec0fbedc1d463b4a39321c1271f74968c6c945d2c1091657d947534'),
+              'Build/Build.data.unityweb': (60579401, '66b70ae5aa1f697a68a0684ca80e985f8c657ac65ec3bb43a91478011da79d54'),
+              'Build/Build.wasm.code.unityweb': (19370118, '9dced0c70193cd0e1696a7fe9e6e54fb78018b1063eadfd6622a4cdead7788d5'),
+              'Build/Build.wasm.framework.unityweb': (483106, '0a3e02bd548bd2383e5e12c99ad5fc3edb1c5f8c39352dc9603c9a432e8a3b7f'),
+          }
+          for rel, (size, digest) in MANIFEST.items():
+              data = (DIR / rel).read_bytes()
+              assert len(data) == size, f'{rel}: size {len(data)} != {size}'
+              assert hashlib.sha256(data).hexdigest() == digest, f'{rel}: hash mismatch'
+          print('all', len(MANIFEST), 'downloads match')
+
+          # Remove the superstarcar.org-only embed protection script from the page.
+          # It waits 60 seconds, then replaces the game with a "play on our site"
+          # notice when the page is not on superstarcar.org, which would break the
+          # game on this site.
+          page = DIR / 'index.html'
+          html = page.read_text(encoding='utf-8')
+          blocker = '<script src="./js/app.js"></script>\n'
+          assert html.count(blocker) == 1, 'embed protection tag not found'
+          html = html.replace(blocker, '')
+          assert 'js/app.js' not in html and 'master-loader.js' in html
+          page.write_text(html, encoding='utf-8', newline='\n')
+          assert hashlib.sha256(page.read_bytes()).hexdigest() == '339570bd2b7656e8978e6488b4fc6fae46a31ca7938f67a0a40d717501d19ad8', 'patched game page hash mismatch'
+
+          # Point the Super Star Car card at the copy on this site.
+          p = Path('JS/main.js')
+          before = p.read_text(encoding='utf-8')
+          lines = before.split('\n')
+          prefix = 'let _0xData = '
+          line = lines[3]
+          assert line.startswith(prefix) and line.rstrip().endswith('];')
+          games = json.loads(line[len(prefix):].rstrip()[:-1])
+          matches = [g for g in games if g.get('id') == 'super-star-car']
+          assert len(matches) == 1, 'Super Star Car entry missing or duplicated'
+          old_url = 'https://superstarcar.org/hosted/game_bfbf2b90bda6419d935bcb4504ff7a96/index.html'
+          new_url = '../Games/super-star-car/index.html'
+          assert matches[0]['url'] == old_url, 'unexpected current game URL: ' + str(matches[0].get('url'))
+          matches[0]['url'] = new_url
+          lines[3] = prefix + json.dumps(games, separators=(',', ':'), ensure_ascii=False) + ';'
+          after = '\n'.join(lines)
+          p.write_text(after, encoding='utf-8', newline='\n')
+          again = json.loads(p.read_text(encoding='utf-8').split('\n')[3][len(prefix):].rstrip()[:-1])
+          found = [g for g in again if g.get('id') == 'super-star-car']
+          assert len(found) == 1 and found[0]['url'] == new_url
+          assert len(again) == len(games)
+          assert before.replace(old_url, new_url, 1) == after, 'unexpected extra changes in JS/main.js'
+          print('main.js patched; only the Super Star Car link changed')
+
+          # Make browsers load the fresh game list.
+          h = Path('index.html')
+          hs = h.read_text(encoding='utf-8')
+          old = '<script src="JS/main.js?v=20261218games1" defer></script>'
+          new = '<script src="JS/main.js?v=20261218games2" defer></script>'
+          assert hs.count(old) == 1 and new not in hs, 'game list version tag not found'
+          hs = hs.replace(old, new, 1)
+          h.write_text(hs, encoding='utf-8', newline='\n')
+          print('index.html version tag patched')
+          PY
+          node --check JS/main.js
+          node --check Games/super-star-car/master-loader.js
+          node --check Games/super-star-car/unity.js
+          node --check Games/super-star-car/poki-sdk.js
+          node --check Games/super-star-car/poki-sdk-core-v2.263.0.js
+          node --check Games/super-star-car/UnityLoader.2019.2.js
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          s = Path('JS/main.js').read_text(encoding='utf-8')
+          d = json.loads(s.split('\n')[3][len('let _0xData = '):].rstrip()[:-1])
+          g = [x for x in d if x.get('id') == 'super-star-car']
+          assert len(g) == 1 and g[0]['url'] == '../Games/super-star-car/index.html'
+          assert g[0]['image'] == '../Games/_covers/actual/super-star-car.jpg'
+          h = Path('index.html').read_text(encoding='utf-8')
+          assert 'JS/main.js?v=20261218games2' in h
+          assert 'superstarcar.org' not in s
+          size = sum(p.stat().st_size for p in Path('Games/super-star-car').rglob('*') if p.is_file())
+          assert 80000000 < size < 82000000, size
+          site = sum(p.stat().st_size for p in Path('.').rglob('*') if p.is_file() and '.git' not in p.parts)
+          assert site < 1000000000, site
+          print('checks passed:', len(d), 'games; game files', size, 'bytes; site files', site, 'bytes')
+          PY
+
+      - name: Commit, remove the helper workflow, and push
+        run: |
+          set -euo pipefail
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add Games/super-star-car JS/main.js index.html
+          git rm .github/workflows/nx-ssc-local.yml
+          git status --short | head -30
+          git commit -m "Host Super Star Car on the site so it does not depend on superstarcar.org"
+          git push origin HEAD:main
