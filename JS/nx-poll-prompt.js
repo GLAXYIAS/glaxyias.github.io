@@ -27,6 +27,10 @@
   var previousOverflow = '';
   var shown = false;
   var inerted = [];
+  var timer = null;
+  var observer = null;
+  var clearSince = 0;
+  var authReadyBound = false;
 
   /* ---------------------------------------------------------------- storage */
 
@@ -63,10 +67,9 @@
     if (document.getElementById('nxpn-overlay')) return true;
     if (document.getElementById('pin-lock-overlay')) return true;
     if (isVisible(document.getElementById('educational-cloak'))) return true;
-    if (isVisible(document.getElementById('warning-modal-overlay'))) return true;
-    if (isVisible(document.getElementById('handlerModal'))) return true;
-    var nodes = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    var nodes = document.querySelectorAll('[role="dialog"][aria-modal="true"], #warning-modal-overlay, #handlerModal');
     for (var i = 0; i < nodes.length; i++) {
+      if (overlay && overlay.contains(nodes[i])) continue;
       if (isVisible(nodes[i])) return true;
     }
     return false;
@@ -185,10 +188,10 @@
     closeBtn = overlay.querySelector('.nxpp-x');
     laterBtn = overlay.querySelector('.nxpp-later');
 
-    goBtn.addEventListener('click', markSeen);
-    goBtn.addEventListener('auxclick', markSeen);
-    closeBtn.addEventListener('click', close);
-    laterBtn.addEventListener('click', close);
+    goBtn.addEventListener('click', function () { close(); });
+    goBtn.addEventListener('auxclick', function () { close(); });
+    closeBtn.addEventListener('click', function () { close(); });
+    laterBtn.addEventListener('click', function () { close(); });
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) close();
     });
@@ -255,9 +258,15 @@
     }
   }
 
-  function close() {
+  /* `remember` is false only when another window takes over. That pause
+     must not hide the prompt for the rest of the visit. */
+  function close(remember, noRestoreFocus) {
     if (!overlay) return;
-    markSeen();
+    var seen = remember !== false;
+    if (seen) {
+      markSeen();
+      stopWatch();
+    }
     document.removeEventListener('keydown', onKeyDown, true);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
@@ -267,52 +276,90 @@
     unlockBackground();
     document.documentElement.classList.remove('nxpp-locked');
     document.documentElement.style.overflow = previousOverflow;
-    try {
-      if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
-    } catch (e) {}
+    if (!noRestoreFocus) {
+      try {
+        if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+      } catch (e) {}
+    }
+  }
+
+  /* Another layer opened after us (for example the @handle prompt or a late
+     Terms gate). Step back without marking the prompt as seen, then try again
+     after that layer closes. */
+  function suspend() {
+    if (overlay) close(false, true);
+    shown = false;
+    clearSince = 0;
   }
 
   function show() {
     if (shown) return;
     shown = true;
+    clearSince = 0;
     ensureStyles();
     build();
   }
 
   /* ------------------------------------------------------------------ boot */
 
+  function check() {
+    if (shown) {
+      if (blocked()) suspend();
+      return;
+    }
+    if (alreadySeen()) {
+      stopWatch();
+      return;
+    }
+    if (blocked()) {
+      clearSince = 0;
+      return;
+    }
+    var now = Date.now();
+    if (!clearSince) {
+      clearSince = now;
+      return;
+    }
+    if (now - clearSince < SETTLE_MS) return;
+    show();
+  }
+
+  function stopWatch() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (observer) {
+      try { observer.disconnect(); } catch (e) {}
+      observer = null;
+    }
+  }
+
+  function ensureWatch() {
+    if (alreadySeen()) return;
+    if (!authReadyBound) {
+      authReadyBound = true;
+      document.addEventListener('nx-auth-ready', function () {
+        clearSince = 0;
+        check();
+      });
+    }
+    if (!timer) timer = setInterval(check, POLL_MS);
+    if (!observer && document.body) {
+      observer = new MutationObserver(check);
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'aria-hidden', 'class', 'style', 'inert']
+      });
+    }
+    check();
+  }
+
   function start() {
     if (alreadySeen()) return;
-
-    var timer = null;
-    var clearSince = 0;
-
-    function check() {
-      if (shown) {
-        if (timer) clearInterval(timer);
-        return;
-      }
-      if (blocked()) {
-        clearSince = 0;
-        return;
-      }
-      var now = Date.now();
-      if (!clearSince) {
-        clearSince = now;
-        return;
-      }
-      if (now - clearSince < SETTLE_MS) return;
-      if (timer) clearInterval(timer);
-      show();
-    }
-
-    timer = setInterval(check, POLL_MS);
-    check();
-
+    ensureWatch();
     window.addEventListener('load', check);
-    window.addEventListener('pagehide', function () {
-      if (timer) clearInterval(timer);
-    });
+    window.addEventListener('pagehide', stopWatch);
+    window.addEventListener('pageshow', ensureWatch);
   }
 
   if (document.readyState === 'loading') {
