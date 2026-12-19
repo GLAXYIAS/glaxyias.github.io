@@ -1,0 +1,294 @@
+name: Add Dr. Doe's Chemistry Quiz to the site
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-drdoe-local.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download the Dr. Doe's Chemistry Quiz game files
+        run: |
+          set -euo pipefail
+          BASE="https://games.kippykip.com/games/drdoe"
+          DIR="Games/dr-does-chemistry-quiz"
+          rm -rf "$DIR"
+          mkdir -p "$DIR/Build"
+          fetch() {
+            local rel="$1"
+            local out="$2"
+            local tries=0
+            while [ "$tries" -lt 5 ]; do
+              if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 600 -A 'Mozilla/5.0' "$BASE/$rel" -o "$out.part"; then
+                mv "$out.part" "$out"
+                return 0
+              fi
+              tries=$((tries + 1))
+              sleep $((tries * 3))
+            done
+            echo "Download failed: $rel" >&2
+            return 1
+          }
+          fetch "Build/UnityLoader.js" "$DIR/Build/UnityLoader.js"
+          fetch "Build/Dr%20Doe's%20Chemistry%20Quiz.data.unityweb" "$DIR/Build/drdoe.data.unityweb"
+          fetch "Build/Dr%20Doe's%20Chemistry%20Quiz.asm.code.unityweb" "$DIR/Build/drdoe.asm.code.unityweb"
+          fetch "Build/Dr%20Doe's%20Chemistry%20Quiz.asm.memory.unityweb" "$DIR/Build/drdoe.asm.memory.unityweb"
+          fetch "Build/Dr%20Doe's%20Chemistry%20Quiz.asm.framework.unityweb" "$DIR/Build/drdoe.asm.framework.unityweb"
+          fetch "thumb.png" "$DIR/thumb.png"
+          for f in "$DIR/Build/UnityLoader.js" "$DIR/Build/drdoe.data.unityweb" "$DIR/Build/drdoe.asm.code.unityweb" "$DIR/Build/drdoe.asm.memory.unityweb" "$DIR/Build/drdoe.asm.framework.unityweb" "$DIR/thumb.png"; do
+            echo "downloaded $f $(wc -c < "$f") bytes"
+          done
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet --disable-pip-version-check pillow
+
+      - name: Write the game page
+        run: |
+          set -euo pipefail
+          cat > Games/dr-does-chemistry-quiz/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Dr. Doe's Chemistry Quiz</title>
+            <style>
+              html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #121016; overflow: hidden; }
+              body { display: flex; align-items: center; justify-content: center; }
+              #stage { position: relative; width: 1280px; height: 720px; background: #231F20; }
+              #gameContainer { width: 100%; height: 100%; background: #231F20; }
+              #gameContainer canvas { display: block; }
+              #loading { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #231F20; color: #fff; font-family: Arial, Helvetica, sans-serif; text-align: center; padding: 20px; box-sizing: border-box; }
+              #loading img { width: 128px; height: 128px; border-radius: 22px; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+              #msg { font-size: 20px; letter-spacing: .02em; }
+              #bar { width: 280px; max-width: 70%; height: 12px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
+              #fill { width: 0%; height: 100%; background: #ffb347; transition: width .15s linear; }
+              #fs { position: fixed; right: 12px; bottom: 12px; z-index: 10; padding: 7px 12px; border: 0; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; font: 14px Arial, Helvetica, sans-serif; cursor: pointer; opacity: .75; }
+              #fs:hover { opacity: 1; }
+            </style>
+          </head>
+          <body>
+            <div id="stage">
+              <div id="gameContainer"></div>
+              <div id="loading"><img src="thumb.png" alt=""><div id="msg">Loading Dr. Doe's Chemistry Quiz...</div><div id="bar"><div id="fill"></div></div></div>
+            </div>
+            <button id="fs" type="button" title="Fullscreen">Fullscreen</button>
+            <script>
+              // Fit the game to the window before Unity starts. The canvas keeps its real
+              // pixel size (no CSS scaling), so mouse and touch clicks land where they should.
+              (function () {
+                var w = Math.min(window.innerWidth, Math.round(window.innerHeight * 16 / 9));
+                var h = Math.round(w * 9 / 16);
+                if (!w || !h) { w = 1280; h = 720; }
+                var stage = document.getElementById('stage');
+                stage.style.width = w + 'px';
+                stage.style.height = h + 'px';
+              })();
+            </script>
+            <script src="Build/UnityLoader.js"></script>
+            <script>
+
+              var loadingEl = document.getElementById('loading');
+              var fillEl = document.getElementById('fill');
+              var msgEl = document.getElementById('msg');
+              var dotCount = 0;
+              var dotTimer = setInterval(function () {
+                dotCount = (dotCount + 1) % 4;
+                msgEl.textContent = 'Loading Dr. Doe\'s Chemistry Quiz' + '...'.slice(0, dotCount);
+              }, 500);
+
+              function onProgress(gameInstance, progress) {
+                fillEl.style.width = Math.round(Math.max(0, Math.min(1, progress)) * 100) + '%';
+                if (progress >= 1) {
+                  clearInterval(dotTimer);
+                  setTimeout(function () { loadingEl.style.display = 'none'; }, 250);
+                }
+              }
+
+              var gameInstance = UnityLoader.instantiate('gameContainer', 'Build/drdoe.json', { onProgress: onProgress });
+
+              document.getElementById('fs').addEventListener('click', function () {
+                try { gameInstance.SetFullscreen(1); } catch (e) { /* ignore */ }
+              });
+            </script>
+          </body>
+          </html>
+          HTML
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          data = Path('Games/dr-does-chemistry-quiz/index.html').read_bytes()
+          assert hashlib.sha256(data).hexdigest() == 'a721e8ffc48009a00011398f679a504d9f87fc3e23352eded5ae0ce3501eb88e', 'game page content changed'
+          print('game page written:', len(data), 'bytes')
+          PY
+
+      - name: Check the downloads, make the cover, and add the game card
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from PIL import Image
+
+          DIR = Path('Games/dr-does-chemistry-quiz')
+          MANIFEST = {
+              'Build/UnityLoader.js': (150601, '825aa498ddb18ce715fd7c404f95a2b09d1fc7a4d6809dad6f763354a3971a0c'),
+              'Build/drdoe.data.unityweb': (31523986, 'bec7097446cf0c52f513453701e9f76cfbe6d45aa037e3b06d379dfff8abe843'),
+              'Build/drdoe.asm.code.unityweb': (6387364, 'fbc0e82c4b31e07f6f8d966220c5e350796c579b6f361a26263afcf1dfb1e1f8'),
+              'Build/drdoe.asm.memory.unityweb': (606270, '2593e13f85bbed4e44858758a353c09dccf449ed6d16c998347900c84530d716'),
+              'Build/drdoe.asm.framework.unityweb': (94066, '409a322f81fae900ff727a0aaa93c8c5058d0c6c5fe3502fa0604d479f504633'),
+              'thumb.png': (45220, 'f7ad8c51837b75646d8eabb33953646d5bf60cca252edb056e201a36f59e37e2'),
+          }
+          for rel, (size, digest) in MANIFEST.items():
+              data = (DIR / rel).read_bytes()
+              assert len(data) == size, f'{rel}: size {len(data)} != {size}'
+              assert hashlib.sha256(data).hexdigest() == digest, f'{rel}: hash mismatch'
+          print('all', len(MANIFEST), 'downloads match')
+
+          # Unity config for the renamed files inside Build/.
+          cfg = {
+              'TOTAL_MEMORY': 268435456,
+              'dataUrl': 'drdoe.data.unityweb',
+              'asmCodeUrl': 'drdoe.asm.code.unityweb',
+              'asmMemoryUrl': 'drdoe.asm.memory.unityweb',
+              'asmFrameworkUrl': 'drdoe.asm.framework.unityweb',
+              'graphicsAPI': ['WebGL 2.0', 'WebGL 1.0'],
+              'webglContextAttributes': {'preserveDrawingBuffer': False},
+              'splashScreenStyle': 'Dark',
+              'backgroundColor': '#231F20',
+          }
+          (DIR / 'Build/drdoe.json').write_text(json.dumps(cfg, indent=1) + '\n', encoding='utf-8', newline='\n')
+          assert hashlib.sha256((DIR / 'Build/drdoe.json').read_bytes()).hexdigest() == '61a0d7ede9dad14844de9eaa59ec67f91ec075afa4750be5da3abd013443919a', 'config hash mismatch'
+          print('game config written')
+
+          # 512x512 cover picture from the game's own thumbnail.
+          im = Image.open(DIR / 'thumb.png').convert('RGBA')
+          bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
+          flat = Image.alpha_composite(bg, im).convert('RGB')
+          cover = Path('Games/_covers/actual/dr-does-chemistry-quiz.jpg')
+          assert cover.parent.is_dir(), 'cover folder missing'
+          flat.resize((512, 512), Image.LANCZOS).save(cover, 'JPEG', quality=85, optimize=True, progressive=True)
+          cover_raw = cover.read_bytes()
+          assert cover_raw[:2] == b'\xff\xd8' and 10000 < len(cover_raw) < 100000, len(cover_raw)
+          print('cover picture:', len(cover_raw), 'bytes')
+
+          # Add the game card to the game list.
+          p = Path('JS/main.js')
+          before = p.read_text(encoding='utf-8')
+          assert hashlib.sha256(before.encode()).hexdigest() == '77b3c31fc625cb24ad576a85a9feb4221d2ad33d07c150289c71847c79f10340', 'JS/main.js changed since the check'
+          lines = before.split('\n')
+          prefix = 'let _0xData = '
+          line = lines[3]
+          assert line.startswith(prefix) and line.rstrip().endswith('];')
+          original = json.loads(line[len(prefix):].rstrip()[:-1])
+          games = list(original)
+          assert len(games) == 1342
+          assert not any(g.get('id') == 'dr-does-chemistry-quiz' or g.get('url') == '../Games/dr-does-chemistry-quiz/index.html' for g in games), 'game card already exists'
+          entry = {
+              'id': 'dr-does-chemistry-quiz',
+              'title': "Dr. Doe's Chemistry Quiz",
+              'url': '../Games/dr-does-chemistry-quiz/index.html',
+              'image': '../Games/_covers/actual/dr-does-chemistry-quiz.jpg',
+              'desc': "Test your chemistry knowledge with Dr. Doe. Answer the quiz questions correctly and see how far you can get.",
+              'popular': False,
+              'tags': ['Puzzle', 'Casual'],
+          }
+          pos = next(i for i, g in enumerate(games) if g.get('id') == 'earn-to-die-2')
+          assert pos > 0 and games[pos - 1].get('id') == 'bottlejump3d'
+          games.insert(pos, entry)
+          lines[3] = prefix + json.dumps(games, separators=(',', ':'), ensure_ascii=False) + ';'
+          after = '\n'.join(lines)
+          parsed = json.loads(after.split('\n')[3][len(prefix):].rstrip()[:-1])
+          assert len(parsed) == 1343 and parsed[pos] == entry
+          assert parsed[:pos] + parsed[pos + 1:] == original
+          p.write_text(after, encoding='utf-8', newline='\n')
+          assert hashlib.sha256(p.read_bytes()).hexdigest() == '4604e39700841569b6124b486cc4522be44e56f8456644ea17e70ff30cba2318', 'game list hash mismatch after patch'
+          print('JS/main.js patched: 1342 -> 1343 games')
+
+          # Make browsers load the fresh game list.
+          h = Path('index.html')
+          hs = h.read_text(encoding='utf-8')
+          assert hashlib.sha256(hs.encode()).hexdigest() == '62af037d0fd24c02389f8b621edccf550e46134927c471f850d8c01bd8b53307', 'index.html changed since the check'
+          old = '<script src="JS/main.js?v=20261218games2" defer></script>'
+          new = '<script src="JS/main.js?v=20261219games1" defer></script>'
+          assert hs.count(old) == 1 and new not in hs, 'game list version tag not found'
+          hs = hs.replace(old, new, 1)
+          h.write_text(hs, encoding='utf-8', newline='\n')
+          assert hashlib.sha256(h.read_bytes()).hexdigest() == 'c1d5cf299eb2dea1e31e13cf2415747dda2f8e0ce792467e3e13bf295318b21f', 'index.html hash mismatch after patch'
+          print('index.html version tag patched')
+          PY
+          node --check JS/main.js
+          node --check Games/dr-does-chemistry-quiz/Build/UnityLoader.js
+
+      - name: Check the site is still complete and under the size limit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          s = Path('JS/main.js').read_text(encoding='utf-8')
+          d = json.loads(s.split('\n')[3][len('let _0xData = '):].rstrip()[:-1])
+          g = [x for x in d if x.get('id') == 'dr-does-chemistry-quiz']
+          assert len(g) == 1, 'new game card missing'
+          assert g[0] == {
+              'id': 'dr-does-chemistry-quiz',
+              'title': "Dr. Doe's Chemistry Quiz",
+              'url': '../Games/dr-does-chemistry-quiz/index.html',
+              'image': '../Games/_covers/actual/dr-does-chemistry-quiz.jpg',
+              'desc': "Test your chemistry knowledge with Dr. Doe. Answer the quiz questions correctly and see how far you can get.",
+              'popular': False,
+              'tags': ['Puzzle', 'Casual'],
+          }
+          assert len(d) == 1343
+          h = Path('index.html').read_text(encoding='utf-8')
+          assert 'JS/main.js?v=20261219games1' in h and 'JS/main.js?v=20261218games2' not in h
+          page = Path('Games/dr-does-chemistry-quiz/index.html').read_text(encoding='utf-8')
+          assert "Dr. Doe's Chemistry Quiz" in page and 'http://' not in page and 'https://' not in page and 'kippykip' not in page.lower()
+          assert Path('Games/_covers/actual/dr-does-chemistry-quiz.jpg').is_file()
+          files = sorted(p.relative_to('Games/dr-does-chemistry-quiz').as_posix() for p in Path('Games/dr-does-chemistry-quiz').rglob('*') if p.is_file())
+          assert files == ['Build/UnityLoader.js', 'Build/drdoe.asm.code.unityweb', 'Build/drdoe.asm.framework.unityweb', 'Build/drdoe.asm.memory.unityweb', 'Build/drdoe.data.unityweb', 'Build/drdoe.json', 'index.html', 'thumb.png'], files
+          game_bytes = sum(p.stat().st_size for p in Path('Games/dr-does-chemistry-quiz').rglob('*') if p.is_file())
+          assert 38800000 < game_bytes < 38900000, game_bytes
+
+          # Total size of everything this site publishes (helper workflow excluded).
+          helper = Path('.github/workflows/nx-drdoe-local.yml')
+          total = 0
+          count = 0
+          for p in Path('.').rglob('*'):
+              if not p.is_file() or '.git' in p.parts or p == helper:
+                  continue
+              total += p.stat().st_size
+              count += 1
+          assert total < 1_000_000_000, total
+          print('checks passed:', len(d), 'games; game files', game_bytes, 'bytes; site files', count, 'total', total, 'bytes; free under 1 GB', 1_000_000_000 - total)
+          PY
+
+      - name: Commit, remove the helper workflow, and push
+        run: |
+          set -euo pipefail
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add Games/dr-does-chemistry-quiz Games/_covers/actual/dr-does-chemistry-quiz.jpg JS/main.js index.html
+          git rm -q .github/workflows/nx-drdoe-local.yml
+          git status --short | head -30
+          git commit -q -m "Add Dr. Doe's Chemistry Quiz and host it on the site"
+          git push origin HEAD:main
