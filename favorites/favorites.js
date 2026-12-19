@@ -32,6 +32,13 @@ document.addEventListener('DOMContentLoaded', () => {
         card.style.position = 'relative';
         card.style.cursor = 'pointer';
         card.innerHTML = `<h3>${gameTitle}</h3><p>Saved Game</p>`;
+        if (String(gameTitle).trim().toLowerCase() === "dr. doe's chemistry quiz") {
+          const age = document.createElement('span');
+          age.className = 'game-card-age';
+          age.textContent = '18+';
+          age.style.cssText = 'position:absolute;top:6px;right:6px;z-index:4;padding:2px 6px;border-radius:6px;background:#c62828;color:#fff;font:800 10px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;';
+          card.appendChild(age);
+        }
         favoritesGrid.appendChild(card);
       });
     }
