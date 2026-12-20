@@ -4,7 +4,7 @@
  * Uses Cloudflare Worker proxy to communicate with the API.
  *
  * Game saves are stored under many different localStorage keys (for example
- * "/Games/daddish/index.html:mySave"), not just keys starting with
+ * "/UBG/Games/daddish/index.html:mySave"), not just keys starting with
  * "game_save_". This file collects every key except account/session secrets
  * and the sync marker this file owns.
  *

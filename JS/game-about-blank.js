@@ -14,7 +14,7 @@
 
   /* These games must run as a real top-level page, not in the popup shell. */
   var DIRECT_GAMES = {
-    undead_corridor: '/Games/undead-corridor/index.html?direct=2'
+    undead_corridor: '/UBG/Games/undead-corridor/index.html?direct=2'
   };
 
   /* Loading-screen controller (v2).
@@ -523,7 +523,7 @@
     try {
       popup.__nxCloseGuardTab = true;
       var guardScript = popupDoc.createElement('script');
-      guardScript.src = '/JS/nx-close-guard.js?v=20261208all2';
+      guardScript.src = '/UBG/JS/nx-close-guard.js?v=20261208all2';
       guardScript.async = false;
       guardScript.onload = function () {
         try { popup.nxCloseGuard.attachPopup(popup); } catch (e) {}
@@ -612,7 +612,7 @@
     if (!game || !game.url) return null;
     var raw = String(game.url);
     if (/^https?:\/\//i.test(raw)) return raw;
-    var root = (location.origin || 'https://glaxyias.github.io').replace(/\/$/, '') + '/';
+    var root = (location.origin || 'https://glaxyias.github.io').replace(/\/$/, '') + '/UBG/';
     return root + raw.replace(/^\.\.\//, '').replace(/^\//, '');
   }
 

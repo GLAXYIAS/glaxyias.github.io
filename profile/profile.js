@@ -3,7 +3,7 @@
 // Routes through Cloudflare Worker for security
 const CLOUDFLARE_WORKER = 'https://apithingy.jlsniperelite4.workers.dev';
 
-const DEFAULT_PFP = 'https://glaxyias.github.io/imgs/newpfp.png';
+const DEFAULT_PFP = 'https://glaxyias.github.io/UBG/imgs/newpfp.png';
 
 // Older profile saves stored this placeholder in the database, but the file was
 // never committed to the repo, so GitHub Pages answers it with its 404 page and

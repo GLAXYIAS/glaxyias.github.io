@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="/JS/adblock.js?v=20261208all2"></script>
+<head><script src="/UBG/JS/adblock.js?v=20261208all2"></script>
 <script>
 /* A game page opened from a link, before this browser has ever run the site's
    service worker, is answered by GitHub Pages as a 404 because the game lives in
@@ -8,7 +8,7 @@
    reload the same address so the worker can answer it. The flag stops a loop if
    the game really is missing. */
 (function () {
-  if (!/^\/Games\//.test(location.pathname)) return;
+  if (!/^\/UBG\/Games\//.test(location.pathname)) return;
   if (!('serviceWorker' in navigator)) return;
   if (navigator.serviceWorker.controller) return;
   if (sessionStorage.getItem('nx404reload') === location.pathname) return;
@@ -505,7 +505,7 @@
     </div>
 
     <div class="action-row">
-      <a href="https://glaxyias.github.io" class="cyber-btn">
+      <a href="https://glaxyias.github.io/UBG/" class="cyber-btn">
         <i class="fa-solid fa-arrow-left"></i> Return to Main Index
       </a>
     </div>

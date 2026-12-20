@@ -5,7 +5,7 @@
  * page loaded with a 404. It now boots the site-wide Terms of Service gate,
  * which blocks the page until the visitor has read the terms and agreed.
  *
- * The gate itself lives in /JS/tos-gate.js.
+ * The gate itself lives in /UBG/JS/tos-gate.js.
  */
 (function () {
   'use strict';

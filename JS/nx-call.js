@@ -1,7 +1,7 @@
 /*
  * NULL Grades site-wide voice chat.
  *
- * Every page already loads this file from /JS/adblock.js. It puts a small Voice
+ * Every page already loads this file from /UBG/JS/adblock.js. It puts a small Voice
  * button in the corner and opens the call in a panel on the page the reader is
  * already on:
  *
@@ -15,7 +15,7 @@
  *     The little call server answers that one small count request. No call is
  *     joined until the join button in the panel is pressed.
  *
- * /chat/voice.html is still the full call page, and it is still what an invite
+ * /UBG/chat/voice.html is still the full call page, and it is still what an invite
  * link opens. The panel uses the very same screen markup and script.
  */
 (function () {
@@ -24,9 +24,9 @@
   var VERSION = '20261217vc14';
   if (window.NXCall && window.NXCall.version === VERSION) return;
 
-  var VOICE_PAGE = '/chat/voice.html';
-  var VOICE_SCRIPT = '/chat/voice.js';
-  var VOICE_STYLE = '/chat/voice-embed.css';
+  var VOICE_PAGE = '/UBG/chat/voice.html';
+  var VOICE_SCRIPT = '/UBG/chat/voice.js';
+  var VOICE_STYLE = '/UBG/chat/voice-embed.css';
   var PUBLIC_ROOM = 'nxvoice-public';
   var SERVER = 'https://nx-voice-room.jlsniperelite4.workers.dev';
   var LIVE_KEY = 'nxCallLive';
@@ -66,7 +66,7 @@
   }
 
   function isChatPage() {
-    return /^\/chat\//.test(pathOf());
+    return /^\/(?:UBG\/)?chat\//.test(pathOf());
   }
 
   function gateOpen() {

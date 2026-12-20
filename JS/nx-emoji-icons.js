@@ -8,7 +8,7 @@
   window.__nxEmojiIcons = true;
 
   var SELF = document.currentScript;
-  var ROOT = window.location.origin + '/';
+  var ROOT = window.location.origin + '/UBG/';
   try {
     if (SELF && SELF.src) ROOT = SELF.src.replace(/JS\/nx-emoji-icons\.js.*$/, '');
   } catch (e) {}

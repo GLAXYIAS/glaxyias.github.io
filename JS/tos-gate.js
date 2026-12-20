@@ -236,8 +236,8 @@
     try {
       return new URL('../TOS/TOS.html', src).href;
     } catch (e) {
-      var marker = src.indexOf('/JS/');
-      if (marker > -1) return src.slice(0, marker) + '/TOS/TOS.html';
+      var marker = src.indexOf('/UBG/JS/');
+      if (marker > -1) return src.slice(0, marker) + '/UBG/TOS/TOS.html';
       return 'TOS/TOS.html';
     }
   }

@@ -162,7 +162,7 @@
     var box = document.createElement('div');
     box.id = 'nx-pm-signin';
     box.className = 'nx-pm-signin';
-    box.innerHTML = 'Your messages need a fresh sign-in. <a href="/Login/login.html">Sign in again</a> and they will load.';
+    box.innerHTML = 'Your messages need a fresh sign-in. <a href="/UBG/Login/login.html">Sign in again</a> and they will load.';
     if (layout && layout.parentElement) layout.parentElement.insertBefore(box, layout);
     else host.insertBefore(box, host.firstChild);
   }
@@ -192,7 +192,7 @@
   }
 
   // Trade the typed password for a pass at sign-in and at sign-up.
-  if (/^\/Login\//i.test(location.pathname)) {
+  if (/^\/(?:UBG\/)?Login\//i.test(location.pathname)) {
     document.addEventListener('submit', function (event) {
       var form = event.target;
       if (!form || String(form.tagName).toLowerCase() !== 'form') return;

@@ -20,7 +20,7 @@
   try {
     target = new URL('../JS/tos-gate.js', src || window.location.href).href;
   } catch (e) {
-    target = '/JS/tos-gate.js';
+    target = '/UBG/JS/tos-gate.js';
   }
 
   var script = document.createElement('script');

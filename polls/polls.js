@@ -15,7 +15,7 @@
   function byId(id) { return document.getElementById(id); }
 
   function loginUrl() {
-    return '/Login/login.html?next=' + encodeURIComponent('/polls/');
+    return '/UBG/Login/login.html?next=' + encodeURIComponent('/UBG/polls/');
   }
 
   function showMessage(text) {

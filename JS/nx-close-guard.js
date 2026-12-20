@@ -6,7 +6,7 @@
  * interrupts normal browsing.
  *
  * Games open three ways, and all three carry the warning:
- *   1. As a normal page under /Games/ (or a game site such as Eaglercraft).
+ *   1. As a normal page under /UBG/Games/ (or a game site such as Eaglercraft).
  *      JS/adblock.js is the first script on every game page and starts this
  *      file there, so even a first-time direct link has the guard.
  *   2. In the about:blank game tab built by JS/game-about-blank.js. It marks
@@ -29,7 +29,7 @@
   var TOP_KEY = '__nxCloseGuardTop';
 
   /* The game library, plus the separate game sites published under the same
-     address. /Games/GameSaveData/ belongs to the site, not to a game. */
+     address. /UBG/Games/GameSaveData/ belongs to the site, not to a game. */
   function isGamePath(path) {
     try {
       /* A standalone game can mark its guard tag, so a newly added game page
@@ -37,8 +37,8 @@
       var here = document.currentScript;
       if (here && here.getAttribute && here.getAttribute('data-nx-close-guard') === 'root') return true;
       path = String(path || window.location.pathname || '');
-      if (path.indexOf('/Games/') === 0) {
-        return path.indexOf('/Games/GameSaveData/') !== 0;
+      if (path.indexOf('/UBG/Games/') === 0) {
+        return path.indexOf('/UBG/Games/GameSaveData/') !== 0;
       }
       return /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i.test(path);
     } catch (e) {

@@ -25,7 +25,7 @@
 /*
  * Shared background with the dashboard (Settings -> Customization).
  * Written synchronously while the page is still parsing so the colours are on
- * before chat.js builds the interface. See /themes/site-theme.js.
+ * before chat.js builds the interface. See /UBG/themes/site-theme.js.
  */
 (function loadNxSiteTheme() {
   if (document.querySelector('script[data-nx-site-theme]')) return;
@@ -180,7 +180,7 @@
  * Saving a profile without uploading a picture used to store this placeholder as
  * the user's pfp_url:
  *
- *   https://glaxyias.github.io/imgs/Screenshot 2026-09-26 15.55.05.png
+ *   https://glaxyias.github.io/UBG/imgs/Screenshot 2026-09-26 15.55.05.png
  *
  * That file was never committed, so GitHub Pages answers it with its 404 page
  * and every <img> pointing at it renders as the browser's broken-image icon with
@@ -195,7 +195,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_PFP = 'https://glaxyias.github.io/imgs/newpfp.png';
+  var DEFAULT_PFP = 'https://glaxyias.github.io/UBG/imgs/newpfp.png';
 
   var PLACEHOLDER_PFP =
     'data:image/svg+xml;charset=utf-8,' +
@@ -252,7 +252,7 @@
   // The chat header avatar is hard-coded as http:// and is blocked as mixed
   // content on the https site; upgrade it so the signed-in user's avatar loads.
   function upgradeInsecureAvatars() {
-    var imgs = document.querySelectorAll('img[src^="http://glaxyias.github.io/"]');
+    var imgs = document.querySelectorAll('img[src^="http://glaxyias.github.io/UBG/"]');
     for (var i = 0; i < imgs.length; i++) {
       imgs[i].src = imgs[i].src.replace(/^http:\/\//i, 'https://');
     }
@@ -266,7 +266,7 @@
 
   // This file is loaded by chat.html before chat.js, and the chat page does not
   // carry the Terms of Service script tag, so boot the site-wide gate here.
-  // See /JS/tos-gate.js.
+  // See /UBG/JS/tos-gate.js.
   (function loadTosGate() {
     if (window.__nxTosGateLoaded) return;
     if (document.querySelector('script[src*="tos-gate.js"]')) return;

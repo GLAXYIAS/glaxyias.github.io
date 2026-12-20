@@ -2,7 +2,7 @@
 //
 // WHY: the game payloads (WebGL.data 128 MB, WebGL.wasm 63 MB) and the addressables bundles (63 MB) come from
 // cdn.1v1lolreloaded.com, which is behind Cloudflare. Cloudflare is throttled in Russia: the small game page gets
-// through, the big files do not, so players of the Russian site 1v1lol.ru (which frames our /index.html) could not
+// through, the big files do not, so players of the Russian site 1v1lol.ru (which frames our /UBG/index.html) could not
 // load the game. That site's own server (Selectel, Russia) now carries a copy of those files, and this script makes
 // the page fetch them from there — ONLY when the page is opened from that site.
 //

@@ -4,12 +4,12 @@
  * The call itself opens in the site-wide panel on the page the reader is
  * already on, so clicking # voice never replaces the chat. This file only says
  * which room that panel should use; the panel is put on the page by
- * /JS/nx-call.js, which every page loads from /JS/adblock.js.
+ * /UBG/JS/nx-call.js, which every page loads from /UBG/JS/adblock.js.
  */
 (function () {
   'use strict';
 
-  var VOICE_PAGE = '/chat/voice.html';
+  var VOICE_PAGE = '/UBG/chat/voice.html';
   var ROOM_RE = /^[a-z0-9][a-z0-9-]{5,63}$/;
 
   /* A chat link can carry ?voice=<room>. Keep it for this page, so # voice
@@ -52,7 +52,7 @@
     if (window.__nxvPanelLoading) return;
     window.__nxvPanelLoading = true;
     var script = document.createElement('script');
-    script.src = '/JS/nx-call.js';
+    script.src = '/UBG/JS/nx-call.js';
     script.async = true;
     script.onload = function () {
       window.__nxvPanelLoading = false;

@@ -5,11 +5,11 @@
 <!DOCTYPE html>
 <html lang="en-us">
 <!--created using genizy's cracked htmlgamedistribution sdk https://github.com/genizy/htmlgamedistributiontesting/ --!>
-<head><script src="https://glaxyias.github.io/JS/nx-close-guard.js?v=20261208all2"></script><script src="/JS/adblock.js?v=20261208all2"></script><base href="/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/">
+<head><script src="https://glaxyias.github.io/UBG/JS/nx-close-guard.js?v=20261208all2"></script><script src="/UBG/JS/adblock.js?v=20261208all2"></script><base href="/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/">
 	<script>
 	      window.gnMathIsGoodButNotTheBestEver = {
         "ancestorOrigins": {},
-        "href": "/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/",
+        "href": "/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/",
         "origin": "hello world",
         "protocol": "https:",
         "host": "hello world",
@@ -49,7 +49,7 @@
             set(newSrc) {
               let newUrl = newSrc;
               if (newSrc.includes("html5.api.gamedistribution.com/main.min.js")) {
-                newUrl = "/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/main_min.js";
+                newUrl = "/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/main_min.js";
               }
               srcValue = newUrl;
               element.setAttribute("src", newUrl);
@@ -160,18 +160,18 @@
 </head>
 
 <body>
-	 <img id="orientation-image" src="/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/Orientation/orientation.png" alt="Orientation">
+	 <img id="orientation-image" src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/Orientation/orientation.png" alt="Orientation">
     <div id="orientation-warning">
         <div>Please rotate your device to the correct mode.</div>
        
     </div>
     <div id="gameContainer">
-        <img src="/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/logo.png" class="centered">
+        <img src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/logo.png" class="centered">
         <div class="loadingOut">
             <div class="progress-bar" id="progress-bar"></div>
         </div>
         <canvas id="unity-canvas" data-pixel-art=""></canvas>
-        <script src="/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.loader.js"></script>
+        <script src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.loader.js"></script>
         <script>
             var canvas = document.querySelector("#unity-canvas");
             var progressBar = document.querySelector("#progress-bar");
@@ -179,9 +179,9 @@
             var orientationWarning = document.querySelector("#orientation-warning");
             var orientationImage = document.querySelector("#orientation-image");
             var config = {
-                dataUrl: "/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.data.unityweb",
-                frameworkUrl: "/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.framework.js.unityweb",
-                codeUrl: "/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.wasm.unityweb",
+                dataUrl: "/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.data.unityweb",
+                frameworkUrl: "/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.framework.js.unityweb",
+                codeUrl: "/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/Build/GeometryVibes_GD_V6.wasm.unityweb",
                 streamingAssetsUrl: "StreamingAssets",
                 companyName: "GameVGames",
                 productName: "Geometry Vibes",
@@ -235,7 +235,7 @@
 
             function loadTemplateConfig() {
                 var request = new XMLHttpRequest();
-                request.open('GET', '/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/Orientation/template.json', true);
+                request.open('GET', '/UBG/Games/_dl/cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/UNITY/geometryvibes/TemplateData/Orientation/template.json', true);
                 request.onreadystatechange = function() {
                     if (request.readyState === 4 && request.status === 200) {
                         var config = JSON.parse(request.responseText);

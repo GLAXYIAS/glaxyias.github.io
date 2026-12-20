@@ -4,7 +4,7 @@
  * not drawn anything yet. */
 (function () {
   'use strict';
-  if (!/^\/Games\//i.test(window.location.pathname || '')) return;
+  if (!/^\/UBG\/Games\//i.test(window.location.pathname || '')) return;
 
   var holder = document.querySelector('embed[src*=".swf" i], object[data*=".swf" i]');
   var swf = holder ? (holder.src || holder.data) : '';

@@ -173,7 +173,7 @@
         p.then(function (u) {
           if (!u || !u.uid) return _stay("no anonymous account");
           return u.getIdToken().then(function (tok) {
-            return fetch("/api/v446/migrate_guest", {
+            return fetch("/UBG/api/v446/migrate_guest", {
               method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ install_id: installId, id_token: tok })
             }).then(function (r) { return r.json(); }).then(function (j) {

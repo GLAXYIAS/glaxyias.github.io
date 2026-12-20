@@ -1,6 +1,6 @@
 /* NULL Grades membership styles: profile badges, small notice and the
    experimental "glow accents" switch. Used on every page that loads
-   /JS/nx-members.js. */
+   /UBG/JS/nx-members.js. */
 
 .nx-member-badge {
   display: inline-flex;

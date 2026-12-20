@@ -774,7 +774,7 @@
                     avatar.setAttribute('aria-hidden', 'true');
                 } else {
                     avatar = document.createElement('img');
-                    avatar.src = u.pfp_url || 'https://glaxyias.github.io/imgs/newpfp.png';
+                    avatar.src = u.pfp_url || 'https://glaxyias.github.io/UBG/imgs/newpfp.png';
                     avatar.alt = '';
                 }
                 var name = document.createElement('span');

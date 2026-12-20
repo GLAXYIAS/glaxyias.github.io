@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-us">
 
-<head><script src="https://glaxyias.github.io/JS/nx-close-guard.js?v=20261208all2"></script><script src="/JS/adblock.js?v=20261208all2"></script>
+<head><script src="https://glaxyias.github.io/UBG/JS/nx-close-guard.js?v=20261208all2"></script><script src="/UBG/JS/adblock.js?v=20261208all2"></script>
   <meta charset="utf-8">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <title>Class of '09: The Flip Side</title>
@@ -238,7 +238,7 @@
           document.body.appendChild(pre);
         }
         if (!navigator.serviceWorker) { start(); return; }
-        navigator.serviceWorker.register('/ad-sw.js?v=20261208all2', { scope: '/', updateViaCache: 'none' }).then(function (reg) {
+        navigator.serviceWorker.register('/UBG/ad-sw.js?v=20261208all2', { scope: '/UBG/', updateViaCache: 'none' }).then(function (reg) {
           var check = reg.update ? reg.update().catch(function () {}) : Promise.resolve();
           return check.then(function () { return navigator.serviceWorker.ready; }).then(function () { return reg; });
         }).then(function (reg) {

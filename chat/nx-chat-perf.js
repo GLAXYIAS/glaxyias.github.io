@@ -289,7 +289,7 @@
   function enableAlerts() {
     return Notification.requestPermission().then(function (result) {
       if (result !== 'granted') throw new Error('not granted');
-      return navigator.serviceWorker.register('/chat/sw.js?v=20261208instant3', { scope: '/chat/' });
+      return navigator.serviceWorker.register('/UBG/chat/sw.js?v=20261208instant3', { scope: '/UBG/chat/' });
     }).then(function (reg) {
       return navigator.serviceWorker.ready.then(function () { return reg; });
     }).then(function (reg) {
@@ -322,7 +322,7 @@
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     if (typeof navigator.serviceWorker.getRegistration !== 'function') return;
     try {
-      navigator.serviceWorker.getRegistration('/chat/').then(function (reg) {
+      navigator.serviceWorker.getRegistration('/UBG/chat/').then(function (reg) {
         if (!reg || !reg.pushManager) return;
         return reg.pushManager.getSubscription().then(function (sub) {
           if (sub) alertsReady = true;
@@ -445,7 +445,7 @@
   try {
     if (document.querySelector('script[data-nx-chat-links]')) return;
     var script = document.createElement('script');
-    script.src = '/chat/nx-chat-links.js?v=1';
+    script.src = '/UBG/chat/nx-chat-links.js?v=1';
     script.setAttribute('data-nx-chat-links', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}

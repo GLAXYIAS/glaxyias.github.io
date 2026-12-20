@@ -12,12 +12,12 @@
 (function () {
   try {
     var path = location.pathname || '';
-    var isGame = (path.indexOf('/Games/') === 0 && path.indexOf('/Games/GameSaveData/') !== 0) ||
+    var isGame = (path.indexOf('/UBG/Games/') === 0 && path.indexOf('/UBG/Games/GameSaveData/') !== 0) ||
       /^\/(?:eagler-forge|eaglercraft[a-z0-9-]*|veck\.io|Bitcoin-clicker)(?:\/|$)/i.test(path);
     if (!isGame) return;
     if (document.querySelector('script[src*="nx-close-guard.js"]')) return;
     var script = document.createElement('script');
-    script.src = (location.origin || '') + '/JS/nx-close-guard.js?v=20261208all2';
+    script.src = (location.origin || '') + '/UBG/JS/nx-close-guard.js?v=20261208all2';
     script.async = false;
     var here = document.currentScript;
     if (here && here.parentNode) here.parentNode.insertBefore(script, here.nextSibling);
@@ -34,8 +34,8 @@
 (function () {
   try {
     var path = location.pathname || '';
-    if (path.indexOf('/Games/') !== 0) return;
-    if (path.indexOf('/Games/GameSaveData/') === 0) return;
+    if (path.indexOf('/UBG/Games/') !== 0) return;
+    if (path.indexOf('/UBG/Games/GameSaveData/') === 0) return;
     if (typeof caches === 'undefined') return;
     var key = location.origin + '/__nx_auth_marker__';
     var maxAge = 2 * 60 * 60 * 1000;
@@ -43,7 +43,7 @@
       var next = path + (location.search || '');
       /* A game page can carry a <base href> pointing at a CDN, so the
          gate address must be absolute or the player lands on that CDN. */
-      location.replace((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(next));
+      location.replace((location.origin || '') + '/UBG/?nxauth=required&next=' + encodeURIComponent(next));
     }
     caches.open('nx-auth-gate-v1').then(function (cache) {
       return cache.match(key);
@@ -71,9 +71,9 @@
   // Load the old-Flash repair on game pages so the very first visit works too
   // (the service worker is not in control yet on that first visit).
   try {
-    if (/^\/Games\//i.test(location.pathname) && !document.querySelector('script[src*="nx-flash-fix"]')) {
+    if (/^\/UBG\/Games\//i.test(location.pathname) && !document.querySelector('script[src*="nx-flash-fix"]')) {
       var flashFix = document.createElement('script');
-      flashFix.src = '/JS/nx-flash-fix.js?v=20261204flash5';
+      flashFix.src = '/UBG/JS/nx-flash-fix.js?v=20261204flash5';
       flashFix.defer = true;
       document.head.appendChild(flashFix);
     }
@@ -285,23 +285,23 @@
 (function () {
   try {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/ad-sw.js?v=20261208all2", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      navigator.serviceWorker.register("/UBG/ad-sw.js?v=20261208all2", { scope: "/UBG/", updateViaCache: "none" }).catch(function () {});
     }
   } catch (e) {}
 })();
 
 /* Shared background: the pages that are built in the site's own colours take
-   them from the background picked on the dashboard (see /themes/site-theme.js).
+   them from the background picked on the dashboard (see /UBG/themes/site-theme.js).
    Pages with their own light or one-off designs are left alone. */
 (function () {
   try {
-    var PAGES = ['/profile/', '/TOS/', '/Login/'];
+    var PAGES = ['/UBG/profile/', '/UBG/TOS/', '/UBG/Login/'];
     var path = location.pathname;
     var wanted = PAGES.some(function (p) { return path.indexOf(p) === 0; });
     if (!wanted) return;
     if (document.querySelector('script[data-nx-page-theme]')) return;
     var script = document.createElement('script');
-    script.src = '/themes/site-theme.js?v=20261129pages2';
+    script.src = '/UBG/themes/site-theme.js?v=20261129pages2';
     script.setAttribute('data-nx-page-theme', '1');
     (document.head || document.documentElement).appendChild(script);
   } catch (e) {}
@@ -313,11 +313,11 @@
   try {
     if (document.readyState !== 'loading') return;
     var path = location.pathname;
-    if (path.indexOf('/chat/') === 0) {
-      document.write('<script src="/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"><\/script>');
-      document.write('<script src="/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
-    } else if (path.indexOf('/Login/') === 0) {
-      document.write('<script src="/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
+    if (path.indexOf('/UBG/chat/') === 0) {
+      document.write('<script src="/UBG/chat/nx-chat-perf.js?v=20261129alerts1" data-nx-chat-perf="1"><\/script>');
+      document.write('<script src="/UBG/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
+    } else if (path.indexOf('/UBG/Login/') === 0) {
+      document.write('<script src="/UBG/chat/nx-chat-auth.js?v=20261215pm2" data-nx-chat-auth="1"><\/script>');
     }
   } catch (e) {}
 })();
@@ -379,9 +379,9 @@
   try {
     if (window.__nxCallLoader) return;
     window.__nxCallLoader = true;
-    if (location.pathname.endsWith('/chat/voice.html')) return;
+    if (location.pathname.endsWith('/UBG/chat/voice.html')) return;
     var script = document.createElement('script');
-    script.src = '/JS/nx-call.js?v=20261217vc14';
+    script.src = '/UBG/JS/nx-call.js?v=20261217vc14';
     script.async = true;
     script.setAttribute('data-nx-call', '1');
     (document.head || document.documentElement).appendChild(script);

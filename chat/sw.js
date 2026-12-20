@@ -133,7 +133,7 @@ async function hasVisibleChatClient() {
   try {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     return clientList.some((c) => (
-      c.url.indexOf('/chat') !== -1
+      c.url.indexOf('/UBG/chat') !== -1
       && c.url.indexOf('push-test.html') === -1
       && c.visibilityState === 'visible'
     ));
@@ -146,7 +146,7 @@ async function notifyChatClients(data, category) {
   try {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const chat = clientList.filter((c) => (
-      c.url.indexOf('/chat') !== -1
+      c.url.indexOf('/UBG/chat') !== -1
       && c.url.indexOf('push-test.html') === -1
     ));
     chat.forEach((client) => {
@@ -163,7 +163,7 @@ async function notifyChatClients(data, category) {
 function showPushNotification(data, category) {
   const tag = data.tag || (category === 'pm' ? 'pm' : 'nullchat');
   const title = data.title || (category === 'mention' ? 'You were mentioned' : 'Null X Chat');
-  const icon = data.icon || 'https://glaxyias.github.io/imgs/download.jpeg';
+  const icon = data.icon || 'https://glaxyias.github.io/UBG/imgs/download.jpeg';
   return self.registration.showNotification(title, {
     body: data.body || '',
     icon,
@@ -230,7 +230,7 @@ self.addEventListener('notificationclick', (event) => {
   const url = (event.notification.data && event.notification.data.url) || './chat.html';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      const chatClient = clients.find((c) => c.url.indexOf('/chat') !== -1 && c.url.indexOf('push-test.html') === -1);
+      const chatClient = clients.find((c) => c.url.indexOf('/UBG/chat') !== -1 && c.url.indexOf('push-test.html') === -1);
       if (chatClient && 'focus' in chatClient) {
         chatClient.postMessage({ type: 'notification-click', tag: event.notification.tag });
         return chatClient.focus();
@@ -246,8 +246,8 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       self.registration.showNotification(msg.title || 'Null X Chat', {
         body: msg.body || '',
-        icon: msg.icon || 'https://glaxyias.github.io/imgs/download.jpeg',
-        badge: msg.badge || 'https://glaxyias.github.io/imgs/download.jpeg',
+        icon: msg.icon || 'https://glaxyias.github.io/UBG/imgs/download.jpeg',
+        badge: msg.badge || 'https://glaxyias.github.io/UBG/imgs/download.jpeg',
         tag: msg.tag || 'nullchat',
         renotify: true,
         data: { url: msg.url || './chat.html', tag: msg.tag || 'nullchat' }

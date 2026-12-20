@@ -27,7 +27,7 @@
     panicButton: false
   };
 
-  var SITE_ICON = 'https://glaxyias.github.io/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
+  var SITE_ICON = 'https://glaxyias.github.io/UBG/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
 
   /* Names and pictures come from JS/nx-cloak-list.js, the one shared list
      used by Settings, this tab, game tabs and the auto-launch tab. */

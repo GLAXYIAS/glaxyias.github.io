@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var isChat = location.pathname.indexOf('/chat/') !== -1;
+  var isChat = location.pathname.indexOf('/UBG/chat/') !== -1;
 
   /* key: page bg, panel bg, accent, border, text, muted */
   var PALETTES = {
@@ -87,7 +87,7 @@
      instead of the shared names. These rules are the only extra paint they
      need; everything else already reads the variables set in applyPage(). */
   var PAGE_SKINS = {
-    '/TOS/': [
+    '/UBG/TOS/': [
       'body{background:var(--bg)!important;color:var(--text)!important;}',
       '.hero-card{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,transparent),var(--bg))!important;border-color:var(--border)!important;}',
       '.hero-card::before{background:radial-gradient(600px circle at var(--mouse-x,50%) var(--mouse-y,50%),color-mix(in srgb,var(--accent) 18%,transparent),transparent 40%)!important;}',
@@ -115,7 +115,7 @@
       'html body .bg-amber-400,html body .bg-amber-500,html body .bg-orange-400,html body .bg-orange-500{background-color:var(--accent)!important;}',
       'html body .bg-orange-900\\/10,html body .bg-orange-950\\/60{background-color:color-mix(in srgb,var(--accent) 12%,transparent)!important;}'
     ],
-    '/Login/': [
+    '/UBG/Login/': [
       'body{background:linear-gradient(135deg,var(--bg-primary),var(--bg))!important;color:var(--text-primary)!important;}',
       '.login-container{background:linear-gradient(135deg,color-mix(in srgb,var(--panel) 96%,transparent),var(--panel))!important;}',
       '.auth-wrapper::before{background:radial-gradient(circle at 20% 20%,color-mix(in srgb,var(--accent-gold) 18%,transparent),transparent 60%)!important;}',

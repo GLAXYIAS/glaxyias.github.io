@@ -3,8 +3,8 @@
   "use strict";
 
   var directGames = {
-    "ragdoll-playground": "../Games/ragdoll-playground/index.html",
-    "orbit-kick": "../Games/orbit-kick/index.html"
+    "ragdoll-playground": "/UBG/Games/ragdoll-playground/index.html",
+    "orbit-kick": "/UBG/Games/orbit-kick/index.html"
   };
 
   /* A live call owns this tab, so these two cards must open a new one. */
@@ -30,7 +30,7 @@
     {
       id: "ragdoll-playground",
       title: "Ragdoll Playground",
-      url: "../Games/ragdoll-playground/index.html",
+      url: "Games/ragdoll-playground/index.html",
       desc: "A physics sandbox where you fling, drop, drag and torture a helpless ragdoll across a playground full of traps, props and weapons.",
       image: "https://azgames.io/upload/cache/upload/imgs/ragdollplayground-m180x180.png",
       tags: ["Sandbox", "Casual", "Action"]
@@ -38,7 +38,7 @@
     {
       id: "orbit-kick",
       title: "Orbit Kick",
-      url: "../Games/orbit-kick/index.html",
+      url: "Games/orbit-kick/index.html",
       desc: "Curve, bounce and blast a football past the keeper, then spend your cash on power and bounce upgrades between shots.",
       image: "https://azgames.io/upload/cache/upload/imgs/orbitkick3-m180x180.png",
       tags: ["Sports", "Casual"]
@@ -46,15 +46,15 @@
     {
       id: "1v1-lol",
       title: "1v1.LOL",
-      url: "../Games/1v1-lol/index.html",
+      url: "Games/1v1-lol/index.html",
       desc: "Build, box fight and drop into battle royale in a fast browser shooter with 1v1 Clash, Zone Wars and creative mode.",
-      image: "../Games/1v1-lol/cover.webp",
+      image: "Games/1v1-lol/cover.webp",
       tags: ["Shooter", "Multiplayer", "Action"]
     },
     {
       id: "shell-survivor",
       title: "Shell Survivor",
-      url: "../Games/shell-survivor/index.html",
+      url: "Games/shell-survivor/index.html",
       desc: "Pick an egg hero, dodge ghostly axes and blast through waves of enemies in a fast, unlock-heavy survival shooter.",
       image: "https://azgames.io/upload/cache/upload/imgs/sheelsurvivor-m180x180.png",
       tags: ["Shooter", "Survival", "Action"]
@@ -62,33 +62,33 @@
     {
       id: "car-destruction-king",
       title: "Car Destruction King: Mayhem",
-      url: "../Games/car-destruction-king/index.html",
+      url: "Games/car-destruction-king/index.html",
       desc: "Drive through hammer traps, presses and catapults, slow time for cinematic crashes and chase records across three maps.",
-      image: "../Games/car-destruction-king/cover.svg",
+      image: "Games/car-destruction-king/cover.svg",
       tags: ["Driving", "Sandbox", "Action"]
     },
     {
       id: "zombie-derby-2",
       title: "Zombie Derby Part II",
-      url: "../Games/zombie-derby-2/index.html",
+      url: "Games/zombie-derby-2/index.html",
       desc: "Mount a minigun on a rusted monster truck and grind through zombie hordes across dusty arenas.",
-      image: "../Games/zombie-derby-2/cover.svg",
+      image: "Games/zombie-derby-2/cover.svg",
       tags: ["Driving", "Action", "Survival"]
     },
     {
       id: "ragdoll-archers",
       title: "Ragdoll Archers",
-      url: "../Games/ragdoll-archers/index.html",
+      url: "Games/ragdoll-archers/index.html",
       desc: "Physics archery with floppy stickmen: solo waves, local PvP and co-op, plus upgrade builds.",
-      image: "../Games/ragdoll-archers/cover.svg",
+      image: "Games/ragdoll-archers/cover.svg",
       tags: ["Archery", "Physics", "2 Player"]
     },
     {
       id: "mr-mine",
       title: "Mr.Mine",
-      url: "../Games/mr-mine/index.html",
+      url: "Games/mr-mine/index.html",
       desc: "Dig deeper, hire managers, unlock drills and rebuild your mining empire in the long-running idle mining game.",
-      image: "../Games/mr-mine/cover.svg",
+      image: "Games/mr-mine/cover.svg",
       tags: ["Idle", "Mining", "Simulation"]
     },
     {
@@ -136,7 +136,7 @@
     event.stopImmediatePropagation();
     if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
       if (window.NXAuth) window.NXAuth.open('Sign in to play this game.');
-      else window.location.assign((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(url));
+      else window.location.assign((location.origin || '') + '/UBG/?nxauth=required&next=' + encodeURIComponent(url));
       return;
     }
     window.location.assign(url);
@@ -514,12 +514,12 @@
     }
   }
   var COVERS = [
-    "../Games/_covers/actual/official-1_8_8.jpg",
-    "../Games/_covers/actual/official-1_5_2.jpg",
-    "../Games/_covers/actual/eaglercraftx-1-16.jpg"
+    "Games/_covers/actual/official-1_8_8.jpg",
+    "Games/_covers/actual/official-1_5_2.jpg",
+    "Games/_covers/actual/eaglercraftx-1-16.jpg"
   ];
-  var CLIENT_COVER = "../Games/_covers/actual/eagler-forge.jpg";
-  var WASM_COVER = "../Games/_covers/actual/eaglercraftx-1-20-6.jpg";
+  var CLIENT_COVER = "Games/_covers/actual/eagler-forge.jpg";
+  var WASM_COVER = "Games/_covers/actual/eaglercraftx-1-20-6.jpg";
 
   var used = Object.create(null);
   for (var i = 0; i < _0xData.length; i++) {

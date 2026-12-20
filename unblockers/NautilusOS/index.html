@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head><script src="/JS/adblock.js?v=20261208all2"></script>
+<head><script src="/UBG/JS/adblock.js?v=20261208all2"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NautilusOS</title>
@@ -16904,13 +16904,13 @@ function uninstallTheme(themeName) {
 
 const themeDefinitions = {
   dark: { url: "/style.css" },
-  light: { url: "/themes/light.css" },
-  golden: { url: "/themes/golden.css" },
-  red: { url: "/themes/red.css" },
-  blue: { url: "/themes/blue.css" },
-  purple: { url: "/themes/purple.css" },
-  green: { url: "/themes/green.css" },
-  liquidGlass: { url: "/themes/lg.css" },
+  light: { url: "/UBG/themes/light.css" },
+  golden: { url: "/UBG/themes/golden.css" },
+  red: { url: "/UBG/themes/red.css" },
+  blue: { url: "/UBG/themes/blue.css" },
+  purple: { url: "/UBG/themes/purple.css" },
+  green: { url: "/UBG/themes/green.css" },
+  liquidGlass: { url: "/UBG/themes/lg.css" },
 };
 
 function applyTheme(themeName) {
@@ -25946,7 +25946,7 @@ function executeTool_ChangeSetting(params) {
 
       const themeLink = document.getElementById('themeLink');
       if (themeLink) {
-        themeLink.href = value === 'dark' ? '' : `/themes/${value}.css`;
+        themeLink.href = value === 'dark' ? '' : `/UBG/themes/${value}.css`;
         localStorage.setItem('nOS_selectedTheme', value);
         return {
           success: true,

@@ -58,7 +58,7 @@
   }
 
   function loginUrl(next) {
-    return '/Login/login.html?next=' + encodeURIComponent(next || '/premium/');
+    return '/UBG/Login/login.html?next=' + encodeURIComponent(next || '/UBG/premium/');
   }
 
   function postJson(path, body) {
@@ -92,7 +92,7 @@
       parts.push('<span>You are not signed in. ' + (NXM.getToken()
         ? 'Your sign-in has ended.'
         : 'Sign in to change your plan or vote.') + '</span>' +
-        '<a href="' + loginUrl('/premium/') + '">Sign in</a>');
+        '<a href="' + loginUrl('/UBG/premium/') + '">Sign in</a>');
     }
     if (!parts.length) parts.push('<span>Loading plans…</span>');
     el.innerHTML = parts.join('');
@@ -107,7 +107,7 @@
       return '<span class="nxp-btn nxp-btn-ghost" aria-disabled="true">Free plan</span>';
     }
     if (!me) {
-      return '<a class="nxp-btn" href="' + loginUrl('/premium/') + '">Sign in to choose ' + esc(tier.name) + '</a>';
+      return '<a class="nxp-btn" href="' + loginUrl('/UBG/premium/') + '">Sign in to choose ' + esc(tier.name) + '</a>';
     }
     var ready = !!(state.paymentsReady && state.paymentsReady[tier.id]);
     if (!ready) {
@@ -178,7 +178,7 @@
       }
       el.innerHTML = '<h2>Your plan and call time</h2>' +
         '<p>Sign in to see your plan, your call time this month and the site-wide call time.</p>' +
-        '<div class="nxp-actions"><a class="nxp-btn nxp-btn-primary" href="' + loginUrl('/premium/') + '">Sign in</a></div>';
+        '<div class="nxp-actions"><a class="nxp-btn nxp-btn-primary" href="' + loginUrl('/UBG/premium/') + '">Sign in</a></div>';
       return;
     }
     var u = me.usage || {};
@@ -230,7 +230,7 @@
         action = '<a class="nxp-btn nxp-btn-ghost nxp-btn-small" href="#nxp-plans">See plans</a>';
       }
     } else {
-      action = '<a class="nxp-btn nxp-btn-ghost nxp-btn-small" href="' + loginUrl('/premium/') + '">Sign in</a>';
+      action = '<a class="nxp-btn nxp-btn-ghost nxp-btn-small" href="' + loginUrl('/UBG/premium/') + '">Sign in</a>';
     }
     return '<div class="nxp-locked">' +
       '<div class="nxp-locked-icon" aria-hidden="true">&#9733;</div>' +
@@ -256,8 +256,8 @@
           '<div class="dash-tile"><small>Experimental features</small><strong>On</strong><span>try new site features first</span></div>' +
         '</div>' +
         '<div class="nxp-actions">' +
-          '<a class="nxp-btn nxp-btn-primary" href="/polls/">Open polls</a>' +
-          '<a class="nxp-btn nxp-btn-ghost" href="/Settings/settings.html">Change background</a>' +
+          '<a class="nxp-btn nxp-btn-primary" href="/UBG/polls/">Open polls</a>' +
+          '<a class="nxp-btn nxp-btn-ghost" href="/UBG/Settings/settings.html">Change background</a>' +
           '<button type="button" class="nxp-btn nxp-btn-ghost" data-action="refresh">Refresh dashboard</button>' +
         '</div>';
       return;
@@ -340,7 +340,7 @@
       '</div>' +
       (!allowed ? '<div class="nxp-actions">' + (me
         ? '<a class="nxp-btn nxp-btn-gold nxp-btn-small" href="#nxp-plans">See plans</a>'
-        : '<a class="nxp-btn nxp-btn-ghost nxp-btn-small" href="' + loginUrl('/premium/') + '">Sign in</a>') + '</div>' : '');
+        : '<a class="nxp-btn nxp-btn-ghost nxp-btn-small" href="' + loginUrl('/UBG/premium/') + '">Sign in</a>') + '</div>' : '');
   }
 
   function renderAll() {
@@ -354,7 +354,7 @@
   }
 
   function loadUpcoming() {
-    fetch('/premium/upcoming.json', { cache: 'no-store' }).then(function (res) {
+    fetch('/UBG/premium/upcoming.json', { cache: 'no-store' }).then(function (res) {
       return res.ok ? res.json() : null;
     }).then(function (data) {
       state.upcoming = (data && Array.isArray(data.items)) ? data.items : [];

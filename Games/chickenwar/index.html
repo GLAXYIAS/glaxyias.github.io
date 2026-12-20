@@ -1,5 +1,5 @@
-<script src="/JS/adblock.js?v=20261208all2"></script>
-<base href="/Games/_dl/cdn.jsdelivr.net/gh/SternyFahizh/RabbitMQ@cd18b31ab1e3aecd797970d11f94fd4eb921813d/ruby/">
+<script src="/UBG/JS/adblock.js?v=20261208all2"></script>
+<base href="/UBG/Games/_dl/cdn.jsdelivr.net/gh/SternyFahizh/RabbitMQ@cd18b31ab1e3aecd797970d11f94fd4eb921813d/ruby/">
 
 <!-- Ultimate Game Stash file--> 
 <!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
@@ -93,7 +93,7 @@ function EntriesLB(res,maxPlayers,photoSize){let LeaderboardEntriesText='';let p
 function LanguageRequest(){try{myGameInstance.SendMessage('YandexGame','SetLanguage','en')}catch(e){}}function RequestingEnvironmentData(){try{let jsonEnvir={"language":'en',};myGameInstance.SendMessage('YandexGame','SetEnvironmentData',JSON.stringify(jsonEnvir))}catch(e){console.error('CRASH Requesting Environment Data: ',e.message)}}      
 function Review(){try{ysdk.feedback.canReview().then(({value,reason})=>{if(value){ysdk.feedback.requestReview().then(({feedbackSent})=>{console.log('feedbackSent ',feedbackSent);if(feedbackSent){myGameInstance.SendMessage('YandexGame','ReviewSent','true');console.log('Review left')}else{myGameInstance.SendMessage('YandexGame','ReviewSent','false');console.log('Review not left',reason)}window.focus()})}else{console.log('Review can show = false',reason);window.focus()}})}catch(e){console.error('CRASH Review: ',e.message);window.focus()}}   
 function PromptShow(){try{ysdk.shortcut.showPrompt().then(result=>{console.log('Shortcut created?:',result);if(result.outcome==='accepted'){console.log('Prompt Success');myGameInstance.SendMessage('YandexGame','OnPromptSuccess')}else{myGameInstance.SendMessage('YandexGame','OnPromptFail')}window.focus()})}catch(e){console.error('CRASH Prompt Show: ',e.message);window.focus()}}   
-function PaintRBT(rbt){try{document.getElementById(rbt).style.background='#ff0000'}catch(e){console.error('CRASH Paint RBT: ',e.message)}}function StaticRBTDeactivate(){}document.body.appendChild(script);</script><script src="/Games/_dl/cdn.jsdelivr.net/gh/SternyFahizh/RabbitMQ@cd18b31ab1e3aecd797970d11f94fd4eb921813d/ruby/ch-3/load.js"></script>
+function PaintRBT(rbt){try{document.getElementById(rbt).style.background='#ff0000'}catch(e){console.error('CRASH Paint RBT: ',e.message)}}function StaticRBTDeactivate(){}document.body.appendChild(script);</script><script src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/SternyFahizh/RabbitMQ@cd18b31ab1e3aecd797970d11f94fd4eb921813d/ruby/ch-3/load.js"></script>
 <script type="text/javascript">
         window.SDK_OPTIONS = {
             gameId: "bb9mkmgd0b17mcgi6ub0mqcv2fxvzh5u",

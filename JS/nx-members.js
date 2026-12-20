@@ -138,7 +138,7 @@
   function loadEarly() {
     if (early.loaded || early.failed) return Promise.resolve(early.list || []);
     if (early.promise) return early.promise;
-    early.promise = fetch('/premium/early-access.json', { cache: 'no-store' }).then(function (res) {
+    early.promise = fetch('/UBG/premium/early-access.json', { cache: 'no-store' }).then(function (res) {
       return res.ok ? res.json() : null;
     }).then(function (data) {
       if (!data || !Array.isArray(data.games)) {
@@ -168,7 +168,7 @@
 
   function showEarlyLocked(title) {
     showNotice('\u201c' + esc(title) + '\u201d is an early access game. It comes with Null_Pro and Null_Premium. ' +
-      '<a href="/premium/">See plans</a>');
+      '<a href="/UBG/premium/">See plans</a>');
   }
 
   /* Called by launchGame() in main.js. Returns:

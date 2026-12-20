@@ -100,7 +100,7 @@
     SESSION_KEYS.forEach(storageRemove);
   }
 
-  // The door marker for the /Games/ guard in ad-sw.js. It is not the account
+  // The door marker for the /UBG/Games/ guard in ad-sw.js. It is not the account
   // itself; the real session stays in localStorage. Cache API is used because
   // a worker cannot read localStorage and browsers hide cookies from it.
   function setGameMarker(on) {
@@ -119,7 +119,7 @@
       var params = new URLSearchParams(window.location.search || '');
       if (params.get('nxauth') !== 'required') return '';
       var next = params.get('next') || '';
-      if (next.indexOf('/Games/') !== 0) return '';
+      if (next.indexOf('/UBG/Games/') !== 0) return '';
       if (next.indexOf('..') !== -1) return '';
       return next;
     } catch (e) {
@@ -129,17 +129,17 @@
 
   function loginPageDestination() {
     var path = String(window.location.pathname || '');
-    if (/^\/Login\/login\.html$/i.test(path) || /^\/Login\/$/i.test(path)) {
-      /* A page can ask to come back after sign-in, for example /premium/.
+    if (/^\/(?:UBG\/)?Login\/login\.html$/i.test(path) || /^\/(?:UBG\/)?Login\/$/i.test(path)) {
+      /* A page can ask to come back after sign-in, for example /UBG/premium/.
          Only plain site paths are accepted. */
       try {
         var next = new URLSearchParams(window.location.search || '').get('next') || '';
         if (/^\/(?!\/)[A-Za-z0-9_\-./]*$/.test(next) && next.indexOf('..') === -1 &&
-            next.indexOf('\\') === -1 && next !== '/' && !/^\/Login\//i.test(next)) {
+            next.indexOf('\\') === -1 && next !== '/' && !/^\/(?:UBG\/)?Login\//i.test(next)) {
           return next;
         }
       } catch (e) { /* ignore */ }
-      return '/index.html';
+      return '/UBG/index.html';
     }
     return '';
   }

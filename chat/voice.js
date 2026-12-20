@@ -1,5 +1,5 @@
 /*
- * Voice and video call screen, used by /chat/voice.html.
+ * Voice and video call screen, used by /UBG/chat/voice.html.
  *
  * Started on 2026-12-03 from the call server's own copy of this file
  * (https://nx-voice-room.jlsniperelite4.workers.dev/chat/voice.js, v20261202vc3)
@@ -9,7 +9,7 @@
  * here: it adds private calls, where a share code is turned into the room name
  * so only people who have the code can find the room, plus the invite dialog.
  *
- * The screen markup lives in /chat/voice.html; this file only runs it. It must
+ * The screen markup lives in /UBG/chat/voice.html; this file only runs it. It must
  * be loaded at the end of the page, never in <head>.
  */
 /* A page cached before the screen moved into voice.html asks for this newer
@@ -428,7 +428,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   }
 
   function inviteUrl() {
-    var url = new URL('/chat/voice.html', window.location.origin);
+    var url = new URL('/UBG/chat/voice.html', window.location.origin);
     if (callMode === 'private' && privateCode) url.searchParams.set('code', privateCode);
     else if (room) url.searchParams.set('room', room);
     if (server !== PROD_SERVER) url.searchParams.set('server', server);
@@ -1133,8 +1133,8 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
         ? message.message
         : 'Calls are not available right now. Please try again in a minute.';
       var denyLink = null;
-      if (denyReason === 'login') denyLink = { label: 'Sign in', href: '/Login/login.html' };
-      else if (denyReason === 'user_limit' || denyReason === 'site_limit') denyLink = { label: 'See plans', href: '/premium/' };
+      if (denyReason === 'login') denyLink = { label: 'Sign in', href: '/UBG/Login/login.html' };
+      else if (denyReason === 'user_limit' || denyReason === 'site_limit') denyLink = { label: 'See plans', href: '/UBG/premium/' };
       fatal(denyText, denyLink);
       return;
     }
@@ -1536,7 +1536,7 @@ if (boot && document.getElementById('nxv-app')) boot.remove();
   async function join(withVideo, codeOverride) {
     if (state.joined || state.connecting) return;
     if (!sessionToken()) {
-      showJoinError('Sign in to join calls.', { label: 'Sign in', href: '/Login/login.html' });
+      showJoinError('Sign in to join calls.', { label: 'Sign in', href: '/UBG/Login/login.html' });
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {

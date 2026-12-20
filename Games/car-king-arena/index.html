@@ -6,7 +6,7 @@
 
 
 
-<html lang="en-us"><head><script src="https://glaxyias.github.io/JS/nx-close-guard.js?v=20261208all2"></script><script src="/JS/adblock.js?v=20261208all2"></script><base href="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/"><script src="" async="" type="text/javascript"></script><script type="text/javascript" id="analytics" async="" src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/ga.js"></script><script type="text/javascript" async="" src=""></script><script id="gamemonetize-sdk" src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js"></script><script src="//www.google.com/jsapi"></script><script>window.parent.maeExportApis_();</script>
+<html lang="en-us"><head><script src="https://glaxyias.github.io/UBG/JS/nx-close-guard.js?v=20261208all2"></script><script src="/UBG/JS/adblock.js?v=20261208all2"></script><base href="/UBG/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/"><script src="" async="" type="text/javascript"></script><script type="text/javascript" id="analytics" async="" src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/ga.js"></script><script type="text/javascript" async="" src=""></script><script id="gamemonetize-sdk" src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js"></script><script src="//www.google.com/jsapi"></script><script>window.parent.maeExportApis_();</script>
 
 
 <meta charset="utf-8">
@@ -85,11 +85,11 @@ function LanguageRequest(){try{myGameInstance.SendMessage('YandexGame','SetLangu
 function Review(){try{ysdk.feedback.canReview().then(({value,reason})=>{if(value){ysdk.feedback.requestReview().then(({feedbackSent})=>{console.log('feedbackSent ',feedbackSent);if(feedbackSent){myGameInstance.SendMessage('YandexGame','ReviewSent','true');console.log('Review left')}else{myGameInstance.SendMessage('YandexGame','ReviewSent','false');console.log('Review not left',reason)}window.focus()})}else{console.log('Review can show = false',reason);window.focus()}})}catch(e){console.error('CRASH Review: ',e.message);window.focus()}}   
 function PromptShow(){try{ysdk.shortcut.showPrompt().then(result=>{console.log('Shortcut created?:',result);if(result.outcome==='accepted'){console.log('Prompt Success');myGameInstance.SendMessage('YandexGame','OnPromptSuccess')}else{myGameInstance.SendMessage('YandexGame','OnPromptFail')}window.focus()})}catch(e){console.error('CRASH Prompt Show: ',e.message);window.focus()}}   
 function PaintRBT(rbt){try{document.getElementById(rbt).style.background='#ff0000'}catch(e){console.error('CRASH Paint RBT: ',e.message)}}function StaticRBTDeactivate(){}document.body.appendChild(script);
-</script><script src="/Games/_dl/cdn.jsdelivr.net/gh/sasa24s/Sphere-compile@8d767525fe856bc189118f6463f4b2d024de64fd/network/min.js"></script><script src="/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script>
+</script><script src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/sasa24s/Sphere-compile@8d767525fe856bc189118f6463f4b2d024de64fd/network/min.js"></script><script src="/UBG/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script>
 
 
 
-<script src="/Games/_dl/cdn.jsdelivr.net/npm/jquery@3.4.1/dist/jquery.min.js"></script>
+<script src="/UBG/Games/_dl/cdn.jsdelivr.net/npm/jquery@3.4.1/dist/jquery.min.js"></script>
 <script type="text/javascript">
     window.SDK_OPTIONS = {
         gameId: "r2tzpy9cgrn2u4xgzc9z0zbtvxm16mby",
@@ -109,7 +109,7 @@ function PaintRBT(rbt){try{document.getElementById(rbt).style.background='#ff000
     };
     (function(a, b, c) {
         var d = a.getElementsByTagName(b)[0];
-        a.getElementById(c) || (a = a.createElement(b), a.id = c, a.src = "/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js", d.parentNode.insertBefore(a, d))
+        a.getElementById(c) || (a = a.createElement(b), a.id = c, a.src = "/UBG/Games/_dl/cdn.jsdelivr.net/gh/st39/sdk@main/sdkjs.js", d.parentNode.insertBefore(a, d))
     })(document, "script", "gamemonetize-sdk");
 </script>
 

@@ -6,7 +6,7 @@
  * - Waits for the study splash, the sign-in gate and the terms gate to finish,
  *   so the visitor reads it instead of losing it behind another screen.
  * - Shows once per browser tab. A new tab (a new visit) shows it again.
- * - Load on a page with: <script src="/JS/nx-production-notice.js"></script>
+ * - Load on a page with: <script src="/UBG/JS/nx-production-notice.js"></script>
  */
 (function () {
   'use strict';

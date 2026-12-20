@@ -107,9 +107,9 @@ document.addEventListener('DOMContentLoaded', () => {
   var s = document.createElement('script');
   s.src = (function () {
     try {
-      return new URL('/JS/nx-lock-hook.js', window.location.origin).href;
+      return new URL('/UBG/JS/nx-lock-hook.js', window.location.origin).href;
     } catch (e) {
-      return '/JS/nx-lock-hook.js';
+      return '/UBG/JS/nx-lock-hook.js';
     }
   })();
   s.setAttribute('data-nx-lock-hook', '1');
@@ -389,7 +389,7 @@ body.theme-techno { animation: none !important; }
   window.__nxLockPfpLoaded = true;
 
   var API = 'https://apithingy.jlsniperelite4.workers.dev';
-  var DEFAULT_PFP = 'https://glaxyias.github.io/imgs/newpfp.png';
+  var DEFAULT_PFP = 'https://glaxyias.github.io/UBG/imgs/newpfp.png';
   var LEGACY_PFP = /\/imgs\/Screenshot(?:%20|\s|\+)2026-09-26(?:%20|\s|\+)15\.55\.05\.png$/i;
 
   function currentUser() {
@@ -475,8 +475,8 @@ body.theme-techno { animation: none !important; }
   if (document.querySelector('script[data-nx-emoji-icons]')) return;
   var s = document.createElement('script');
   s.src = (function () {
-    try { return new URL('/JS/nx-emoji-icons.js', window.location.origin).href; }
-    catch (e) { return '/JS/nx-emoji-icons.js'; }
+    try { return new URL('/UBG/JS/nx-emoji-icons.js', window.location.origin).href; }
+    catch (e) { return '/UBG/JS/nx-emoji-icons.js'; }
   })();
   s.setAttribute('data-nx-emoji-icons', '1');
   (document.head || document.documentElement).appendChild(s);
@@ -485,13 +485,13 @@ body.theme-techno { animation: none !important; }
 /* Background picker used by the Settings page/modal. */
 (function () {
   var FEATURED = [
-    { key: 'purple', site: 'default', name: 'Null Purple', desc: 'Near-black purple with a bright violet accent', preview: '/Settings/previews/purple.svg' },
-    { key: 'orange', site: 'orange', name: 'Null Orange', desc: 'Pitch black with darker orange outlines', preview: '/Settings/previews/orange.svg' },
-    { key: 'cyan', site: 'cyan', name: 'Cyber Cyan', desc: 'Deep blue-black with cyan accents', preview: '/Settings/previews/cyan.svg' },
-    { key: 'crimson', site: 'crimson', name: 'Crimson', desc: 'Dark red surfaces with crimson accents', preview: '/Settings/previews/crimson.svg' },
-    { key: 'emerald', site: 'emerald', name: 'Emerald', desc: 'Forest black with emerald accents', preview: '/Settings/previews/emerald.svg' },
-    { key: 'gold', site: 'gold', name: 'Gold', desc: 'Warm black with gold accents', preview: '/Settings/previews/gold.svg' },
-    { key: 'mono', site: 'mono', name: 'Mono Chrome', desc: 'Black and grey with no colour tint', preview: '/Settings/previews/mono.svg' }
+    { key: 'purple', site: 'default', name: 'Null Purple', desc: 'Near-black purple with a bright violet accent', preview: '/UBG/Settings/previews/purple.svg' },
+    { key: 'orange', site: 'orange', name: 'Null Orange', desc: 'Pitch black with darker orange outlines', preview: '/UBG/Settings/previews/orange.svg' },
+    { key: 'cyan', site: 'cyan', name: 'Cyber Cyan', desc: 'Deep blue-black with cyan accents', preview: '/UBG/Settings/previews/cyan.svg' },
+    { key: 'crimson', site: 'crimson', name: 'Crimson', desc: 'Dark red surfaces with crimson accents', preview: '/UBG/Settings/previews/crimson.svg' },
+    { key: 'emerald', site: 'emerald', name: 'Emerald', desc: 'Forest black with emerald accents', preview: '/UBG/Settings/previews/emerald.svg' },
+    { key: 'gold', site: 'gold', name: 'Gold', desc: 'Warm black with gold accents', preview: '/UBG/Settings/previews/gold.svg' },
+    { key: 'mono', site: 'mono', name: 'Mono Chrome', desc: 'Black and grey with no colour tint', preview: '/UBG/Settings/previews/mono.svg' }
   ];
 
   var PALETTES = {
@@ -1045,7 +1045,7 @@ body.theme-techno { animation: none !important; }
     var need = tierOfKey(key);
     if (planKnown() && need > rankNow()) {
       if (window.NXMembers && typeof window.NXMembers.showNotice === 'function') {
-        window.NXMembers.showNotice('That background needs ' + tierLabel(need) + '. <a href="/premium/">See plans</a>');
+        window.NXMembers.showNotice('That background needs ' + tierLabel(need) + '. <a href="/UBG/premium/">See plans</a>');
       }
       return;
     }
@@ -1149,7 +1149,7 @@ body.theme-techno { animation: none !important; }
       var k = canonicalKey(key);
       if (planKnown() && !canUseKey(k)) {
         if (!(opts && opts.quiet) && window.NXMembers && typeof window.NXMembers.showNotice === 'function') {
-          window.NXMembers.showNotice('That background needs ' + tierLabel(tierOfKey(k)) + '. <a href="/premium/">See plans</a>');
+          window.NXMembers.showNotice('That background needs ' + tierLabel(tierOfKey(k)) + '. <a href="/UBG/premium/">See plans</a>');
         }
         var fallback = canonicalKey(document.documentElement.getAttribute('data-nxup-theme') || storedTheme());
         return applyThemeKey(fallback, { persist: false });

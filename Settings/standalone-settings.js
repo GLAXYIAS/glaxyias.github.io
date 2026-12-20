@@ -115,12 +115,12 @@
     });
   }
 
-  var NX_SETTINGS_ICON = '/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
+  var NX_SETTINGS_ICON = '/UBG/imgs/Screenshot%202026-01-27%208.17.07%20PM.png';
 
   function nxAbsolute(raw) {
     var value = String(raw || '').trim();
     if (!value) return '';
-    try { return new URL(value, window.location.href).href; } catch (e) { return ''; }
+    try { return new URL(value, window.location.origin + '/UBG/').href; } catch (e) { return ''; }
   }
 
   /* Read the game list from JS/main.js. The Settings modal already has
@@ -156,7 +156,7 @@
       else if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) live = _0xData;
     } catch (e) {}
     if (live && live.length) { callback(live); return; }
-    fetch('/JS/main.js', { credentials: 'same-origin' })
+    fetch('/UBG/JS/main.js', { credentials: 'same-origin' })
       .then(function (res) {
         if (!res.ok) throw new Error('Game list request failed');
         return res.text();
@@ -245,7 +245,7 @@
       if (previewNote) previewNote.textContent = noteText;
       previewImg.style.visibility = 'visible';
       previewImg.onerror = function () {
-        if (previewImg.src.indexOf('/imgs/') === -1) previewImg.src = NX_SETTINGS_ICON;
+        if (previewImg.src.indexOf('/UBG/imgs/') === -1) previewImg.src = NX_SETTINGS_ICON;
         else previewImg.style.visibility = 'hidden';
       };
       previewImg.src = image || NX_SETTINGS_ICON;

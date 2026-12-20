@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ace Combat 3 - Electrosphere</title>
 <!-- First script: blocks ads, opens the sign-in door and starts the close guard. -->
-<script src="/JS/adblock.js?v=20261208all2"></script>
+<script src="/UBG/JS/adblock.js?v=20261208all2"></script>
 <style>
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
@@ -51,7 +51,7 @@
 </style>
 </head>
 <body>
-<a id="back" href="/">← All games</a>
+<a id="back" href="/UBG/">← All games</a>
 <div id="stage"><div id="game"></div></div>
 
 <div id="loading">
@@ -194,14 +194,14 @@
       note.textContent = 'The first screen can take a few seconds.';
       bar.style.width = '100%';
 
-      /* The emulator is served from this site's own /emulator/ folder.
+      /* The emulator is served from this site's own /UBG/emulator/ folder.
          gameName must end in .chd: the emulator uses it to find the disc. */
       window.EJS_player = '#game';
       window.EJS_core = 'psx';
       window.EJS_gameName = FILE_NAME;
       window.EJS_color = '#0064ff';
       window.EJS_startOnLoaded = true;
-      window.EJS_pathtodata = '/emulator/';
+      window.EJS_pathtodata = '/UBG/emulator/';
       window.EJS_gameUrl = URL.createObjectURL(romBlob);
       window.EJS_biosUrl =
         'https://cdn.jsdelivr.net/gh/Abdess/retroarch_system@5f96368f6dbad5851cdb16a5041fefec4bdcd305/Sony%20-%20PlayStation/scph5501.bin';
@@ -211,7 +211,7 @@
       window.EJS_onGameStart = function () { loading.classList.add('hide'); };
 
       var script = document.createElement('script');
-      script.src = '/emulator/loader.js';
+      script.src = '/UBG/emulator/loader.js';
       script.onerror = function () {
         showError('The game player did not load. Check the internet connection, then try again.');
       };

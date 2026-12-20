@@ -8,7 +8,7 @@
  * - Shows once per browser tab. A new tab (a new visit) shows it again,
  *   unless the signed-in visitor already voted in the poll. Then it never
  *   shows, on any tab or device.
- * - Load on the home page with: <script src="/JS/nx-poll-prompt.js"></script>
+ * - Load on the home page with: <script src="/UBG/JS/nx-poll-prompt.js"></script>
  */
 (function () {
   'use strict';
@@ -278,7 +278,7 @@
         '<p class="nxpp-kicker">Quick poll</p>' +
         '<h2 class="nxpp-title" id="nxpp-title">Make your choice count</h2>' +
         '<p class="nxpp-text" id="nxpp-text">Fill out this quick poll to change the site for future and current users.</p>' +
-        '<a class="nxpp-go" href="/polls/">Take the Poll<span aria-hidden="true">&rarr;</span></a>' +
+        '<a class="nxpp-go" href="/UBG/polls/">Take the Poll<span aria-hidden="true">&rarr;</span></a>' +
         '<button type="button" class="nxpp-later">Not now</button>' +
       '</div>';
 
