@@ -12,13 +12,40 @@ document.addEventListener('DOMContentLoaded', () => {
   let favoriteGames = JSON.parse(localStorage.getItem('nullx_favorites')) || [];
   const downTitles = new Set((window.NX_DOWN_GAME_TITLES || []).map((title) => String(title).trim().toLowerCase()));
 
+  // Dr. Doe's Chemistry Quiz is hidden right now: only admins, owners and devs
+  // can see it. The role comes from the signed-in pass this browser holds.
+  const staffOnlyTitles = new Set(["dr. doe's chemistry quiz"]);
+  function isStaffViewer() {
+    try {
+      const token = localStorage.getItem('nx_token') || localStorage.getItem('nxChatToken') || '';
+      let part = String(token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      while (part.length % 4) part += '=';
+      const binary = atob(part);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const payload = JSON.parse(new TextDecoder().decode(bytes)) || {};
+      if (!payload.e || Number(payload.e) < Date.now()) return false;
+      const role = String(payload.r || '').toLowerCase();
+      if (role === 'owner' || role === 'dev' || role === 'admin') return true;
+      return payload.a === 1 || payload.a === '1' || payload.a === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Function to build game cards on the favorites screen
   function renderFavorites() {
     // Clear old cards out (except the empty screen text template)
     const cards = favoritesGrid.querySelectorAll('.game-card');
     cards.forEach(c => c.remove());
 
-    const visibleGames = favoriteGames.filter((title) => !downTitles.has(String(title).trim().toLowerCase()));
+    const staffViewer = isStaffViewer();
+    const visibleGames = favoriteGames.filter((title) => {
+      const key = String(title).trim().toLowerCase();
+      if (downTitles.has(key)) return false;
+      if (staffOnlyTitles.has(key) && !staffViewer) return false;
+      return true;
+    });
 
     if (visibleGames.length === 0) {
       emptyMsg.style.display = 'block';
