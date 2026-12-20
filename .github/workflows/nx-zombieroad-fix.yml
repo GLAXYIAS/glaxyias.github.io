@@ -1,0 +1,50 @@
+name: Fix the last old link in Zombie Road
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-zombieroad-fix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fix the old /Games/_dl link in the Zombie Road page
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('Games/zombieroad/index.html')
+          s = p.read_text(encoding='utf-8')
+          old = 'background: url(&quot;/Games/_dl/cdn.jsdelivr.net/gh/dem-google-usa/userconetn@main/background.gif&quot;)'
+          new = 'background: url(&quot;/UBG/Games/_dl/cdn.jsdelivr.net/gh/dem-google-usa/userconetn@main/background.gif&quot;)'
+          assert s.count(old) == 1, s.count(old)
+          s = s.replace(old, new)
+          p.write_text(s, encoding='utf-8')
+          assert '/Games/_dl/' not in s.replace('/UBG/Games/_dl/', '')
+          assert s.count('/UBG/Games/_dl/') >= 4
+          print('zombieroad link fixed')
+          PY
+
+      - name: Commit the fix, remove this helper workflow, and push
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/nx-zombieroad-fix.yml
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add -A Games/zombieroad/index.html .github/workflows/nx-zombieroad-fix.yml
+          git status --short
+          git commit -q -m "Point the last old Zombie Road background link at /UBG"
+          git log --oneline -1
+          git push origin HEAD:main
