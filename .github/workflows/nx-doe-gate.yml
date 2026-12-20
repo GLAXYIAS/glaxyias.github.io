@@ -1,0 +1,125 @@
+name: Gate Dr. Doe and load it from the Cloudflare bucket
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nx-doe-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check the Dr. Doe game files are in the Cloudflare bucket
+        run: |
+          set -euo pipefail
+          BASE="https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/Games/dr-does-chemistry-quiz/Build"
+          for pair in \
+            "UnityLoader.js 150601" \
+            "drdoe.json 384" \
+            "drdoe.asm.code.unityweb 6387364" \
+            "drdoe.asm.framework.unityweb 94066" \
+            "drdoe.asm.memory.unityweb 606270" \
+            "drdoe.data.unityweb 31523986"
+          do
+            set -- $pair
+            code=$(curl -sS -o /dev/null -m 60 -w '%{http_code}' -r 0-0 "$BASE/$1" || true)
+            if [ "$code" != "206" ] && [ "$code" != "200" ]; then
+              echo "R2 file not reachable: $1 ($code)" >&2
+              exit 1
+            fi
+            size=$(curl -sSI -m 60 "$BASE/$1" | tr -d '\r' | awk 'tolower($1)=="content-length:" {print $2}' | tail -1)
+            if [ "$size" != "$2" ]; then
+              echo "R2 size mismatch for $1: got $size want $2" >&2
+              exit 1
+            fi
+            echo "R2 ok: $1 ($size bytes)"
+          done
+
+      - name: Apply the Dr. Doe patch
+        run: |
+          set -euo pipefail
+          curl -fsSL -m 120 "https://pub-73e000427ec547d69dd99e78cd74442e.r2.dev/_tmp/doe-patch-20261220-7f3a9c2e.py" -o /tmp/nx-doe-patch.py
+          echo "dd5cafcfb2c636b263249617f67ef2fd53bd5d0798918cf9f39e3b304de6dacf  /tmp/nx-doe-patch.py" | sha256sum -c -
+          python3 /tmp/nx-doe-patch.py
+          node --check JS/main.js
+          node --check favorites/favorites.js
+
+      - name: Check the site is still complete and under the size limit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          s = Path('JS/main.js').read_text(encoding='utf-8')
+          d = json.loads(s.split('\n')[3][len('let _0xData = '):].rstrip()[:-1])
+          assert len(d) == 1343, len(d)
+          dd = [x for x in d if x.get('id') == 'dr-does-chemistry-quiz']
+          assert len(dd) == 1, dd
+          assert dd[0]['url'] == '../Games/dr-does-chemistry-quiz/index.html', dd[0]
+          assert dd[0].get('age') == '18+', dd[0]
+          assert dd[0].get('nsfw') is True and dd[0].get('staffOnly') is True, dd[0]
+          assert sum(1 for x in d if x.get('nsfw')) == 1
+          assert sum(1 for x in d if x.get('staffOnly')) == 1
+
+          assert 'This game may have NSFW content, please proceed with caution.' in s
+          assert 'Only admins, owners and devs can see it.' in s
+          assert 'function nxIsStaffViewer()' in s
+          assert 'window.NX_STAFF_GAMES' in s
+          assert s.count('function launchGame(gameId) {') == 1
+          assert s.count('function nxBeginGame(gameId, game) {') == 1
+          assert 'game.staffOnly && !nxIsStaffViewer()' in s
+          assert 'nxShowNsfwWarning(function () { nxBeginGame(gameId, game); });' in s
+
+          h = Path('index.html').read_text(encoding='utf-8')
+          assert 'JS/main.js?v=20261220doe1' in h and 'JS/main.js?v=20261219games2' not in h
+
+          fav = Path('favorites/favorites.js').read_text(encoding='utf-8')
+          assert 'staffOnlyTitles' in fav and "dr. doe's chemistry quiz" in fav
+          fh = Path('favorites/favorites.html').read_text(encoding='utf-8')
+          assert 'favorites.js?v=20261220doe1' in fh and 'favorites.js?v=20261219games2' not in fh
+
+          page = Path('Games/dr-does-chemistry-quiz/index.html').read_text(encoding='utf-8')
+          assert 'r2.dev/Games/dr-does-chemistry-quiz/Build/' in page
+          assert 'glaeesas.github.io/dr-does-chemistry-quiz' not in page
+          assert 'Only admins, owners and devs can see this game.' in page
+          assert not Path('Games/dr-does-chemistry-quiz/Build').exists()
+
+          ignore = {Path('.github/workflows/nx-doe-gate.yml')}
+          total = 0
+          count = 0
+          for p in Path('.').rglob('*'):
+              if not p.is_file() or '.git' in p.parts or p in ignore:
+                  continue
+              total += p.stat().st_size
+              count += 1
+          assert total < 1_000_000_000, total
+          print('checks passed:', len(d), 'games; site files', count, 'total', total, 'bytes; free under 1 GB', 1_000_000_000 - total)
+          PY
+
+      - name: Commit, remove the helper workflow, and push
+        run: |
+          set -euo pipefail
+          git config user.name "GlaxyIAS"
+          git config user.email "glaeesas@users.noreply.github.com"
+          git add JS/main.js index.html favorites/favorites.js favorites/favorites.html Games/dr-does-chemistry-quiz/index.html
+          git rm -q .github/workflows/nx-doe-gate.yml
+          git status --short | head -40
+          git commit -q -m "Gate Dr. Doe behind an 18+ warning and staff role, and load its files from the Cloudflare bucket"
+          git push origin HEAD:main
