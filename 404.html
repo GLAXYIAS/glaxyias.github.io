@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Null X — New Site Link</title>
   <link rel="canonical" href="https://glaeesas.github.io/">
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) {
+          var p = '';
+          try { p = new URL(r.scope).pathname; } catch (e) {}
+          if (p === '/' || p === '/UBG/') r.unregister();
+        });
+      }).catch(function () {});
+      if (window.caches && caches.delete) {
+        caches.delete('nx-auth-gate-v1').catch(function () {});
+      }
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
