@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Null X — New Site Link</title>
-  <link rel="canonical" href="https://glaeesas.github.io/UBG/">
+  <title>Null X — Opening Site</title>
+  <link rel="canonical" href="https://glaxyias.github.io/UBG/">
   <script>
     (function () {
       if ('serviceWorker' in navigator) {
@@ -12,15 +12,13 @@
           regs.forEach(function (r) {
             var p = '';
             try { p = new URL(r.scope).pathname; } catch (e) {}
-            if (p === '/' || p === '/UBG/') r.unregister();
+            if (p === '/') r.unregister();
           });
         }).catch(function () {});
       }
-      if (window.caches && caches.delete) {
-        caches.delete('nx-auth-gate-v1').catch(function () {});
-      }
     })();
   </script>
+  <meta http-equiv="refresh" content="2; url=/UBG/">
   <style>
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
@@ -52,9 +50,10 @@
 </head>
 <body>
   <main>
-    <h1>Go to glaeesas.github.io/UBG</h1>
-    <p>This site has moved. The new site link is: <strong>glaeesas.github.io/UBG</strong></p>
-    <a class="button" href="https://glaeesas.github.io/UBG/">Open glaeesas.github.io/UBG</a>
+    <h1>Null X is at glaxyias.github.io/UBG</h1>
+    <p>Opening the site now: <strong>glaxyias.github.io/UBG</strong></p>
+    <a class="button" href="https://glaxyias.github.io/UBG/">Open glaxyias.github.io/UBG</a>
   </main>
+  <script>setTimeout(function () { location.replace('/UBG/'); }, 1200);</script>
 </body>
 </html>

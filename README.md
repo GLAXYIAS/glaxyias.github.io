@@ -1,6 +1,6 @@
 # glaxyias.github.io
 
-This address now points to https://glaeesas.github.io/UBG/.
+The Null X site is back at https://glaxyias.github.io/UBG/.
 
-The pages here tell visitors to go to the new link. The small JS files keep
-separate game projects that still load them working.
+The root page opens the site at /UBG/. The small JS files here keep separate
+game projects that still load them working.
