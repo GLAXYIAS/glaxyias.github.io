@@ -1,18 +1,17 @@
-# Deploy the repository to GitHub Pages
-name: Deploy static content to Pages
+# The Null X site now lives at https://glaxyias.github.io/ (no /UBG at the end).
+#
+# The readable site source lives in glaeesas/UBG. This workflow builds that
+# source (glyph-remapped font + packed page text) and publishes it as this
+# repository's GitHub Pages site, so the site sits at the root of the address.
+# It runs on pushes here, by hand, and once a day so changes from glaeesas/UBG
+# show up here too.
+name: Deploy the Null X site to Pages
 
 on:
   push:
     branches: ["main"]
-    # Dev-only files are not part of the site. Do not rebuild and republish
-    # the whole 800+ MB site when only one of them changes.
-    paths-ignore:
-      - '.github/**'
-      - 'README.md'
-      - 'node_modules/**'
-      - 'scripts/**'
-      - 'TEST.sh'
-      - 'TEST2.sh'
+  schedule:
+    - cron: '27 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,7 +19,6 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time. Do not cancel a deployment that is already running.
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -32,17 +30,32 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout site source
         uses: actions/checkout@v4
+        with:
+          repository: glaeesas/UBG
+          ref: main
+          path: site
 
-      # Stamp the build timestamp into the artifact that gets deployed.
-      # This deliberately does NOT commit or force-push back to main: amending the
-      # commit on every run rewrote history, started extra Pages builds and made
-      # overlapping runs fail. The deployed site still serves a fresh version.json.
       - name: Stamp version.json for this deployment
         run: |
-          printf '{"version": %s}\n' "$(date +%s%3N)" > version.json
-          cat version.json
+          printf '{"version": %s}\n' "$(date +%s%3N)" > site/version.json
+          cat site/version.json
+
+      - name: Set up font tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nxvenv"
+          "$RUNNER_TEMP/nxvenv/bin/pip" install --quiet --disable-pip-version-check 'fonttools==4.69.1' 'brotli==1.2.1'
+
+      - name: Obfuscate body text with the ScSans font
+        run: |
+          "$RUNNER_TEMP/nxvenv/bin/python" site/tools/obfuscate.py --map "$RUNNER_TEMP/sc-map.json"
+
+      - name: Scramble page text for the deployed copy
+        run: python3 site/scripts/scramble-page-text.py
+
+      - name: Check the scrambled pages
+        run: python3 site/scripts/scramble-page-text.py --verify
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -50,11 +63,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: 'site'
 
-      # deploy-pages occasionally asks for the artifact list before GitHub has
-      # indexed the upload from the step above and fails with "No artifacts named
-      # github-pages". Let it settle, and retry once before failing the run.
       - name: Wait for the uploaded artifact to settle
         run: sleep 20
 
