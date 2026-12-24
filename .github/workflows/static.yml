@@ -49,13 +49,13 @@ jobs:
 
       - name: Obfuscate body text with the ScSans font
         run: |
-          "$RUNNER_TEMP/nxvenv/bin/python" site/tools/obfuscate.py --map "$RUNNER_TEMP/sc-map.json"
+          "$RUNNER_TEMP/nxvenv/bin/python" site/font-tools/page-font.py --map "$RUNNER_TEMP/sc-map.json"
 
       - name: Scramble page text for the deployed copy
-        run: python3 site/scripts/scramble-page-text.py
+        run: python3 site/page-scripts/pack-pages.py
 
       - name: Check the scrambled pages
-        run: python3 site/scripts/scramble-page-text.py --verify
+        run: python3 site/page-scripts/pack-pages.py --verify
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
