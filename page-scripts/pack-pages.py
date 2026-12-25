@@ -7,8 +7,8 @@ looks and works the same while the served file has no readable page text.
 """
 
 import base64
+import hashlib
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -146,7 +146,7 @@ def split_head(head_inner):
     return head_markup, "\n".join(scripts)
 
 
-def scramble_file(path):
+def scramble_file(path, rel):
     text = path.read_text(encoding="utf-8")
     if "data-page-scramble" in text:
         return False
@@ -178,7 +178,12 @@ def scramble_file(path):
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")
-    key = os.urandom(32)
+    # Deterministic key: the same source page always produces the same packed
+    # bytes, so the production build is reproducible. The key still travels in
+    # the loader, so this is page scrambling, not real encryption.
+    key = hashlib.sha256(
+        b"nullx-page-pack-v1\n" + rel.encode("utf-8") + b"\n" + payload
+    ).digest()
     cipher = bytes(b ^ key[i % len(key)] for i, b in enumerate(payload))
     key_b64 = base64.b64encode(key).decode("ascii")
     data_b64 = base64.b64encode(cipher).decode("ascii")
@@ -228,8 +233,34 @@ def verify_pages():
     return count, missing
 
 
+def parse_args(argv):
+    global ROOT
+    verify = False
+    root_arg = None
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--verify":
+            verify = True
+        elif arg == "--root" and i + 1 < len(argv):
+            root_arg = argv[i + 1]
+            i += 1
+        elif arg.startswith("--root="):
+            root_arg = arg.split("=", 1)[1]
+        else:
+            print(f"pack-pages: unknown argument: {arg}", file=sys.stderr)
+            return None
+        i += 1
+    if root_arg is not None:
+        ROOT = Path(root_arg).resolve()
+    return verify
+
+
 def main():
-    if "--verify" in sys.argv[1:]:
+    parsed = parse_args(sys.argv[1:])
+    if parsed is None:
+        return 2
+    if parsed:
         count, missing = verify_pages()
         if missing:
             print("unscrambled public pages: " + ", ".join(missing), file=sys.stderr)
@@ -246,7 +277,7 @@ def main():
             if 'data-page-scramble="1"' in text:
                 already += 1
                 continue
-            if scramble_file(path):
+            if scramble_file(path, rel):
                 changed += 1
             else:
                 failed.append(rel)
