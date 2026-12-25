@@ -24,7 +24,9 @@ On Windows, use `.venv\Scripts\python.exe` as the value of `PYTHON`.
 The build reads the source tree and writes only to `dist/`. It:
 
 1. Copies the site into `dist/` and leaves every source file untouched.
-2. Minifies and obfuscates the first-party JavaScript files. The two embedded
+2. Minifies and obfuscates the first-party JavaScript files. Scripts under
+   300 bytes, and tiny inline scripts, are minified only because obfuscating
+   trivial code adds overhead without hiding anything useful. The two embedded
    vendor runtimes (`virtual-lab/study-runtime.min.js` and
    `virtual-lab/compression/extract7z.js`) are minified only, because stronger
    obfuscation can break Emscripten and EmulatorJS internals.
@@ -48,7 +50,8 @@ The build reads the source tree and writes only to `dist/`. It:
 7. Runs `page-scripts/pack-pages.py --root dist` to pack the public pages.
 8. Adds the production host gate at the top of every HTML page in `dist/`.
 9. Writes `version.json` and runs the static checks (packed pages, local
-   script/stylesheet paths, CSS URLs, domain gate, no source maps).
+   script, stylesheet, image, media, frame, and icon paths, CSS URLs, domain
+   gate, no source maps).
 
 `dist/` is disposable and git-ignored. Never edit files in `dist/`; edit the
 source files at the repository root and rebuild.
@@ -72,7 +75,9 @@ The normal production build only allows `glaxyias.github.io`. If you serve
 
 To try the production build locally, make a preview build. Preview mode adds
 `localhost`, `127.0.0.1`, `[::1]`, `::1`, and any comma-separated hostnames in
-`NX_PREVIEW_HOSTS` to the gate. Do not deploy a preview build.
+`NX_PREVIEW_HOSTS` to the gate. Do not deploy a preview build. The gate is a
+JavaScript check: with JavaScript disabled, the site cannot run and a packed
+page only shows its static placeholder.
 
 ```bash
 PYTHON=.venv/bin/python NX_PREVIEW_HOSTS=my-preview.example npm run build:preview
@@ -89,7 +94,7 @@ working.
 Push to `main`, or open **Actions → Deploy the Null X site to Pages → Run
 workflow**. The workflow:
 
-1. Checks out the source.
+1. Checks out the source on Ubuntu 24.04 using pinned action commits.
 2. Installs Node 24.22.1, Python 3.12.16, the pinned npm packages, and the
    pinned font tools.
 3. Runs `npm run build` with `PYTHON` pointing at the font-tools virtualenv and
@@ -119,3 +124,18 @@ but a copy can be edited to remove it. Do not store secrets, passwords, or
 private keys in front-end files.
 
 Old `/UBG` links on the previous host open the site at its new address.
+
+## Known existing issues (not introduced by the build)
+
+- `activities/planet-notes/index.html` references `script.js`, `styles.css`,
+  and `favicon.ico`, which are not in the repository. The build allows only
+  those three missing files on that page.
+- `activities/study-desktop/index.html` requests a missing `/style.css` and
+  logs a failed service-worker script fetch. The original site does the same.
+- A few book-cover images under `lessons/book-covers/` are missing on the
+  original site.
+- Game pages at `/lessons/<id>/index.html` are not static files in this
+  repository. The `/study-helper.js` service worker produces them in the
+  browser after a site page loads. A raw HTTP request to a game URL returns the
+  404 page; clicking a game in the browser works once the service worker is
+  active.

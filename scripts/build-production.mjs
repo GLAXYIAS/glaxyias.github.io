@@ -15,7 +15,7 @@
  *   6. Minify every CSS file and bundle consecutive local stylesheet links.
  *   7. Run page-scripts/pack-pages.py against dist/ (packed HTML pages).
  *   8. Add the production host gate to the top of every HTML page.
- *   9. Stamp version.json and verify the result.
+ *   9. Stamp version.json and verify pages, assets, bundles, and the gate.
  *
  * Flags:
  *   --preview   Also allow local hosts (localhost, 127.0.0.1, ::1 and any
@@ -107,7 +107,7 @@ const CSS_BUNDLE_EXCLUDE = new Set([
 // Known missing files in the source tree (served from another place at
 // runtime). Everything else referenced by a script/stylesheet tag must exist.
 const ALLOWED_MISSING_ASSETS = new Map([
-  ['activities/planet-notes/index.html', new Set(['script.js', 'styles.css'])],
+  ['activities/planet-notes/index.html', new Set(['script.js', 'styles.css', 'favicon.ico'])],
 ]);
 
 const COPY_EXCLUDE_TOP = new Set([
@@ -173,10 +173,6 @@ function ensureNewline(text) {
   return text.endsWith('\n') ? text : text + '\n';
 }
 
-function toPosix(rel) {
-  return rel.split(path.sep).join('/');
-}
-
 function writeText(absPath, text) {
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
   fs.writeFileSync(absPath, text, 'utf8');
@@ -207,7 +203,7 @@ function copySite(srcDir, dstDir, rel = '') {
     const childRel = rel ? `${rel}/${entry.name}` : entry.name;
     if (!rel && COPY_EXCLUDE_TOP.has(entry.name)) continue;
     if (COPY_EXCLUDE_FILES.has(childRel)) continue;
-    if (entry.name === '.DS_Store') continue;
+    if (entry.name === '.DS_Store' || entry.name === '__pycache__') continue;
     const srcPath = path.join(srcDir, entry.name);
     const dstPath = path.join(dstDir, entry.name);
     if (entry.isDirectory()) {
@@ -868,41 +864,49 @@ function injectDomainGate(htmlRel, text, gateSource) {
 /* ------------------------------------------------------------ Verification */
 
 function verifyAssetRefs(htmlFiles) {
+  const attrChecks = new Map([
+    ['script', ['src']],
+    ['img', ['src']],
+    ['source', ['src']],
+    ['audio', ['src']],
+    ['video', ['src', 'poster']],
+    ['iframe', ['src']],
+    ['embed', ['src']],
+    ['object', ['data']],
+    ['input', ['src']],
+  ]);
+  const linkRels = new Set(['stylesheet', 'icon', 'apple-touch-icon', 'manifest', 'preload']);
   const missing = [];
   for (const rel of htmlFiles) {
     const text = readText(rel);
     const allowed = ALLOWED_MISSING_ASSETS.get(rel) || new Set();
     for (const tag of iterTags(text)) {
       if (tag.close) continue;
-      if (tag.name === 'script') {
-        const src = attrValue(tag.openTag, 'src');
-        if (src === null) continue;
-        const targetRel = localRefToRel(rel, src);
+      let attrs;
+      if (tag.name === 'link') {
+        const relTokens = (attrValue(tag.openTag, 'rel') || '').toLowerCase().split(/\s+/);
+        if (!relTokens.some((value) => linkRels.has(value))) continue;
+        attrs = ['href'];
+      } else if (attrChecks.has(tag.name)) {
+        attrs = attrChecks.get(tag.name);
+      } else {
+        continue;
+      }
+      for (const attrName of attrs) {
+        const rawRef = attrValue(tag.openTag, attrName);
+        if (rawRef === null) continue;
+        const targetRel = localRefToRel(rel, rawRef);
         if (!targetRel) continue;
-        if (!fs.existsSync(path.join(DIST, targetRel))) {
-          const rawBase = src.trim().split('?')[0].split('#')[0];
-          if (!allowed.has(rawBase) && !allowed.has(targetRel)) {
-            missing.push(`${rel}: script src="${src}" -> ${targetRel}`);
-          }
-        }
-      } else if (tag.name === 'link') {
-        const href = attrValue(tag.openTag, 'href');
-        const relAttr = attrValue(tag.openTag, 'rel') || '';
-        if (href === null) continue;
-        if (!relAttr.toLowerCase().split(/\s+/).includes('stylesheet')) continue;
-        const targetRel = localRefToRel(rel, href);
-        if (!targetRel) continue;
-        if (!fs.existsSync(path.join(DIST, targetRel))) {
-          const rawBase = href.trim().split('?')[0].split('#')[0];
-          if (!allowed.has(rawBase) && !allowed.has(targetRel)) {
-            missing.push(`${rel}: stylesheet href="${href}" -> ${targetRel}`);
-          }
+        if (fs.existsSync(path.join(DIST, targetRel))) continue;
+        const rawBase = rawRef.trim().split('?')[0].split('#')[0];
+        if (!allowed.has(rawBase) && !allowed.has(targetRel)) {
+          missing.push(`${rel}: ${tag.name} ${attrName}="${rawRef}" -> ${targetRel}`);
         }
       }
     }
   }
   if (missing.length) {
-    throw new Error('Broken local script/stylesheet references in production HTML:\n  ' + missing.join('\n  '));
+    throw new Error('Broken local asset references in production HTML:\n  ' + missing.join('\n  '));
   }
 }
 
