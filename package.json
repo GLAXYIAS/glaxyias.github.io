@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "build": "node scripts/build-production.mjs",
+    "build:preview": "node scripts/build-production.mjs --preview",
     "lint": "eslint . --ext .js,.html"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "eslint": "^8.57.0",
-    "eslint-plugin-html": "^8.0.0"
+    "eslint-plugin-html": "^8.0.0",
+    "javascript-obfuscator": "5.12.2"
   }
 }

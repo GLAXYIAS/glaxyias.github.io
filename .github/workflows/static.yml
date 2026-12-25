@@ -1,11 +1,6 @@
-# The Null X site lives at https://glaxyias.github.io/ (no /UBG at the end).
-#
-# The readable site source lives in this repository. This workflow builds that
-# source (glyph-remapped font + packed page text) and publishes it as this
-# repository's GitHub Pages site, so the site sits at the root of the address.
-# It runs on pushes to main and by hand. GitHub Actions publishes the files
-# directly, so Jekyll is not used.
-name: Deploy the Null X site to Pages
+# Temporary workflow: generates package-lock.json on the runner and commits it
+# back to main. It is replaced by the production Pages workflow in the next commit.
+name: Prepare lockfile
 
 on:
   push:
@@ -13,64 +8,31 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  contents: write
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+  lockfile:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout site source
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: main
-          path: site
 
-      - name: Stamp version.json for this deployment
-        run: |
-          printf '{"version": %s}\n' "$(date +%s%3N)" > site/version.json
-          cat site/version.json
-
-      - name: Set up font tools
-        run: |
-          python3 -m venv "$RUNNER_TEMP/nxvenv"
-          "$RUNNER_TEMP/nxvenv/bin/pip" install --quiet --disable-pip-version-check 'fonttools==4.69.1' 'brotli==1.2.1'
-
-      - name: Obfuscate body text with the ScSans font
-        run: |
-          "$RUNNER_TEMP/nxvenv/bin/python" site/font-tools/page-font.py --map "$RUNNER_TEMP/sc-map.json"
-
-      - name: Scramble page text for the deployed copy
-        run: python3 site/page-scripts/pack-pages.py
-
-      - name: Check the scrambled pages
-        run: python3 site/page-scripts/pack-pages.py --verify
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          path: 'site'
+          node-version: "24.22.1"
 
-      - name: Wait for the uploaded artifact to settle
-        run: sleep 20
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-
-      - name: Deploy to GitHub Pages (retry)
-        if: steps.deployment.outcome == 'failure'
-        id: deployment_retry
-        uses: actions/deploy-pages@v4
+      - name: Generate and commit package-lock.json
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet -- package-lock.json; then
+            echo "Lockfile is already up to date."
+          else
+            git commit -m "Add generated package-lock.json for reproducible builds"
+            git push origin HEAD:main
+          fi
