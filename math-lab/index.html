@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/study-tools/site-helper.js?v=20261225popups2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Null X - Python Terminal Calculator</title>
+  <link rel="stylesheet" href="math-lab.css" />
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+  <script src="../study-tools/agreement-gate.js"></script>
+  <link rel="stylesheet" href="/study-styles/portal-gate.css?v=20261207auth9">
+  <script src="/study-tools/account-gate.js?v=20261225noauth3"></script>
+</head>
+<body>
+
+<div id="nx-auth-gate" role="dialog" aria-modal="true" aria-labelledby="nx-auth-title">
+    <div class="nx-auth-card">
+      <div class="nx-auth-brand"><span class="nx-auth-mark" aria-hidden="true">NX</span> Null X</div>
+      <div class="nx-auth-loading" id="nx-auth-loading">
+        <span class="nx-auth-spinner" aria-hidden="true"></span>
+        <span>Checking your account…</span>
+      </div>
+      <div class="nx-auth-panel" id="nx-auth-panel" hidden>
+        <h1 id="nx-auth-title">Sign in to continue</h1>
+        <p class="nx-auth-sub" id="nx-auth-sub">The library and chat are for members only. Sign in to continue.</p>
+        <div class="nx-auth-tabs" role="tablist" aria-label="Sign in or create an account">
+          <button type="button" role="tab" aria-selected="true" class="is-active" data-mode="signin">Sign in</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="signup">Create account</button>
+        </div>
+        <form id="nx-auth-form" novalidate>
+          <div class="nx-auth-field">
+            <label for="nx-auth-user">Username</label>
+            <input id="nx-auth-user" type="text" name="username" autocomplete="username" spellcheck="false" placeholder="Your username" maxlength="30" required>
+          </div>
+          <div class="nx-auth-field">
+            <label for="nx-auth-password">Password</label>
+            <span class="nx-auth-pass">
+              <input id="nx-auth-password" type="password" name="password" autocomplete="current-password" placeholder="Your password" minlength="4" required>
+              <button type="button" id="nx-auth-eye" aria-label="Show password">Show</button>
+            </span>
+          </div>
+          <p class="nx-auth-hint" id="nx-auth-hint" hidden>3 to 22 characters. Letters, numbers, dots, dashes and underscores. Password at least 4 characters.</p>
+          <p class="nx-auth-error" id="nx-auth-error" role="alert" hidden></p>
+          <button type="submit" class="nx-auth-submit" id="nx-auth-submit">Sign in</button>
+        </form>
+        <p class="nx-auth-foot">Use the same username and password as chat. No email needed.</p>
+      </div>
+      <div class="nx-auth-retry" id="nx-auth-retry" hidden>
+        <p id="nx-auth-retry-text">We could not reach the sign-in server.</p>
+        <button type="button" id="nx-auth-retry-btn">Try again</button>
+      </div>
+      <noscript><p class="nx-auth-noscript">Turn on JavaScript to sign in.</p></noscript>
+    </div>
+  </div>
+
+
+  <div id="calc-terminal">
+    <div class="terminal-header">
+      <span class="title">// NULL_X PYTHON CALCULATOR ENGINE</span>
+      <span id="status" class="status-loading">INITIALIZING RUNTIME...</span>
+    </div>
+
+    <div id="terminal-output">
+      <div class="line system">Loading Python WebAssembly runtime...</div>
+    </div>
+
+    <div class="input-line">
+      <span class="prompt">py_calc&gt;&gt;</span>
+      <input type="text" id="calc-input" placeholder="Loading Python..." disabled autofocus />
+    </div>
+  </div>
+
+  <script src="graphing.js"></script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/study-tools/site-helper.js?v=20261225popups2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;800&family=Space+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --void-black: #050508;
+      --neon-shatter: #8b00ff;
+      --signal-green: #00ffaa;
+      --glass-bright: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(139, 0, 255, 0.15);
+      --text-clean: #f1ecf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--void-black);
+      color: var(--text-clean);
+      font-family: 'Space Mono', monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px;
+      position: relative;
+    }
+
+    /* Background Entropy Stream Matrix */
+    .entropy-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.015;
+      font-size: 11px;
+      line-height: 1.2;
+      overflow: hidden;
+      user-select: none;
+      pointer-events: none;
+      word-break: break-all;
+      z-index: 0;
+    }
+
+    /* Floating geometric depth noise */
+    .ambient-sphere {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--neon-shatter) 0%, transparent 70%);
+      opacity: 0.12;
+      filter: blur(60px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .s1 { width: 400px; height: 400px; top: -100px; right: -50px; }
+    .s2 { width: 500px; height: 500px; bottom: -150px; left: -100px; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .system-id {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .system-id span {
+      color: var(--signal-green);
+    }
+
+    .shard-corridor {
+      z-index: 10;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      width: 100%;
+      max-width: 750px;
+      text-align: center;
+    }
+
+    /* Asymmetric Glassmorphic Shatter Pane */
+    .distortion-pane {
+      background: var(--glass-bright);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 50px;
+      border-radius: 2px;
+      position: relative;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: transform 0.5s cubic-bezier(0.2, 1, 0.3, 1), border-color 0.5s;
+    }
+
+    .distortion-pane:hover {
+      border-color: var(--neon-shatter);
+      transform: translateY(-4px) scale(1.01);
+    }
+
+    /* Large minimalist numeral framing */
+    .glitched-numeral {
+      font-family: 'Cinzel', serif;
+      font-size: 8rem;
+      font-weight: 800;
+      letter-spacing: 12px;
+      line-height: 1;
+      background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,0.1) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .pane-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.6rem;
+      font-weight: 500;
+      letter-spacing: 4px;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    .pane-description {
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: rgba(255, 255, 255, 0.6);
+      max-width: 540px;
+      margin: 0 auto 35px auto;
+    }
+
+    .pane-description code {
+      color: var(--signal-green);
+      font-family: inherit;
+    }
+
+    .action-gateways {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .gate-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-clean);
+      padding: 15px 35px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      text-decoration: none;
+      cursor: pointer;
+      letter-spacing: 1.5px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .gate-btn:hover {
+      border-color: #fff;
+      background: #fff;
+      color: var(--void-black);
+    }
+
+    .gate-btn.prime {
+      border-color: var(--neon-shatter);
+      box-shadow: 0 0 15px rgba(139, 0, 255, 0.1);
+    }
+
+    .gate-btn.prime:hover {
+      background: var(--neon-shatter);
+      color: #fff;
+      box-shadow: 0 0 25px rgba(139, 0, 255, 0.4);
+    }
+
+    /* Intercepting Transmission Overlay Workspace */
+    .intercept-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(4, 4, 6, 0.99);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+
+    .intercept-overlay.engaged {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .transmission-console {
+      width: 600px;
+      max-width: 90%;
+      border-top: 3px solid var(--neon-shatter);
+      background: #09090e;
+      padding: 40px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    }
+
+    .transmission-logs {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 30px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .comms-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 20px;
+    }
+
+    .comms-input-wrapper span {
+      color: var(--neon-shatter);
+      font-weight: bold;
+    }
+
+    .comms-field {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.95rem;
+      flex: 1;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      z-index: 10;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.2);
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 680px) {
+      body { padding: 25px; }
+      .distortion-pane { padding: 35px 20px; }
+      .glitched-numeral { font-size: 5.5rem; letter-spacing: 6px; }
+      .pane-title { font-size: 1.3rem; }
+      .action-gateways { flex-direction: column; gap: 12px; width: 100%; }
+      .gate-btn { width: 100%; text-align: center; }
+      footer { flex-direction: column; gap: 10px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="entropy-bg" id="entropyStream"></div>
+  <div class="ambient-sphere s1"></div>
+  <div class="ambient-sphere s2"></div>
+
+  <header>
+    <div class="system-id">STATUS_FEED: [<span>DISCOVERY_FAULT</span>]</div>
+    <div class="system-id">PORT_INDEX: 4040</div>
+  </header>
+
+  <div class="shard-corridor">
+    <div class="distortion-pane">
+      
+      <div class="glitched-numeral">404</div>
+      <h1 class="pane-title">SIGNAL FRACTURED</h1>
+      
+      <p class="pane-description">
+        The system path address requested <code><span id="currentRoute">/node</span></code> returned an echo variance exception. The asset location cannot be linked inside this quadrant.
+      </p>
+
+      <div class="action-gateways">
+        <a href="/" class="gate-btn">
+          <i class="fa-solid fa-house-signal" style="margin-right: 8px;"></i> Re-link Core Hub
+        </a>
+        <button class="gate-btn prime" id="initIntercept">
+          <i class="fa-solid fa-satellite-dish" style="margin-right: 8px;"></i> Broadcast Suggestion
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="intercept-overlay" id="interceptOverlay">
+    <div class="transmission-console">
+      <div class="transmission-logs" id="logTerminal">
+        >> Establishing direct data uplink channel...<br>
+        >> Mirror node synchronization established cleanly.<br><br>
+        [ALERT]: Ready to record external platform suggestion data packets. Clear verification route? (yes / no)
+      </div>
+      <div class="comms-input-wrapper" id="commsRow" style="display: none;">
+        <span>comms://</span>
+        <input type="text" class="comms-field" id="commsField" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>MATRIX: LAYER_ECHO_FAIL</div>
+    <div>&copy; 2026 GLAXYIAS ECOSYSTEM. ALL DATA MATRIX SHIELDED.</div>
+  </footer>
+
+  <script>
+    // Grab the current active path parameters dynamically
+    document.getElementById('currentRoute').innerText = window.location.pathname;
+
+    // Continuous Alphanumeric Entropy Stream Engine for back-layer
+    const entropyContainer = document.getElementById('entropyStream');
+    function generateEntropy() {
+      let stringPool = '';
+      const matrixChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789XØ_//++==--';
+      for(let i = 0; i < 2800; i++) {
+        stringPool += matrixChars.charAt(Math.floor(Math.random() * matrixChars.length));
+      }
+      entropyContainer.innerText = stringPool;
+    }
+    setInterval(generateEntropy, 150);
+    generateEntropy();
+
+    // Controller Hooks for UI Mutation Sequence
+    const initIntercept = document.getElementById('initIntercept');
+    const interceptOverlay = document.getElementById('interceptOverlay');
+    const logTerminal = document.getElementById('logTerminal');
+    const commsRow = document.getElementById('commsRow');
+    const commsField = document.getElementById('commsField');
+
+    initIntercept.onclick = () => {
+      // Audio chime synthesis block
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(330, audioContext.currentTime); // E4 synth wave chime
+        gainNode.gain.setValueAtTime(0.03, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.4);
+        osc.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.4);
+      } catch(err) {}
+
+      interceptOverlay.classList.add('engaged');
+      setTimeout(() => {
+        logTerminal.innerHTML += `<br><span style='color: var(--signal-green);'>>> Transmission line completely open. Awaiting user context flags...</span>`;
+        commsRow.style.display = 'flex';
+        commsField.focus();
+      }, 1000);
+    };
+
+    commsField.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        const queryClean = commsField.value.trim().toLowerCase();
+        if (!queryClean) return;
+
+        logTerminal.innerHTML += `<br><span style='color: #fff;'>user@uplink:~$ ${commsField.value}</span>`;
+        commsField.value = '';
+        commsRow.style.display = 'none';
+
+        if (queryClean === 'yes') {
+          setTimeout(() => {
+            logTerminal.innerHTML += `<br><span style='color: var(--signal-green);'>[MATRIX]: Patching route gateway directly into the project base matrix...</span>`;
+          }, 400);
+          setTimeout(() => { window.location.href = 'https://guthib.com/'; }, 1600);
+        } else if (queryClean === 'no') {
+          setTimeout(() => {
+            logTerminal.innerHTML += `<br><span style='color: #ef4444;'>[MATRIX]: Clearing active signal credentials. Returning back through emergency proxies...</span>`;
+          }, 400);
+          setTimeout(() => { window.location.href = 'https://r33b.net/'; }, 1600);
+        } else {
+          setTimeout(() => {
+            logTerminal.innerHTML += `<br>[ERROR]: Command variant un-parsed. Re-state choice intent safely: (yes / no)`;
+            commsRow.style.display = 'flex';
+            commsField.focus();
+          }, 400);
+        }
+        
+        logTerminal.scrollTop = logTerminal.scrollHeight;
+      }
+    });
+  </script>
+
+</body>
+</html>

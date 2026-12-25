@@ -1,0 +1,232 @@
+/* ==========================================================
+   NULL ORANGE BACKGROUND: PITCH-BLACK SURFACES, ORANGE TEXT
+   Applies only when the "Null Orange" background is chosen.
+   The starter background is Null Purple again, so these rules
+   must not touch it or any other palette.
+   ========================================================== */
+html[data-nxup-theme="orange"] {
+  --bg-dashboard: #000 !important;
+  --bg-sidebar: #000 !important;
+  --container-bg: #000 !important;
+  --bg-gradient: #000 !important;
+  --border-color: #e07a00 !important;
+  --accent: #e07a00 !important;
+  --accent-color: #e07a00 !important;
+  --accent-hover: #f59e0b !important;
+  --text-main: #f0922a !important;
+  --text-muted: #b86a12 !important;
+  --nxup-bg: #000 !important;
+  --nxup-panel: #000 !important;
+  --nxup-line: #e07a00 !important;
+  --nxup-accent: #e07a00 !important;
+  --nxup-muted: #b86a12 !important;
+  scrollbar-color: #e07a00 #000;
+}
+
+/* Every UI surface is pitch black. Game cover art is content and stays. */
+html[data-nxup-theme="orange"] body,
+html[data-nxup-theme="orange"] .dashboard,
+html[data-nxup-theme="orange"] .main-content,
+html[data-nxup-theme="orange"] .left-nav,
+html[data-nxup-theme="orange"] .top-bar,
+html[data-nxup-theme="orange"] .hero,
+html[data-nxup-theme="orange"] .container,
+html[data-nxup-theme="orange"] .profile-card,
+html[data-nxup-theme="orange"] .game-card,
+html[data-nxup-theme="orange"] .game-desc-overlay,
+html[data-nxup-theme="orange"] .search-bar input,
+html[data-nxup-theme="orange"] .secondary-btn,
+html[data-nxup-theme="orange"] #nxup-dock,
+html[data-nxup-theme="orange"] #nxup-level-chip,
+html[data-nxup-theme="orange"] .nxup-rail-item,
+html[data-nxup-theme="orange"] .nxup-daily,
+html[data-nxup-theme="orange"] .nxup-toast,
+html[data-nxup-theme="orange"] .nxup-card,
+html[data-nxup-theme="orange"] .nxup-palette,
+html[data-nxup-theme="orange"] .nxup-ach,
+html[data-nxup-theme="orange"] .nxup-stat,
+html[data-nxup-theme="orange"] .nxup-keys,
+html[data-nxup-theme="orange"] #system-news-modal .snm-box,
+html[data-nxup-theme="orange"] #system-news-modal .news-card {
+  background-color: #000 !important;
+  background-image: none !important;
+}
+
+/* Orange type everywhere in the default theme. */
+html[data-nxup-theme="orange"] body,
+html[data-nxup-theme="orange"] h1,
+html[data-nxup-theme="orange"] h2,
+html[data-nxup-theme="orange"] h3,
+html[data-nxup-theme="orange"] h4,
+html[data-nxup-theme="orange"] h5,
+html[data-nxup-theme="orange"] h6,
+html[data-nxup-theme="orange"] p,
+html[data-nxup-theme="orange"] span,
+html[data-nxup-theme="orange"] a,
+html[data-nxup-theme="orange"] label,
+html[data-nxup-theme="orange"] li,
+html[data-nxup-theme="orange"] small,
+html[data-nxup-theme="orange"] strong,
+html[data-nxup-theme="orange"] em,
+html[data-nxup-theme="orange"] b,
+html[data-nxup-theme="orange"] button,
+html[data-nxup-theme="orange"] input,
+html[data-nxup-theme="orange"] select,
+html[data-nxup-theme="orange"] textarea,
+html[data-nxup-theme="orange"] .section-title,
+html[data-nxup-theme="orange"] .greeting p,
+html[data-nxup-theme="orange"] .game-card h3,
+html[data-nxup-theme="orange"] .game-card p {
+  color: #f0922a !important;
+}
+
+html[data-nxup-theme="orange"] ::placeholder {
+  color: #b86a12 !important;
+}
+
+/* Boxes keep their shape, but the outline is orange and the fill stays black. */
+html[data-nxup-theme="orange"] .top-bar,
+html[data-nxup-theme="orange"] .left-nav,
+html[data-nxup-theme="orange"] .hero,
+html[data-nxup-theme="orange"] .container,
+html[data-nxup-theme="orange"] .profile-card,
+html[data-nxup-theme="orange"] .game-card,
+html[data-nxup-theme="orange"] .search-bar input,
+html[data-nxup-theme="orange"] .secondary-btn,
+html[data-nxup-theme="orange"] .play-btn,
+html[data-nxup-theme="orange"] .badge,
+html[data-nxup-theme="orange"] .quick-action-btn,
+html[data-nxup-theme="orange"] .console-toggle-btn,
+html[data-nxup-theme="orange"] #system-news-btn,
+html[data-nxup-theme="orange"] #nxup-level-chip,
+html[data-nxup-theme="orange"] .nxup-rail-item,
+html[data-nxup-theme="orange"] .nxup-daily,
+html[data-nxup-theme="orange"] .nxup-daily-play,
+html[data-nxup-theme="orange"] .nxup-dock-btn,
+html[data-nxup-theme="orange"] .nxup-theme,
+html[data-nxup-theme="orange"] .nxup-card,
+html[data-nxup-theme="orange"] .nxup-palette,
+html[data-nxup-theme="orange"] .nxup-ach,
+html[data-nxup-theme="orange"] .nxup-stat,
+html[data-nxup-theme="orange"] .nxup-keys {
+  border-color: #e07a00 !important;
+}
+
+html[data-nxup-theme="orange"] .hero,
+html[data-nxup-theme="orange"] .game-card,
+html[data-nxup-theme="orange"] .container,
+html[data-nxup-theme="orange"] .search-bar input,
+html[data-nxup-theme="orange"] .secondary-btn,
+html[data-nxup-theme="orange"] .play-btn,
+html[data-nxup-theme="orange"] .badge,
+html[data-nxup-theme="orange"] .quick-action-btn,
+html[data-nxup-theme="orange"] .console-toggle-btn,
+html[data-nxup-theme="orange"] .nxup-daily-play,
+html[data-nxup-theme="orange"] .nxup-theme,
+html[data-nxup-theme="orange"] .nxup-card,
+html[data-nxup-theme="orange"] .nxup-palette {
+  border-style: solid !important;
+  border-width: 1px !important;
+}
+
+/* Filled buttons become black buttons with orange text and an orange outline. */
+html[data-nxup-theme="orange"] .play-btn,
+html[data-nxup-theme="orange"] .badge,
+html[data-nxup-theme="orange"] .quick-action-btn,
+html[data-nxup-theme="orange"] .console-toggle-btn,
+html[data-nxup-theme="orange"] #system-news-btn,
+html[data-nxup-theme="orange"] .nxup-daily-play,
+html[data-nxup-theme="orange"] .nxup-dock-btn,
+html[data-nxup-theme="orange"] .nxup-theme,
+html[data-nxup-theme="orange"] .nxup-tab,
+html[data-nxup-theme="orange"] .nxup-result.nxup-sel,
+html[data-nxup-theme="orange"] .nxup-ach.nxup-unlocked {
+  background: #000 !important;
+  background-image: none !important;
+  color: #f0922a !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* No coloured glows or gradients behind the boxes. */
+html[data-nxup-theme="orange"] .hero::after {
+  display: none !important;
+}
+
+html[data-nxup-theme="orange"] .hero,
+html[data-nxup-theme="orange"] .game-card,
+html[data-nxup-theme="orange"] .container,
+html[data-nxup-theme="orange"] #nxup-dock,
+html[data-nxup-theme="orange"] #nxup-level-chip,
+html[data-nxup-theme="orange"] .nxup-toast,
+html[data-nxup-theme="orange"] .nxup-card,
+html[data-nxup-theme="orange"] .nxup-palette,
+html[data-nxup-theme="orange"] .nxup-rail-item,
+html[data-nxup-theme="orange"] .nxup-daily,
+html[data-nxup-theme="orange"] #system-news-modal .snm-box,
+html[data-nxup-theme="orange"] #system-news-modal .news-card {
+  box-shadow: none !important;
+}
+
+/* Plain orange scrollbars instead of the browser's default track. */
+html[data-nxup-theme="orange"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-nxup-theme="orange"] ::-webkit-scrollbar-track {
+  background: #000;
+}
+html[data-nxup-theme="orange"] ::-webkit-scrollbar-thumb {
+  background: #e07a00;
+  border: 2px solid #000;
+  border-radius: 999px;
+}
+
+/* The debug Console button is part of the default theme too. */
+html[data-nxup-theme="orange"] #console-toggle-btn {
+  background: #000 !important;
+  background-image: none !important;
+  color: #f0922a !important;
+  border: 1px solid #e07a00 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* News tags follow the same black-fill / orange-outline rule. */
+html[data-nxup-theme="orange"] #system-news-modal .news-tag {
+  background: #000 !important;
+  background-image: none !important;
+  color: #f0922a !important;
+  border: 1px solid #e07a00 !important;
+  box-shadow: none !important;
+}
+
+/* Buttons stay black with orange text - never orange fill on orange text. */
+html[data-nxup-theme="orange"] button {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #f0922a !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html[data-nxup-theme="orange"] button:hover {
+  background-color: #0b0803 !important;
+  color: #f59e0b !important;
+}
+
+/* Active navigation is an outlined black pill: never orange fill on orange text. */
+html[data-nxup-theme="orange"] .nav-item.active {
+  background: #000 !important;
+  background-image: none !important;
+  color: #f0922a !important;
+  border: 1px solid #e07a00 !important;
+  box-shadow: none !important;
+}
+
+/* The academic cover page carries its own light palette (see study-styles/site.css). */
+html[data-nxup-theme] #educational-cloak {
+  color-scheme: light;
+}
+html[data-nxup-theme] #educational-cloak * {
+  text-shadow: none !important;
+}

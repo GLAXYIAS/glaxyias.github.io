@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/study-tools/site-helper.js?v=20261225popups2"></script>
+<script src="/study-tools/account-gate.js?v=20261225noauth3"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Null X - Favorites</title>
+  <link rel="stylesheet" href="../study-styles/site.css">
+  <link rel="stylesheet" href="../appearance/palettes.css">
+  <script src="../lessons/_records/progress.js"></script>
+  <script src="../study-tools/agreement-gate.js"></script>
+</head>
+<body>
+
+  <div class="dashboard">
+      
+    <aside class="left-nav">
+      <div class="logo">
+        <img src="../pictures/study-hall-logo.png" alt="Null_X Logo" class="site-logo">
+      </div>
+       
+      <nav>
+        <a href="../index.html" id="nav-home" class="nav-item">Home</a>
+        <a href="../index.html" id="nav-games" class="nav-item">Library</a>
+        <a href="highlights.html" id="nav-favorites" class="nav-item active">Favorites</a>
+        <a href="../activities/study-links.html" id="nav-extras" class="nav-item">Tools</a>
+        <a href="../student-profile/profile.html" id="nav-profile" class="nav-item">Profile</a>
+        <a href="../index.html" id="nav-communications" class="nav-item">Communications</a>
+        <a href="../math-lab/index.html" id="nav-terminal" class="nav-item">Calculator</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="greeting">
+          <h1>Your Favorites</h1>
+          <p>Quickly access the titles you've marked.</p>
+        </div>
+         
+        <div class="search-bar">
+          <input type="text" placeholder="Search saved titles...">
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="game-grid" id="favoritesGrid">
+          <div id="favorites-empty-msg" style="grid-column: 1 / -1; text-align: center; color: #888; padding: 40px; font-family: sans-serif; font-size: 1.1rem; border: 2px dashed rgba(139, 0, 255, 0.2); border-radius: 8px;">
+            ★ This room is empty, right click on some titles to add them here!
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right-sidebar">
+      <div class="stealth-menu-wrapper">
+        <button class="cloak-btn" id="stealthOpener">Stealth Mode</button>
+      </div>
+       
+      <button class="signin-btn" id="signInBtn">Sign In</button>
+      <button class="settings-btn" id="settingsBtn">Settings</button>
+
+      <div class="news-sidebar">
+        <h3 class="news-title">System News</h3>
+        <div class="news-feed">
+          <div class="news-card">
+            <span class="news-tag">Update</span>
+            <p>Favorites module linked and running.</p>
+            <span class="news-date">June 18</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="custom-context-menu" style="display: none; position: fixed; z-index: 10000; background: #12091c; border: 1px solid #8b00ff; border-radius: 6px; width: 160px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+    <div class="context-menu-item" id="ctx-favorite" style="padding: 10px 14px; color: white; cursor: pointer; font-family: sans-serif; font-size: 14px;">Unpin Item</div>
+    <div class="context-menu-item" id="ctx-delete" style="padding: 10px 14px; color: #ff3333; cursor: pointer; font-family: sans-serif; font-size: 14px; border-top: 1px solid #221530;">Remove Item</div>
+  </div>
+
+  <div id="delete-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 20000; align-items: center; justify-content: center;">
+    <div class="modal-box" style="text-align: center; background: #12091c; padding: 30px; border-radius: 8px; border: 1px solid #8b00ff; max-width: 400px; width: 90%; font-family: sans-serif;">
+      <h2 style="margin-bottom: 10px; color: white;">Are you sure?</h2>
+      <p style="margin-bottom: 20px; color: #aaa; font-size: 14px;">Do you really want to remove this title? This action cannot be undone.</p>
+      <div style="display: flex; gap: 15px; justify-content: center;">
+        <button id="confirm-delete-btn" style="padding: 10px 20px; background: #ff3333; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Yes, Delete</button>
+        <button id="cancel-delete-btn" style="padding: 10px 20px; background: #333; color: white; border: none; border-radius: 4px; cursor: pointer;">No, Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../study-tools/missing-lessons.js?v=20261205cards2"></script>
+  <script src="highlights.js?v=20261220doe1"></script>
+  <script src="../appearance/theme-engine.js"></script>
+</body>
+</html>

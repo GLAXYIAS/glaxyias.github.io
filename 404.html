@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="/study-tools/site-helper.js?v=20261225popups2"></script>
+<script>
+/* Old links and old game paths go to the new pages. */
+(function () {
+  var base = '';
+  var rawPath = location.pathname || '';
+  var p = rawPath;
+  if (p === base) p = '/';
+  else if (p.indexOf(base + '/') === 0) p = p.slice(base.length);
+  var q = location.search + location.hash;
+  var PAGES = {"/404other/axiom-404-error-page.html":"/error-pages/page-not-found-a.html","/404other/signal-lost-404-error-page.html":"/error-pages/page-not-found-b.html","/About/about-null-x.html":"/handbook/about-study-hall.html","/About/about.html":"/handbook/about.html","/BAN/account-guard.css":"/student-services/student-check.css","/BAN/account-guard.js":"/student-services/student-check.js","/CSS/black-orange-theme.css":"/study-styles/autumn-theme.css","/CSS/filter-window.css":"/study-styles/lesson-window.css","/CSS/main-site.css":"/study-styles/site.css","/CSS/membership-benefits.css":"/study-styles/plan-benefits.css","/CSS/sc-font.css":"/study-styles/page-font.css","/CSS/sign-in-gate.css":"/study-styles/portal-gate.css","/CSS/upgrade-pack-features.css":"/study-styles/extra-features.css","/Canvas/canvas-customization.js":"/whiteboard/board-layout.js","/Canvas/canvas-dashboard-tools.js":"/whiteboard/board-tools.js","/Canvas/canvas-import-request.txt":"/whiteboard/board-notes.txt","/Canvas/index.html":"/whiteboard/index.html","/Cloaks/cloak-sites.js":"/study-tabs/tab-sites.js","/JS/account-handle.js":"/study-tools/account-name.js","/JS/account-sign-in.js":"/study-tools/account-gate.js","/JS/ad-blocker.js":"/study-tools/site-helper.js","/JS/ai-chat-assistant.js":"/study-tools/study-buddy.js","/JS/api-config.js":"/study-tools/site-config.js","/JS/audio-watchdog.js":"/study-tools/sound-keepalive.js","/JS/base64-test-data.txt":"/study-tools/sample-notes.txt","/JS/blank-tab-launcher.js":"/study-tools/tab-launcher.js","/JS/catalog-extras.js":"/study-tools/lesson-extras.js","/JS/cdn-check-test.txt":"/study-tools/network-check.txt","/JS/cdn-fetch-retry.js":"/study-tools/fetch-retry.js","/JS/debug-button-visibility.js":"/study-tools/button-visibility.js","/JS/emoji-icon-replacer.js":"/study-tools/emoji-replacer.js","/JS/empty-delete-test-file.txt":"/study-tools/delete-me.txt","/JS/external-packs.js":"/study-tools/extra-lessons.js","/JS/filter-window.js":"/study-tools/notes-window.js","/JS/flash-fix.js":"/study-tools/media-fix.js","/JS/frame-tab-fix.js":"/study-tools/tab-opener.js","/JS/icon-library.js":"/study-tools/icons.js","/JS/leave-confirmation.js":"/study-tools/exit-check.js","/JS/link-overrides.js":"/study-tools/link-fixes.js","/JS/membership-benefits.js":"/study-tools/plan-info.js","/JS/mobile-navigation-menu.js":"/study-tools/mobile-menu.js","/JS/nullx-app.js":"/study-tools/study-app.js","/JS/pin-lock-screen.js":"/study-tools/pin-lock.js","/JS/poll-popup.js":"/study-tools/survey-popup.js","/JS/production-stopped-notice.js":"/study-tools/notice-banner.js","/JS/profile-card-controller.js":"/study-tools/student-card.js","/JS/profile-popup.js":"/study-tools/student-popup.js","/JS/site-preferences.js":"/study-tools/study-preferences.js","/JS/site-voice-calls.js":"/study-tools/group-call-widget.js","/JS/start-hint.js":"/study-tools/start-tips.js","/JS/tab-cloak-presets.js":"/study-tools/tab-titles.js","/JS/terms-of-service-gate.js":"/study-tools/agreement-gate.js","/JS/unavailable-list.js":"/study-tools/missing-lessons.js","/JS/upgrade-pack-features.js":"/study-tools/extra-features.js","/Lockscreen/Lockscreen.html":"/homeroom/homeroom.html","/Lockscreen/lock-screen.html":"/homeroom/check-in.html","/Login/login.html":"/portal/portal.html","/Login/sign-in.html":"/portal/sign-in.html","/Login/username-validation.js":"/portal/name-check.js","/Newhomepage/devtools-console.css":"/dashboard/tools-console.css","/Newhomepage/index.html":"/dashboard/index.html","/Newhomepage/mesh-background.css":"/dashboard/mesh-background.css","/Newhomepage/mesh-background.js":"/dashboard/mesh-background.js","/Newhomepage/new-homepage.css":"/dashboard/dashboard.css","/Newhomepage/new-homepage.js":"/dashboard/dashboard.js","/Newhomepage/theme-boot-loader.js":"/dashboard/theme-loader.js","/Newhomepage/theme-color-overrides.css":"/dashboard/color-overrides.css","/Newhomepage/theme-runtime-styles.css":"/dashboard/runtime-styles.css","/Settings/legacy-settings-controls.js":"/preferences/classic-controls.js","/Settings/legacy-settings-styles.css":"/preferences/classic-styles.css","/Settings/new-settings-page.css":"/preferences/options.css","/Settings/new-settings-page.html":"/preferences/options.html","/Settings/new-settings-page.js":"/preferences/options.js","/Settings/newsettings.html":"/preferences/options-classic.html","/Settings/previews/crimson.svg":"/preferences/previews/maple.svg","/Settings/previews/cyan.svg":"/preferences/previews/sky.svg","/Settings/previews/emerald.svg":"/preferences/previews/forest.svg","/Settings/previews/gold.svg":"/preferences/previews/wheat.svg","/Settings/previews/mono.svg":"/preferences/previews/graphite.svg","/Settings/previews/orange.svg":"/preferences/previews/apricot.svg","/Settings/previews/purple.svg":"/preferences/previews/lavender.svg","/Settings/settings-backgrounds.css":"/preferences/backgrounds.css","/Settings/settings-page-controller.js":"/preferences/preferences.js","/Settings/settings-page.html":"/preferences/preferences.html","/Settings/settings.html":"/preferences/preferences-classic.html","/TOS/TOS.html":"/student-handbook/agreement.html","/TOS/terms-of-service.html":"/student-handbook/student-agreement.html","/ad-blocker-service-worker.js":"/study-helper.js","/api/login.js":"/office-hours/sign-in.js","/api/moderate.js":"/office-hours/review.js","/calculator/calculator.css":"/math-lab/math-lab.css","/calculator/index.html":"/math-lab/index.html","/calculator/python-calculator-engine.py":"/math-lab/graphing-engine.py","/calculator/python-calculator.js":"/math-lab/graphing.js","/chat/chat-room.html":"/study-groups/group-room.html","/chat/chat.html":"/study-groups/groups.html","/chat/push-notification-test.html":"/study-groups/reminder-test.html","/chat/push-notification-worker.js":"/study-groups/reminder-worker.js","/chat/push-test.html":"/study-groups/reminder-check.html","/chat/sw.js":"/study-groups/offline-worker.js","/chat/voice-call.html":"/study-groups/group-call.html","/chat/voice.html":"/study-groups/calls.html","/customcrosshair/crosshair-loader.js":"/focus-pointers/pointer-loader.js","/customcrosshair/cyan-hud.js":"/focus-pointers/cyan-pointer.js","/customcrosshair/gold-lock.js":"/focus-pointers/gold-pointer.js","/customcrosshair/inverted-mouse-cursor.js":"/focus-pointers/inverted-pointer.js","/customcrosshair/minimal-dot.js":"/focus-pointers/minimal-pointer.js","/customcrosshair/mono-sharp.js":"/focus-pointers/mono-pointer.js","/customcrosshair/neon-pulse.js":"/focus-pointers/neon-pointer.js","/customcrosshair/none.js":"/focus-pointers/none-pointer.js","/customcrosshair/purple-tactical.js":"/focus-pointers/purple-pointer.js","/customcrosshair/red-reticle.js":"/focus-pointers/red-pointer.js","/developer-tools.js":"/study-console.js","/downloads/fullbright-eaglercraft-26.2.zip":"/resources/starter-kit.zip","/downloads/xray-eaglercraft-26.2.zip":"/resources/study-kit.zip","/emulator/compression/extract7z.js":"/virtual-lab/compression/extract7z.js","/emulator/cores/pcsx_rearmed-legacy-wasm.data":"/virtual-lab/cores/pcsx_rearmed-legacy-wasm.data","/emulator/cores/pcsx_rearmed-wasm.data":"/virtual-lab/cores/pcsx_rearmed-wasm.data","/emulator/cores/reports/pcsx_rearmed.json":"/virtual-lab/cores/reports/pcsx_rearmed.json","/emulator/emulator-loader.js":"/virtual-lab/runtime-loader.js","/emulator/emulator.min.css":"/virtual-lab/study-runtime.min.css","/emulator/emulator.min.js":"/virtual-lab/study-runtime.min.js","/emulator/loader.js":"/virtual-lab/start.js","/emulator/localization/en-US.json":"/virtual-lab/localization/en-US.json","/emulator/version.json":"/virtual-lab/release.json","/extras/GUST/GUST.html":"/activities/lab-sim/index.html","/extras/Helios/Helios.html":"/activities/planet-notes/index.html","/extras/NautilusOS/index.html":"/activities/study-desktop/index.html","/extras/index.html":"/activities/index.html","/extras/placeholder.py":"/activities/placeholder.py","/extras/shortcuts.css":"/activities/study-links.css","/extras/shortcuts.html":"/activities/study-links.html","/extras/shortcuts.js":"/activities/study-links.js","/favorites/favorite-games.html":"/reading-list/highlights.html","/favorites/favorites.html":"/reading-list/saved.html","/favorites/starred.html":"/reading-list/highlights.html","/favorites/starred.js":"/reading-list/highlights.js","/fonts/OFL.txt":"/typefaces/OFL.txt","/fonts/sc.woff2":"/typefaces/study-text.woff2","/fullbright-src/build-fullbright-mod.py":"/light-unit/build-light.py","/fullbright-src/fullbright-lightmap-shader.fsh":"/light-unit/lightmap.fsh","/fullbright-src/fullbright-mod.lua":"/light-unit/module.lua","/g/_sync/cloud-sync.js":"/lessons/_records/cloud-progress.js","/g/_sync/sync.js":"/lessons/_records/progress.js","/imgs/default-avatar.png":"/pictures/student-avatar.png","/imgs/default-profile-picture.jpeg":"/pictures/student-photo.jpeg","/imgs/nullx-logo.png":"/pictures/study-hall-logo.png","/polls/index.html":"/surveys/index.html","/polls/polls-page.css":"/surveys/surveys.css","/polls/polls-page.js":"/surveys/surveys.js","/premium/early-access.json":"/study-plans/early-access.json","/premium/index.html":"/study-plans/index.html","/premium/premium-plans.css":"/study-plans/plans.css","/premium/premium-plans.js":"/study-plans/plans.js","/premium/upcoming-features.json":"/study-plans/upcoming.json","/profile/profile-page.css":"/student-profile/profile.css","/profile/profile-page.html":"/student-profile/profile.html","/profile/profile-page.js":"/student-profile/profile.js","/profile/profile.html":"/student-profile/profile-classic.html","/scan-github-repos.py":"/check-repos.py","/scripts/build-unavailable-list.cjs":"/page-scripts/build-missing-list.cjs","/scripts/fix-main-js.cjs":"/page-scripts/patch-main.cjs","/scripts/scramble-page-text.py":"/page-scripts/pack-pages.py","/scripts/sharpen-tags.py":"/page-scripts/clean-tags.py","/scripts/strip-ads.cjs":"/page-scripts/remove-ad-slots.cjs","/themes/shared-page-theme.js":"/appearance/page-theme.js","/themes/theme-engine.js":"/appearance/theme-engine.js","/themes/theme-palettes.css":"/appearance/palettes.css","/tools/fonts/Geist-VariableFont_wght.ttf":"/font-tools/fonts/Study-Base.ttf","/tools/fonts/OFL.txt":"/font-tools/fonts/OFL.txt","/tools/mirror-new-pages.sh":"/font-tools/sync-pages.sh","/tools/obfuscate.py":"/font-tools/page-font.py","/unblockers/proxy-portal.html":"/activities/study-links.html","/unblockers/unblockers.html":"/activities/index.html","/xray-src/build-xray-mod.py":"/blocks-unit/build-blocks.py","/xray-src/png_codec.py":"/blocks-unit/image-codec.py","/xray-src/xray-block-models.txt":"/blocks-unit/block-list.txt","/xray-src/xray-lightmap-shader.fsh":"/blocks-unit/lightmap.fsh","/xray-src/xray-mod.lua":"/blocks-unit/module.lua","/xray-src/xray-terrain-shader.fsh":"/blocks-unit/terrain.fsh","/yaml-workflow-test-page.html":"/practice-page.html"};
+  var FOLDERS = {"/Settings/":"/preferences/","/Login/":"/portal/","/TOS/":"/student-handbook/","/profile/":"/student-profile/","/premium/":"/study-plans/","/polls/":"/surveys/","/favorites/":"/reading-list/","/extras/":"/activities/","/calculator/":"/math-lab/","/About/":"/handbook/","/Newhomepage/":"/dashboard/","/Canvas/":"/whiteboard/","/Lockscreen/":"/homeroom/","/404other/":"/error-pages/","/downloads/":"/resources/","/imgs/":"/pictures/","/themes/":"/appearance/","/CSS/":"/study-styles/","/JS/":"/study-tools/","/fonts/":"/typefaces/","/customcrosshair/":"/focus-pointers/","/emulator/":"/virtual-lab/","/announcements/":"/activities/"};
+  var CHAT_FILES = {"chat-room.html":"group-room.html","chat-room.css":"group-room.css","chat-app.js":"group-app.js","chat-bootstrap-fixes.js":"group-fixes.js","chat-image-safety-filter.css":"image-filter.css","chat-image-safety-filter.js":"image-filter.js","chat-linkify.js":"link-notes.js","chat-media-messages.js":"media-notes.js","chat-message-actions.js":"note-actions.js","chat-sign-in-pass.js":"student-pass.js","chat-speedups.js":"group-speedups.js","chat-voice-channel.js":"group-call-channel.js","chat.html":"groups.html","voice-call.html":"group-call.html","voice-call-app.js":"group-call-app.js","voice-call-embed.css":"group-call-embed.css","voice-call.css":"group-call.css","voice.html":"calls.html","image-lightbox.css":"lightbox.css","image-lightbox.js":"lightbox.js","private-message-fetch-fix.js":"direct-note-fetch-fix.js","private-message-label-fix.js":"direct-note-label-fix.js","private-message-log.css":"direct-note-log.css","push-notification-test.html":"reminder-test.html","push-notification-worker.js":"reminder-worker.js","push-test.html":"reminder-check.html","sw.js":"offline-worker.js"};
+  var SYNC_FILES = {"sync.js": "progress.js", "auto-save.js": "progress.js", "cloud-sync.js": "cloud-progress.js", "cloud-save-hotfix.js": "cloud-progress.js"};
+  var SUBJECTS = ["algebra", "geometry", "biology", "chemistry", "physics", "history", "geography", "english", "grammar", "literature", "reading", "writing", "vocabulary", "spelling", "fractions", "decimals", "statistics", "calculus", "astronomy", "ecology", "genetics", "civics", "economics", "robotics", "coding", "french", "spanish", "music", "art", "health", "poetry", "debate", "logic", "finance", "ethics", "psychology", "sociology", "geology", "meteorology", "botany", "zoology", "anatomy", "optics", "acoustics", "cartography", "philosophy", "journalism", "drama"];
+  var KINDS = ["lesson", "notes", "practice", "quiz", "worksheet", "review", "guide", "unit", "module", "handout", "activity", "lab", "project", "slides", "reading", "summary", "reference", "examples", "recap", "drill"];
+  function slugForCode(code) {
+    if (!/^[0-9a-f]{12}$/.test(code || '')) return '';
+    var n = parseInt(code.slice(0, 8), 16) * 65536 + parseInt(code.slice(8), 16);
+    return SUBJECTS[n % SUBJECTS.length] + '-' + KINDS[Math.floor(n / SUBJECTS.length) % KINDS.length] + '-' + code.slice(6);
+  }
+  function go(u) { location.replace(u + q); }
+  var rel = p.replace(/^\//, '');
+  var sync = /^(?:g|Games)\/(?:GameSaveData|_sync)(?:\/(.*))?$/.exec(rel);
+  if (sync) {
+    var rest = sync[1] || '';
+    rest = SYNC_FILES[rest] || rest;
+    go(base + '/lessons/_records/' + rest);
+    return;
+  }
+  var media = /^(?:g|Games)\/_dl(?:\/(.*))?$/.exec(rel);
+  if (media) { go(base + '/lessons/_media' + (media[1] ? '/' + media[1] : '')); return; }
+  var oldGame = /^\/(g|Games)(?:\/(.*))?$/.exec(p);
+  if (oldGame) {
+    var kind = oldGame[1];
+    var r = oldGame[2] || '';
+    if (!r) { go(base + '/'); return; }
+    var cut = r.indexOf('/');
+    var slug = cut === -1 ? r : r.slice(0, cut);
+    var tail = cut === -1 ? '' : r.slice(cut);
+    if (slug === 'viewer.html') { go(base + '/lessons/study-viewer.html'); return; }
+    if (slug.charAt(0) === '_') {
+      if (slug === '_covers') go(base + '/lessons/book-covers' + tail.replace(/^\/actual(?=\/|$)/, '/photos'));
+      else go(base + '/');
+      return;
+    }
+    if (kind === 'g') {
+      var ns0 = slugForCode(slug);
+      go(ns0 ? base + '/lessons/' + ns0 + (tail || '/') : base + '/');
+      return;
+    }
+    if (!(window.crypto && crypto.subtle && TextEncoder)) { go(base + '/'); return; }
+    crypto.subtle.digest('SHA-1', new TextEncoder().encode('nx-g-' + slug)).then(function (buf) {
+      var b = new Uint8Array(buf), h = '';
+      for (var i = 0; i < 6; i++) h += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+      var ns = slugForCode(h);
+      go(ns ? base + '/lessons/' + ns + (tail || '/') : base + '/');
+    }).catch(function () { go(base + '/'); });
+    return;
+  }
+  var oldChat = /^\/chat(?:\/(.*))?$/.exec(p);
+  if (oldChat) {
+    var r3 = oldChat[1] || '';
+    if (!r3) r3 = 'chat-room.html';
+    var c3 = r3.indexOf('/');
+    var first = c3 === -1 ? r3 : r3.slice(0, c3);
+    var tail3 = c3 === -1 ? '' : r3.slice(c3);
+    if (Object.prototype.hasOwnProperty.call(CHAT_FILES, first)) first = CHAT_FILES[first];
+    go(base + '/study-groups/' + first + tail3);
+    return;
+  }
+  if (Object.prototype.hasOwnProperty.call(PAGES, p)) { go(base + PAGES[p]); return; }
+  var withSlash = p.charAt(p.length - 1) === '/' ? p : p + '/';
+  var names = Object.keys(FOLDERS);
+  for (var i = 0; i < names.length; i++) {
+    var f = names[i];
+    if (withSlash === f) { go(base + FOLDERS[f]); return; }
+    if (p.indexOf(f) === 0) { go(base + FOLDERS[f] + p.slice(f.length)); return; }
+  }
+  /* Lesson and study-group files come from GitHub Pages repos. A direct link in
+     a fresh browser hits this 404 page before the service worker is ready;
+     start the worker, then reload so it can pull the file from the repo. */
+  if ((p.indexOf('/lessons/') === 0 || p.indexOf('/study-groups/') === 0) && 'serviceWorker' in navigator) {
+    try {
+      if (!sessionStorage.getItem('nx_cdn_reload')) {
+        sessionStorage.setItem('nx_cdn_reload', '1');
+        navigator.serviceWorker.ready.then(function () {
+          if (navigator.serviceWorker.controller) { location.reload(); return; }
+          navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); }, { once: true });
+          setTimeout(function () { location.reload(); }, 1500);
+        }).catch(function () {});
+        return;
+      }
+    } catch (e) {}
+  }
+})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Error | 404</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #040406;
+      --accent-purple: #9d4edd;
+      --accent-neon: #e0aaff;
+      --accent-dim: rgba(157, 78, 221, 0.15);
+      --text-main: #f7f4f9;
+      --text-muted: #7b7585;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Share Tech Mono', monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px;
+      position: relative;
+    }
+
+    /* Particle canvas layer */
+    #particleCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Radar sweep animation background overlay */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 150vmax;
+      height: 150vmax;
+      transform: translate(-50%, -50%);
+      background: conic-gradient(from 0deg, transparent 70%, var(--accent-dim) 100%);
+      z-index: 0;
+      pointer-events: none;
+      animation: radarSweep 8s linear infinite;
+    }
+
+    /* Outer ambient geometric grid lines */
+    .grid-lines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.01) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.01) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+      animation: gridDrift 20s linear infinite;
+    }
+
+    /* Scanline overlay for CRT feel */
+    .scanlines {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      mix-blend-mode: overlay;
+    }
+
+    /* Vignette to focus attention centrally */
+    .vignette {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.65) 100%);
+    }
+
+    /* Header Navbar Layout */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 3;
+      border-bottom: 1px solid rgba(157, 78, 221, 0.2);
+      padding-bottom: 20px;
+      animation: fadeInDown 0.8s ease both;
+    }
+
+    .brand {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand i {
+      color: var(--accent-purple);
+      animation: corePulse 2s infinite ease-in-out;
+    }
+
+    .system-clock {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      position: relative;
+    }
+
+    .system-clock::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-neon);
+      margin-right: 8px;
+      box-shadow: 0 0 6px var(--accent-neon);
+      animation: blinkDot 1.5s infinite ease-in-out;
+    }
+
+    /* Central Giant Display Node */
+    main {
+      z-index: 3;
+      text-align: left;
+      max-width: 800px;
+      margin: auto 0;
+      align-self: center;
+      width: 100%;
+    }
+
+    .error-code {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 8rem;
+      font-weight: 900;
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 2px var(--accent-purple);
+      margin-bottom: 10px;
+      display: inline-block;
+      letter-spacing: -2px;
+      position: relative;
+      animation: codeFloatIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) both,
+                 codeHoverFloat 4s ease-in-out 0.9s infinite;
+    }
+
+    .error-code::after {
+      content: '404';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--text-main);
+      clip-path: inset(45% 0 0 0);
+      animation: glitchSplit 4s ease-in-out infinite alternate;
+    }
+
+    /* Extra glitch shard layer for depth */
+    .error-code::before {
+      content: '404';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--accent-neon);
+      opacity: 0;
+      clip-path: inset(10% 0 60% 0);
+      animation: glitchShard 6s steps(1) infinite;
+    }
+
+    .terminal-output {
+      border-left: 2px solid var(--accent-purple);
+      padding-left: 25px;
+      margin-bottom: 40px;
+      position: relative;
+      animation: fadeInLeft 0.8s ease 0.3s both;
+    }
+
+    .terminal-output::before {
+      content: '';
+      position: absolute;
+      left: -2px;
+      top: 0;
+      width: 2px;
+      height: 0%;
+      background: var(--accent-neon);
+      box-shadow: 0 0 8px var(--accent-neon);
+      animation: growLine 1.2s ease 0.5s forwards;
+    }
+
+    .status-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: var(--accent-neon);
+      margin-bottom: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      animation: flickerIn 1.4s ease 0.6s both;
+    }
+
+    .log-line {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      border-right: 2px solid transparent;
+      width: 0;
+      animation: typeLine 0.6s steps(40, end) forwards, blinkCursor 0.7s step-end infinite;
+    }
+
+    .log-line:nth-child(2) { animation-delay: 1.0s, 1.0s; }
+    .log-line:nth-child(3) { animation-delay: 1.5s, 1.5s; }
+    .log-line:nth-child(4) { animation-delay: 2.0s, 2.0s; }
+
+    .log-line span.highlight {
+      color: var(--text-main);
+    }
+
+    /* Actions Layout */
+    .action-row {
+      display: flex;
+      gap: 20px;
+      opacity: 0;
+      animation: fadeInUp 0.7s ease 2.4s forwards;
+    }
+
+    .cyber-btn {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--accent-purple);
+      padding: 14px 30px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease, letter-spacing 0.3s ease;
+    }
+
+    .cyber-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--accent-purple);
+      z-index: -1;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .cyber-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.35), transparent);
+      transform: skewX(-20deg);
+    }
+
+    .cyber-btn:hover::before {
+      transform: scaleX(1);
+    }
+
+    .cyber-btn:hover::after {
+      animation: sheen 0.8s ease forwards;
+    }
+
+    .cyber-btn:hover {
+      box-shadow: 0 0 20px var(--accent-purple);
+      border-color: var(--accent-neon);
+      letter-spacing: 1px;
+    }
+
+    .cyber-btn i {
+      transition: transform 0.3s ease;
+    }
+
+    .cyber-btn:hover i {
+      transform: translateX(-4px);
+    }
+
+    /* Bottom Status Bar */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      z-index: 3;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      opacity: 0;
+      animation: fadeIn 1s ease 1s forwards;
+    }
+
+    footer div:first-child {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    footer div:first-child::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: #4ade80;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 6px #4ade80;
+      animation: blinkDot 2s infinite ease-in-out;
+    }
+
+    /* ==========================================================================
+       KEYFRAME ANIMATIONS
+       ========================================================================== */
+    @keyframes radarSweep {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0; }
+      to { background-position: 60px 60px; }
+    }
+
+    @keyframes corePulse {
+      0%, 100% { opacity: 0.5; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.05); filter: drop-shadow(0 0 4px var(--accent-purple)); }
+    }
+
+    @keyframes glitchSplit {
+      0%, 80%, 100% { transform: translate(0, 0); }
+      85% { transform: translate(4px, -2px); color: var(--accent-neon); }
+      90% { transform: translate(-4px, 2px); }
+    }
+
+    @keyframes glitchShard {
+      0%, 92%, 100% { opacity: 0; transform: translate(0,0); }
+      93% { opacity: 0.8; transform: translate(-6px, 2px); }
+      95% { opacity: 0; transform: translate(4px, -3px); }
+      97% { opacity: 0.6; transform: translate(-3px, 1px); }
+    }
+
+    @keyframes codeFloatIn {
+      from { opacity: 0; transform: translateY(30px) scale(0.9); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes codeHoverFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInLeft {
+      from { opacity: 0; transform: translateX(-16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes flickerIn {
+      0% { opacity: 0; }
+      5% { opacity: 1; }
+      10% { opacity: 0.2; }
+      15% { opacity: 1; }
+      20% { opacity: 0.4; }
+      25%, 100% { opacity: 1; }
+    }
+
+    @keyframes growLine {
+      from { height: 0%; }
+      to { height: 100%; }
+    }
+
+    @keyframes typeLine {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @keyframes blinkCursor {
+      0%, 100% { border-color: transparent; }
+      50% { border-color: var(--accent-neon); }
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    @keyframes sheen {
+      from { left: -100%; }
+      to { left: 130%; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 20px; }
+      .error-code { font-size: 5.5rem; }
+      .status-title { font-size: 1.3rem; }
+      .action-row { flex-direction: column; }
+      .cyber-btn { width: 100%; justify-content: center; }
+      footer { flex-direction: column; gap: 10px; text-align: center; }
+      .log-line { white-space: normal; width: auto; animation: fadeIn 0.6s ease forwards; border-right: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particleCanvas"></canvas>
+  <div class="grid-lines"></div>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+
+  <header>
+    <div class="brand">
+      <i class="fa-solid fa-circle-nodes"></i> GLAXYIAS_HUB
+    </div>
+    <div class="system-clock" id="liveClock">SYS_TIME: 00:00:00</div>
+  </header>
+
+  <main>
+    <div class="error-code">404</div>
+    
+    <div class="terminal-output">
+      <div class="status-title">Target Node Missing</div>
+      <div class="log-line">&gt; Requested asset layer could not be fetched by the host pipeline.</div>
+      <div class="log-line">&gt; PATH_STRING: <span class="highlight" id="brokenPath">/unknown-node</span></div>
+      <div class="log-line">&gt; SYSTEM_ACTION: Halting execution matrix safely.</div>
+    </div>
+
+    <div class="action-row">
+      <a href="/" class="cyber-btn">
+        <i class="fa-solid fa-arrow-left"></i> Return to Main Index
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div>NETWORK_TYPE: DECENTRALIZED REPOSITORY</div>
+    <div>&copy; 2026 GLAXYIAS ECOSYSTEM</div>
+  </footer>
+
+  <script>
+    // Automatically scrape and display the exact broken link that brought the user here
+    document.getElementById('brokenPath').innerText = window.location.pathname;
+
+    // Run a clean real-time clock indicator in the upper corner
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      document.getElementById('liveClock').innerText = `SYS_TIME: ${timeStr}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ==========================================================================
+    // FLOATING PARTICLE FIELD (subtle drifting nodes, purple themed)
+    // ==========================================================================
+    (function () {
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function createParticles() {
+        const count = Math.min(60, Math.floor((canvas.width * canvas.height) / 22000));
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.6 + 0.4,
+            vx: (Math.random() - 0.5) * 0.15,
+            vy: (Math.random() - 0.5) * 0.15,
+            alpha: Math.random() * 0.5 + 0.15,
+            pulse: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+      createParticles();
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.pulse += 0.015;
+
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+
+          const flicker = p.alpha + Math.sin(p.pulse) * 0.15;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 170, 255, ${Math.max(0, flicker)})`;
+          ctx.fill();
+        });
+
+        // Connect nearby particles with faint lines
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 120) {
+              ctx.strokeStyle = `rgba(157, 78, 221, ${0.12 * (1 - dist / 120)})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+  </script>
+
+</body>
+</html>

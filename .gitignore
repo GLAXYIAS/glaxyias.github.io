@@ -1,0 +1,7 @@
+
+# The PlayStation startup file is served from the site storage, not committed.
+virtual-lab/bios/
+
+# Built by font-tools/page-font.py during the deploy build.
+typefaces/study-text.woff2
+font-tools/study-font-map.json

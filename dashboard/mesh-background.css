@@ -1,0 +1,36 @@
+/* ==========================================================================
+   ANIMATED GEOMETRIC MESH BACKGROUND CANVAS STYLES
+   Interactive version with trail damage and shockwave effects
+   ========================================================================== */
+
+#animated-background-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1; /* Behind all content */
+  pointer-events: none; /* Don't interfere with clicks on actual elements */
+  will-change: contents; /* Optimize for animation */
+  image-rendering: auto; /* Smooth rendering for animations */
+}
+
+/* Ensure body is positioned relative so z-index stacking works */
+body {
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair; /* Visual feedback that background is interactive */
+}
+
+/* Make sure all major content sections are above the canvas */
+.top-nav-container,
+.dashboard-wrapper {
+  position: relative;
+  z-index: 10;
+}
+
+/* Custom context menu stays on top */
+#custom-context-menu {
+  position: relative;
+  z-index: 10;
+}

@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-17",
+  "items": [
+    {
+      "date": "2026-12-24",
+      "title": "More games",
+      "status": "Coming soon",
+      "text": "New games will be added to the games list."
+    },
+    {
+      "date": "2027-01-05",
+      "title": "Call improvements",
+      "status": "In progress",
+      "text": "Small fixes to make voice and video calls easier to use."
+    },
+    {
+      "date": "2027-01-20",
+      "title": "Backgrounds and themes",
+      "status": "Planned",
+      "text": "More backgrounds for the site."
+    }
+  ]
+}

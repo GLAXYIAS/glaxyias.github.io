@@ -1,0 +1,39 @@
+/* ScSans: the glyph-remapped body-text font built by font-tools/page-font.py. */
+@font-face {
+  font-family: ScSans;
+  src: url("../typefaces/study-text.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;      /* prevents a flash of readable plaintext */
+}
+
+.sc-f {
+  font-family: ScSans, sans-serif;
+  text-transform: none;
+  font-variant: normal;
+  font-feature-settings: normal;
+  letter-spacing: 0;
+}
+
+/* Screen readers ignore aria-label on paragraphs and list items, so each
+   obfuscated block also holds one of these. It is clipped to nothing on
+   screen; its ::before text (built from data-plain) is what screen readers
+   read. Generated text is not part of innerText, so copied and scraped page
+   text stays in the fake characters. */
+.sc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sc-sr::before {
+  content: attr(data-plain);
+}
