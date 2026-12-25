@@ -1,6 +1,11 @@
-# Temporary workflow: generates package-lock.json on the runner and commits it
-# back to main. It is replaced by the production Pages workflow in the next commit.
-name: Prepare lockfile
+# The Null X site lives at https://glaxyias.github.io/ (no /UBG at the end).
+#
+# The readable site source lives in this repository. This workflow builds the
+# separate production copy in dist/ (JS obfuscation + minification, CSS
+# minification + bundling, glyph-remapped font, packed pages, and the
+# production host gate) and publishes dist/ with GitHub Actions. Jekyll is not
+# used. Push to main or run this workflow by hand to deploy.
+name: Deploy the Null X site to Pages
 
 on:
   push:
@@ -8,13 +13,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
-  lockfile:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout site source
         uses: actions/checkout@v4
         with:
           ref: main
@@ -23,16 +37,46 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24.22.1"
+          cache: "npm"
 
-      - name: Generate and commit package-lock.json
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.3"
+
+      - name: Install font build tools
         run: |
-          npm install --package-lock-only --no-audit --no-fund
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if git diff --cached --quiet -- package-lock.json; then
-            echo "Lockfile is already up to date."
-          else
-            git commit -m "Add generated package-lock.json for reproducible builds"
-            git push origin HEAD:main
-          fi
+          python3 -m venv "$RUNNER_TEMP/nxvenv"
+          "$RUNNER_TEMP/nxvenv/bin/pip" install --quiet --disable-pip-version-check 'fonttools==4.69.1' 'brotli==1.2.1'
+
+      - name: Install Node build tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Build production site (dist/)
+        env:
+          PYTHON: ${{ runner.temp }}/nxvenv/bin/python
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          echo "Building with SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
+          npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'dist'
+
+      - name: Wait for the uploaded artifact to settle
+        run: sleep 20
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Deploy to GitHub Pages (retry)
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        uses: actions/deploy-pages@v4
