@@ -90,7 +90,7 @@ Push to `main`, or open **Actions → Deploy the Null X site to Pages → Run
 workflow**. The workflow:
 
 1. Checks out the source.
-2. Installs Node 24.22.1, Python 3.12.3, the pinned npm packages, and the
+2. Installs Node 24.22.1, Python 3.12.16, the pinned npm packages, and the
    pinned font tools.
 3. Runs `npm run build` with `PYTHON` pointing at the font-tools virtualenv and
    `SOURCE_DATE_EPOCH` set to the commit time. This builds a strict production
