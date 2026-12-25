@@ -31,6 +31,7 @@ jobs:
       - name: Checkout site source
         uses: actions/checkout@v4
         with:
+          ref: main
           path: site
 
       - name: Stamp version.json for this deployment
