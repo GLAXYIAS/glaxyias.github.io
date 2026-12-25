@@ -1,0 +1,51 @@
+name: Copy the site source into this repo (one time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "move-source"
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: dest
+          fetch-depth: 0
+
+      - name: Download the source from glaeesas/UBG
+        run: |
+          curl -fsSL --retry 3 -o /tmp/ubg.tar.gz https://codeload.github.com/glaeesas/UBG/tar.gz/refs/heads/main
+          mkdir -p /tmp/ubg
+          tar -xzf /tmp/ubg.tar.gz -C /tmp/ubg --strip-components=1
+          echo "downloaded files: $(find /tmp/ubg -type f | wc -l)"
+
+      - name: Copy the source files here
+        run: |
+          rsync -a --exclude='.github/' /tmp/ubg/ dest/
+          cd dest
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          echo "changed files: $(git diff --cached --name-only | wc -l)"
+          if git diff --cached --quiet; then
+            echo "Nothing to copy"
+          else
+            git commit -m "Move the Null X site source here from glaeesas/UBG"
+            git push origin HEAD:main
+          fi
+
+      - name: Remove this one-time workflow
+        run: |
+          cd dest
+          git rm -q .github/workflows/tmp-move-source.yml
+          git commit -m "Remove the one-time source copy workflow"
+          git push origin HEAD:main
