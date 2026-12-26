@@ -298,10 +298,22 @@ test.describe('Null X offline single file', () => {
       await expect(page).toHaveURL('https://glaxyias.github.io/veck.io/');
       await expect(page.locator('#game-target')).toBeVisible();
 
+      // A saved "player frame" choice (Settings) must not trap the offline
+      // copy in its blocked frame. The game still opens on the full site and
+      // the saved choice stays as the player set it.
+      await page.goto(origin + '/', { waitUntil: 'load' });
+      await page.evaluate(() => localStorage.setItem('nx_use_iframe_v2', 'true'));
+      await openLibrary('Brotato All Pain No Gain', 'b_ap');
+      await expect(page).toHaveURL('https://glaxyias.github.io/lessons/english-worksheet-561bc7/Brotato.html');
+      await expect(page.locator('#game-target')).toBeVisible();
+      await page.goto(origin + '/', { waitUntil: 'load' });
+      expect(await page.evaluate(() => localStorage.getItem('nx_use_iframe_v2'))).toBe('true');
+
       expect(opened).toEqual([
         'https://glaxyias.github.io/lessons/english-worksheet-561bc7/Brotato.html',
         'https://glaxyias.github.io/lessons/chemistry-unit-640d13/index.html',
         'https://glaxyias.github.io/veck.io/',
+        'https://glaxyias.github.io/lessons/english-worksheet-561bc7/Brotato.html',
       ]);
     } finally {
       await context.close();
