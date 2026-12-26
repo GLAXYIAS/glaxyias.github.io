@@ -89,18 +89,116 @@ The source files at the repository root have no production gate, so normal
 local development (for example `python3 -m http.server --directory .`) keeps
 working.
 
+## Browser smoke tests
+
+The Playwright tests in `scripts/tests/` load the built site from `dist/`
+through `scripts/serve-dist.mjs`, a small static server that behaves like
+GitHub Pages (clean directory URLs, `.html` fallbacks, and the built `404.html`
+for missing paths with a real 404 status). They live under `scripts/` so the
+production build never copies them into `dist/`. `scripts/tests/smoke.spec.mjs`
+checks:
+
+- the home page loads with its fonts, icons, and app scripts;
+- the System News modal, command palette, background picker, filters dialog,
+  Library/Home switch, and small-screen menu open and close;
+- the service worker activates and controls the page after a reload;
+- the preferences motion toggle saves to `localStorage` and survives a reload;
+- the math lab calculator evaluates input (Pyodide loads from its CDN);
+- the whiteboard page renders cards, 13 secondary pages load, the legacy
+  page aliases redirect to their current pages, signed-out profile and
+  sign-in pages redirect home, and unknown URLs return the built 404 page
+  with status 404;
+- the known pre-existing 404s stay allowlisted (`scripts/tests/helpers.mjs`):
+  `activities/planet-notes` (`script.js`, `styles.css`, `favicon.ico`),
+  `activities/study-desktop` (`/style.css`, the missing `/uv/sw.js` service
+  worker, and the original page's script errors), missing
+  `/study-groups/student-pass.js` and `/lessons/book-covers/*` files.
+
+The tests never open game URLs, so the service worker and its game downloads
+from the storage bucket are not exercised by the smoke run.
+
+`scripts/tests/offline.spec.mjs` has two tests. The first opens
+`dist-offline/index.html` from `file://`, aborts anything that is not the local
+file or an embedded `data:` URL, and checks the same kind of home page loading
+and interactions plus that no network request is made. The second serves only
+that one file over `http://127.0.0.1` (every other path returns 404, like
+`https://glaeesas.github.io/`), clicks the controls that lead to other pages,
+and checks that they show the offline note without navigating or making a
+network request.
+
+Playwright is a test-only tool and is not part of the site build, so it is not
+listed in `package.json`. The deploy workflow installs the exact pinned runner
+`@playwright/test@1.66.1` with `npm install --no-save --no-package-lock`.
+
+```bash
+npm ci
+npm install --no-save --no-package-lock @playwright/test@1.66.1   # once per checkout
+npx playwright install --with-deps chromium   # once per machine (root needed for the system packages)
+PYTHON=.venv/bin/python npm run build:preview
+npm run test:smoke
+```
+
+`npm run test:smoke` rebuilds `dist-offline/` from the current `dist/` and then
+runs both specs with `scripts/playwright.config.mjs`. Run a single spec with
+`npx playwright test --config scripts/playwright.config.mjs scripts/tests/smoke.spec.mjs`
+(or `scripts/tests/offline.spec.mjs`).
+
+## Offline single-file copy
+
+`npm run build:offline` reads `dist/index.html` (preview or production) and
+writes `dist-offline/index.html`: the home page as one self-contained file of
+about 4.5 MiB that opens from `file://`, a USB stick, or any static host with
+no network access.
+
+- The packed payload is unpacked in the build; the host gate and page packer
+  are not included.
+- Every local script, stylesheet, font, and picture is inlined. Font Awesome
+  6.4.0 CSS and its woff2 fonts are downloaded from pinned cdnjs URLs (cached
+  in the system temp folder, with retries), verified by SHA-256, and inlined.
+- The math lab calculator iframe needs Pyodide from a CDN, so it is replaced
+  by a note with a link to the online calculator.
+- A small runtime shim (`scripts/offline-shim.js`) serves the helper scripts,
+  JSON files, and pictures the home page normally loads later (emoji icons,
+  crosshair styles, tab launcher, study plans, `version.json`, background
+  previews) from embedded copies, turns missing game-cover pictures into a
+  neutral placeholder, and blocks every other network request.
+- A `Content-Security-Policy` meta tag allows only inline scripts/styles and
+  `data:` URLs and blocks all connections as a second guard.
+- Home, Library, Favorites, and the on-page dialogs and menus work offline.
+  Links and sidebar buttons that open other pages (Settings, Premium, Polls,
+  Tools, Communications, Calculator) show a short note that the offline copy
+  has the home page only instead of opening a missing page. Links to other
+  websites still open normally.
+- The weather widget shows its offline state, and cloud sign-in and sync stay
+  local. Service-worker registration is blocked, and any old root service
+  worker left on the host is unregistered (the main site's
+  `/study-helper.js` worker is kept).
+
+The deploy workflow builds the offline file from the strict production
+`dist/`, copies it to `dist/offline.html` (served at
+https://glaxyias.github.io/offline.html), and uploads it with the rest of the
+site. The workflow in the `glaeesas/glaeesas.github.io` repository downloads
+that file and deploys it as the only file (`index.html`) on
+https://glaeesas.github.io/.
+
 ## Deploy the production build
 
 Push to `main`, or open **Actions → Deploy the Null X site to Pages → Run
 workflow**. The workflow:
 
 1. Checks out the source on Ubuntu 24.04 using pinned action commits.
-2. Installs Node 24.22.1, Python 3.12.16, the pinned npm packages, and the
-   pinned font tools.
-3. Runs `npm run build` with `PYTHON` pointing at the font-tools virtualenv and
-   `SOURCE_DATE_EPOCH` set to the commit time. This builds a strict production
-   `dist/` (only `glaxyias.github.io` is allowed).
-4. Uploads `dist/` with `actions/upload-pages-artifact` and publishes it with
+2. Installs Node 24.22.1, Python 3.12.16, the pinned npm packages, the
+   pinned font tools, and the pinned Playwright test runner
+   (`@playwright/test@1.66.1`) with Chromium.
+3. Builds a preview `dist/` (`npm run build:preview`) and runs the Playwright
+   smoke tests (including the offline single-file test). A failing test stops
+   the deploy.
+4. Runs `npm run build` with `PYTHON` pointing at the font-tools virtualenv and
+   `SOURCE_DATE_EPOCH` set to the commit time. This builds the strict
+   production `dist/` (only `glaxyias.github.io` is allowed).
+5. Removes the preview test output, runs `npm run build:offline` on the strict
+   `dist/` and copies the result to `dist/offline.html`.
+6. Uploads `dist/` with `actions/upload-pages-artifact` and publishes it with
    `actions/deploy-pages`.
 
 GitHub Pages must keep **Settings → Pages → Build and deployment → Source =
@@ -132,6 +230,9 @@ Old `/UBG` links on the previous host open the site at its new address.
   those three missing files on that page.
 - `activities/study-desktop/index.html` requests a missing `/style.css` and
   logs a failed service-worker script fetch. The original site does the same.
+- `study-tools/site-helper.js` writes a `/study-groups/student-pass.js` tag on
+  some sign-in redirects, but that file is not in the repository, so the
+  browser logs one 404 there. The smoke test allowlists it.
 - A few book-cover images under `lessons/book-covers/` are missing on the
   original site.
 - Game pages at `/lessons/<id>/index.html` are not static files in this

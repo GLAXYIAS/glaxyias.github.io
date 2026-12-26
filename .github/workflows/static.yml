@@ -5,6 +5,18 @@
 # minification + bundling, glyph-remapped font, packed pages, and the
 # production host gate) and publishes dist/ with GitHub Actions. Jekyll is not
 # used. Push to main or run this workflow by hand to deploy.
+#
+# Before the production build, a preview build (same pipeline, local hosts
+# allowed by the gate) is checked with the Playwright smoke tests in
+# scripts/tests/ (config: scripts/playwright.config.mjs): the built pages and
+# key interactions, the allowlisted pre-existing 404s, and the single-file
+# offline home page (dist-offline/index.html). A failed smoke test stops the
+# workflow, so the site is not deployed.
+#
+# After the strict production build, the offline file is built again from the
+# strict dist/ and copied to dist/offline.html. The workflow in the
+# glaeesas/glaeesas.github.io repository downloads that one file and serves it
+# as the only page on https://glaeesas.github.io/.
 name: Deploy the Null X site to Pages
 
 on:
@@ -52,6 +64,23 @@ jobs:
       - name: Install Node build tools
         run: npm ci --no-audit --no-fund
 
+      - name: Install the pinned Playwright test runner (not part of the site build)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.66.1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build preview site for browser tests (dist/ is preview-only)
+        env:
+          PYTHON: ${{ runner.temp }}/nxvenv/bin/python
+        run: npm run build:preview
+
+      - name: Run browser smoke tests
+        run: npm run test:smoke
+
+      - name: Remove test output before the strict production build
+        run: rm -rf dist-offline test-results playwright-report blob-report
+
       - name: Build production site (dist/)
         env:
           PYTHON: ${{ runner.temp }}/nxvenv/bin/python
@@ -59,6 +88,12 @@ jobs:
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           echo "Building with SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
           npm run build
+
+      - name: Build the single-file offline copy from the production dist/
+        run: npm run build:offline
+
+      - name: Stage the offline copy at /offline.html for the glaeesas.github.io workflow
+        run: cp dist-offline/index.html dist/offline.html
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
