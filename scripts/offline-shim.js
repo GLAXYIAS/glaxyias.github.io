@@ -305,16 +305,36 @@
     }
   }
 
+  /* Settings offers a "player frame" that wraps a game in an iframe. This
+     one-file copy cannot show frames (its security policy allows none), so a
+     game must open directly. Leave the saved choice as the player set it and
+     only pause it while the game starts. */
+  function pauseIframePreference() {
+    var key = 'nx_use_iframe_v2';
+    var saved = null;
+    try { saved = localStorage.getItem(key); } catch (e) {}
+    if (saved !== 'true') return function () {};
+    try { localStorage.setItem(key, 'false'); } catch (e) { return function () {}; }
+    return function () {
+      try {
+        if (saved === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, saved);
+      } catch (e) {}
+    };
+  }
+
   /* Page scripts wrap window.launchGame (for launch stats, tab cloaks and
      other checks) and usually call the wrapper they replaced. Put a small
      wrapper into that chain, and again whenever another script adds a new
-     wrapper on top, so the game address is routed before the page opens it. */
+     wrapper on top, so the game address is routed and the game opens direct
+     before the page opens it. */
   function wrapGameLaunch() {
     var current = window.launchGame;
     if (typeof current !== 'function' || current.__nxOfflineGamesRouted) return false;
     var wrapped = function () {
       routeGameUrls();
-      return current.apply(this, arguments);
+      var resume = pauseIframePreference();
+      try { return current.apply(this, arguments); } finally { resume(); }
     };
     wrapped.__nxOfflineGamesRouted = true;
     try {
@@ -326,19 +346,37 @@
     return true;
   }
 
-  routeGameUrls();
+  /* The 18+ warning opens nxBeginGame later from its dialog, after the launch
+     call has returned. Cover that path with the same direct-open wrapper. */
+  function wrapGameBegin() {
+    var current = window.nxBeginGame;
+    if (typeof current !== 'function' || current.__nxOfflineDirectOpen) return false;
+    var wrapped = function () {
+      var resume = pauseIframePreference();
+      try { return current.apply(this, arguments); } finally { resume(); }
+    };
+    wrapped.__nxOfflineDirectOpen = true;
+    try { window.nxBeginGame = wrapped; } catch (e) { return false; }
+    return true;
+  }
+
+  function hookGameLaunch() {
+    routeGameUrls();
+    wrapGameLaunch();
+    wrapGameBegin();
+  }
+
+  hookGameLaunch();
   var launchTries = 0;
   var launchTimer = setInterval(function () {
     launchTries += 1;
-    routeGameUrls();
-    wrapGameLaunch();
+    hookGameLaunch();
     if (launchTries >= 200) clearInterval(launchTimer);
   }, 150);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { routeGameUrls(); wrapGameLaunch(); });
+    document.addEventListener('DOMContentLoaded', hookGameLaunch);
   } else {
-    routeGameUrls();
-    wrapGameLaunch();
+    hookGameLaunch();
   }
 
   var toast = null;
