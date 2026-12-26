@@ -33,6 +33,27 @@ function expectOfflineClean(state) {
   expect(unexpectedConsole).toEqual([]);
 }
 
+// Serve the single file exactly as the glaeesas.github.io deploy does:
+// every path except / returns 404, because index.html is the only file.
+async function startSingleFileServer() {
+  const html = fs.readFileSync(OFFLINE_FILE);
+  const server = http.createServer((req, res) => {
+    const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+    if (pathname === '/' || pathname === '/index.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
+      res.end(html);
+    } else {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
 async function expectOfflineToast(page, selector) {
   await page.evaluate(() => {
     const toast = document.getElementById('nx-offline-toast');
@@ -181,21 +202,7 @@ test.describe('Null X offline single file', () => {
   });
 
   test('works when hosted alone over HTTP, like glaeesas.github.io', async ({ browser }) => {
-    // Serve the single file exactly as the glaeesas.github.io deploy does:
-    // every path except / returns 404, because index.html is the only file.
-    const html = fs.readFileSync(OFFLINE_FILE);
-    const server = http.createServer((req, res) => {
-      const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
-      if (pathname === '/' || pathname === '/index.html') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
-        res.end(html);
-      } else {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not found');
-      }
-    });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const origin = `http://127.0.0.1:${server.address().port}`;
+    const { origin, close } = await startSingleFileServer();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     try {
       const page = await context.newPage();
@@ -235,7 +242,70 @@ test.describe('Null X offline single file', () => {
       expect([...new Set(state.requests)]).toEqual([origin + '/']);
     } finally {
       await context.close();
-      await new Promise((resolve) => server.close(resolve));
+      await close();
+    }
+  });
+
+  test('game cards open the full-site game page on glaxyias.github.io', async ({ browser }) => {
+    // Games are not inside the one-file copy. Their addresses move to the full
+    // site, where its worker loads each game from the GitHub nullx-games repo
+    // and falls back to the Cloudflare R2 bucket. The test answers those
+    // requests itself, so it never downloads a real game.
+    const { origin, close } = await startSingleFileServer();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const opened = [];
+    await context.route(/^https:\/\/glaxyias\.github\.io\//, async (route) => {
+      opened.push(route.request().url());
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><title>Game target</title><h1 id="game-target">Game target</h1>',
+      });
+    });
+    try {
+      const page = await context.newPage();
+      async function openLibrary(query, gameId) {
+        await page.goto(origin + '/', { waitUntil: 'load' });
+        await expect(page).toHaveTitle('Null X');
+        // Wait for the cloud-save check so a game open is not delayed.
+        await page.waitForFunction(() => !window.NXSaveGate || !window.NXSaveGate.isBlocking(), null, { timeout: 20_000 });
+        await page.locator('#nav-games').click();
+        await page.locator('#searchBar').fill(query);
+        const card = page.locator(`.game-card[data-game-id="${gameId}"]`);
+        await expect(card).toBeVisible();
+        await card.click();
+      }
+
+      // Early access games keep the member notice and stay on the offline page.
+      await openLibrary('Stickman Battle', 'stickman-battle');
+      await expect(page.locator('#nx-member-toast')).toContainText('early access');
+      expect(page.url()).toBe(origin + '/');
+      expect(opened).toEqual([]);
+
+      // A library game opens its full-site page.
+      await openLibrary('Brotato All Pain No Gain', 'b_ap');
+      await expect(page).toHaveURL('https://glaxyias.github.io/lessons/english-worksheet-561bc7/Brotato.html');
+      await expect(page.locator('#game-target')).toBeVisible();
+
+      // A card that the page would open with its own click handler
+      // (lesson-extras.js) also opens on the full site.
+      await openLibrary('Ragdoll Playground', 'ragdoll-playground');
+      await expect(page).toHaveURL('https://glaxyias.github.io/lessons/chemistry-unit-640d13/index.html');
+      await expect(page.locator('#game-target')).toBeVisible();
+
+      // A game that already has its own full address keeps that address.
+      await openLibrary('Veck.io', 'veck-io');
+      await expect(page).toHaveURL('https://glaxyias.github.io/veck.io/');
+      await expect(page.locator('#game-target')).toBeVisible();
+
+      expect(opened).toEqual([
+        'https://glaxyias.github.io/lessons/english-worksheet-561bc7/Brotato.html',
+        'https://glaxyias.github.io/lessons/chemistry-unit-640d13/index.html',
+        'https://glaxyias.github.io/veck.io/',
+      ]);
+    } finally {
+      await context.close();
+      await close();
     }
   });
 });
