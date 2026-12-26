@@ -5,6 +5,9 @@
   "scripts": {
     "build": "node scripts/build-production.mjs",
     "build:preview": "node scripts/build-production.mjs --preview",
+    "build:offline": "node scripts/build-offline.mjs",
+    "serve:dist": "node scripts/serve-dist.mjs",
+    "test:smoke": "node scripts/build-offline.mjs && playwright test --config scripts/playwright.config.mjs",
     "lint": "eslint . --ext .js,.html"
   },
   "devDependencies": {
