@@ -127,8 +127,9 @@ and checks that they show the offline note without navigating or making a
 network request. The third answers full-site game requests locally and checks
 that game cards open the game page on `https://glaxyias.github.io/`, that
 cards opened directly by page scripts do the same, that games with their own
-full address keep it, and that early access games still show the member notice
-on the offline page.
+full address keep it, that a saved "player frame" setting does not block the
+open, and that early access games still show the member notice on the offline
+page.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -178,9 +179,12 @@ no network access.
   site's service worker loads the game files from the
   `GLAXYIAS/nullx-games` GitHub repository first and from the Cloudflare R2
   bucket when the repository does not have a file. Games that already have a
-  full address on this site (Eaglercraft, Veck.io, Super Star Car) or on
-  another site keep that address. Playing a game needs internet; the offline
-  file itself still makes no network request until a game is opened.
+  full address (Eaglercraft and Veck.io on this site, Super Star Car on
+  `glaeesas.github.io`) or on another site keep that address. A saved
+  "player frame" choice in Settings is paused for the launch, because the
+  offline copy blocks frames, so games always open directly. Playing a game
+  needs internet; the offline file itself still makes no network request
+  until a game is opened.
 - The weather widget shows its offline state, and cloud sign-in and sync stay
   local. Service-worker registration is blocked, and any old root service
   worker left on the host is unregistered (the main site's
