@@ -1,0 +1,241 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OFFLINE_FILE = path.join(ROOT, 'dist-offline', 'index.html');
+const OFFLINE_URL = pathToFileURL(OFFLINE_FILE).href;
+
+// The weather widget tries its live lookup, which fails closed inside the
+// offline copy without touching the network. No other console error is OK.
+const ALLOWED_CONSOLE_ERRORS = [/\[System Error\] Live weather lookup stalled/];
+
+function watchOfflinePage(page) {
+  const state = { requests: [], pageErrors: [], consoleErrors: [] };
+  page.on('pageerror', (error) => state.pageErrors.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') state.consoleErrors.push(message.text());
+  });
+  page.on('request', (request) => {
+    const url = request.url();
+    if (!url.startsWith('data:') && !url.startsWith('blob:')) state.requests.push(url);
+  });
+  return state;
+}
+
+function expectOfflineClean(state) {
+  expect(state.pageErrors).toEqual([]);
+  const unexpectedConsole = state.consoleErrors.filter(
+    (text) => !ALLOWED_CONSOLE_ERRORS.some((re) => re.test(text))
+  );
+  expect(unexpectedConsole).toEqual([]);
+}
+
+async function expectOfflineToast(page, selector) {
+  await page.evaluate(() => {
+    const toast = document.getElementById('nx-offline-toast');
+    if (toast) toast.style.display = 'none';
+  });
+  const before = page.url();
+  await page.locator(selector).click();
+  await expect(page.locator('#nx-offline-toast')).toBeVisible();
+  await expect(page.locator('#nx-offline-toast')).toContainText('home page only');
+  expect(page.url()).toBe(before);
+}
+
+test.describe('Null X offline single file', () => {
+  test('opens from file:// with zero network requests and works offline', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Extra guard: abort anything that is not the local file or an embedded
+    // data URL, even though the page should never ask for anything else.
+    await context.route('**/*', (route) => {
+      const url = route.request().url();
+      if (url.startsWith('file:') || url.startsWith('data:')) return route.continue();
+      return route.abort();
+    });
+    const page = await context.newPage();
+    const state = watchOfflinePage(page);
+    const failedRequests = [];
+    page.on('requestfailed', (request) => {
+      failedRequests.push(`${request.url()} :: ${request.failure()?.errorText}`);
+    });
+
+    await page.goto(OFFLINE_URL, { waitUntil: 'load' });
+    await expect(page).toHaveTitle('Null X');
+    await expect(page.locator('#heroSection')).toBeVisible();
+    await expect(page.locator('#nav-games')).toBeVisible();
+    await expect(page.locator('#nx-auth-gate')).toBeHidden();
+
+    // The calculator section is not on screen until its sidebar button is
+    // pressed; the offline note sits where the calculator iframe was.
+    const note = page.locator('[data-offline-note]');
+    await expect(note).toBeAttached();
+    await expect(note).toContainText('Calculator not included offline');
+    await expect(note.locator('a')).toHaveAttribute('href', 'https://glaxyias.github.io/math-lab/index.html');
+
+    const app = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const icon = document.querySelector('i.fas, i.fa-solid');
+      const iconBefore = icon ? getComputedStyle(icon, '::before') : null;
+      return {
+        protocol: location.protocol,
+        fontReady: document.fonts.check('16px ScSans'),
+        iconFontFamily: iconBefore ? iconBefore.fontFamily : '',
+        iconContent: iconBefore ? iconBefore.content : '',
+        scf: document.querySelectorAll('.sc-f').length,
+        NXMembers: typeof window.NXMembers,
+        nxAutoSaveNow: typeof window.nxAutoSaveNow,
+        cloudSave: typeof window.cloudSave,
+        devtools: typeof window.__NULLX_DEVTOOLS__,
+        hasGate: Boolean(document.querySelector('[data-nx-domain-gate]')),
+        hasPacker: Boolean(document.querySelector('[data-page-scramble]')),
+        hasShim: Boolean(document.querySelector('script[data-offline-shim]')),
+        hasCsp: Boolean(document.querySelector('meta[http-equiv="Content-Security-Policy"]')),
+        scriptsWithFileSrc: [...document.scripts].filter((s) => {
+          const src = s.getAttribute('src');
+          return src && !src.startsWith('data:');
+        }).length,
+        stylesheetLinks: [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href')),
+      };
+    });
+    expect(app.protocol).toBe('file:');
+    expect(app.fontReady).toBe(true);
+    expect(app.iconFontFamily).toContain('Font Awesome 6 Free');
+    expect(app.iconContent).not.toBe('none');
+    expect(app.scf).toBeGreaterThanOrEqual(20);
+    expect(app.NXMembers).toBe('object');
+    expect(app.nxAutoSaveNow).toBe('function');
+    expect(app.cloudSave).toBe('function');
+    expect(app.devtools).toBe('object');
+    expect(app.hasGate).toBe(false);
+    expect(app.hasPacker).toBe(false);
+    expect(app.hasShim).toBe(true);
+    expect(app.hasCsp).toBe(true);
+    expect(app.scriptsWithFileSrc).toBe(0);
+    expect(app.stylesheetLinks.filter((href) => href && !href.startsWith('data:'))).toEqual([]);
+
+    // System News modal.
+    await page.locator('#system-news-btn').click();
+    await expect(page.locator('#system-news-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#system-news-modal')).toBeHidden();
+
+    // Command palette.
+    await page.locator('#nxup-open-palette').click();
+    await expect(page.locator('#nxup-palette-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#nxup-palette-modal')).toBeHidden();
+
+    // Background picker with its embedded preview pictures.
+    await page.locator('#nxup-open-themes').click();
+    await expect(page.locator('#nx-bg-modal')).toHaveClass(/\bnx-open\b/);
+    const preview = page.locator('#nx-bg-modal img').first();
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#nx-bg-modal')).toBeHidden();
+
+    // Filters dialog.
+    await page.locator('#filtersTrigger').click();
+    await expect(page.locator('#filtersModal')).toBeVisible();
+    await page.locator('#filtersModalClose').click();
+    await expect(page.locator('#filtersModal')).toBeHidden();
+
+    // Library view: cards render with the embedded/placeholder covers.
+    await page.locator('#nav-games').click();
+    await expect(page.locator('#heroSection')).toBeHidden();
+    const cards = page.locator('.game-card');
+    await expect(cards.first()).toBeVisible();
+    expect(await cards.count()).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => {
+      const imgs = [...document.querySelectorAll('.game-card img')];
+      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+    })).toBe(true);
+    await page.locator('#nav-home').click();
+    await expect(page.locator('#heroSection')).toBeVisible();
+
+    // Small-screen menu.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.locator('#nx-mobile-menu-btn').click();
+    await expect(page.locator('#nx-mobile-menu')).toHaveClass(/\bnx-open\b/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#nx-mobile-menu')).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // A link to another page explains that the offline copy has the home page
+    // only, instead of opening a missing file.
+    await expectOfflineToast(page, 'a[href="surveys/index.html"]:visible');
+
+    // The page's own fetch helper refuses the network.
+    const fetchResult = await page.evaluate(() => fetch('https://example.com/offline-check').then(() => 'ok', () => 'blocked'));
+    expect(fetchResult).toBe('blocked');
+
+    await page.waitForTimeout(400);
+    expect(failedRequests).toEqual([]);
+    expectOfflineClean(state);
+    expect([...new Set(state.requests)]).toEqual([OFFLINE_URL]);
+    await context.close();
+  });
+
+  test('works when hosted alone over HTTP, like glaeesas.github.io', async ({ browser }) => {
+    // Serve the single file exactly as the glaeesas.github.io deploy does:
+    // every path except / returns 404, because index.html is the only file.
+    const html = fs.readFileSync(OFFLINE_FILE);
+    const server = http.createServer((req, res) => {
+      const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+      if (pathname === '/' || pathname === '/index.html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': html.length });
+        res.end(html);
+      } else {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not found');
+      }
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      const state = watchOfflinePage(page);
+      const response = await page.goto(origin + '/', { waitUntil: 'load' });
+      expect(response.status()).toBe(200);
+      await expect(page).toHaveTitle('Null X');
+      await expect(page.locator('#heroSection')).toBeVisible();
+      await expect(page.locator('#nx-auth-gate')).toBeHidden();
+      await expect(page.locator('#nav-games')).toBeVisible();
+
+      // In-page views still work.
+      await page.locator('#nav-games').click();
+      await expect(page.locator('.game-card').first()).toBeVisible();
+      await page.locator('#nav-home').click();
+      await expect(page.locator('#heroSection')).toBeVisible();
+
+      // Controls that open other pages show the offline note and stay here.
+      // (Settings, Premium and Polls are links; Tools, Communications and
+      // Calculator are sidebar buttons handled by page scripts.)
+      await expectOfflineToast(page, '#settingsBtn');
+      await expectOfflineToast(page, '#premiumBtn');
+      await expectOfflineToast(page, '#pollsBtn');
+      await expectOfflineToast(page, '#nav-extras');
+      await expectOfflineToast(page, '#nav-communications');
+      await expectOfflineToast(page, '#nav-calculator');
+
+      // No service worker is registered or left over on this origin.
+      const registrations = await page.evaluate(async () => {
+        if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return 0;
+        return (await navigator.serviceWorker.getRegistrations()).length;
+      });
+      expect(registrations).toBe(0);
+
+      await page.waitForTimeout(400);
+      expectOfflineClean(state);
+      expect([...new Set(state.requests)]).toEqual([origin + '/']);
+    } finally {
+      await context.close();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
