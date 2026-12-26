@@ -13,6 +13,10 @@
  *     embedded pictures or the neutral cover,
  *   - turns the duplicate stylesheet link the page adds into an empty data URL,
  *   - blocks service-worker registration and unregisters old root workers,
+ *   - sends every game launch to the full site on https://glaxyias.github.io/,
+ *     where the site's service worker loads the game files from the GitHub
+ *     nullx-games repository first and from the Cloudflare R2 bucket as a
+ *     backup, instead of opening a missing file on this copy's host,
  *   - shows a short note for links and sidebar buttons that lead to pages
  *     which are not part of the one-file copy.
  */
@@ -21,7 +25,14 @@
   var FILES = __NX_OFFLINE_FILES__;
   var FULL_SITE = __NX_OFFLINE_FULL_SITE__;
   var PLACEHOLDER = __NX_OFFLINE_PLACEHOLDER__;
+  var SITE_ORIGIN = FULL_SITE.replace(/\/+$/, '');
   var cache = {};
+
+  /* Games open on the full site in this tab. The page's about:blank game-tab
+     launcher would treat that full-site address as another site and wrap the
+     game in its iframe player, which this file blocks with its strict policy.
+     Its own start-up flag keeps that launcher off. */
+  try { window.__nxGameAboutBlank = true; } catch (e) {}
 
   function decode(b64) {
     var bin = atob(b64);
@@ -264,6 +275,72 @@
     };
   } catch (e) {}
 
+  /* ---- Games ------------------------------------------------------------
+   * Games are not inside this one-file copy. Their files live on the full
+   * site, where its service worker serves each game from the GitHub
+   * nullx-games repository and falls back to the Cloudflare R2 bucket. A
+   * relative game address would open a missing page on this copy's host, so
+   * point every relative game address at the full site. Addresses on other
+   * sites (including games with their own full address) stay as they are. */
+  function fullSiteGameUrl(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return s;
+    if (s.indexOf('//') === 0) return 'https:' + s;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
+    return SITE_ORIGIN + '/' + s.replace(/^(?:\.\.?\/)+/, '').replace(/^\/+/, '');
+  }
+
+  function routeGameUrls() {
+    var lists = [];
+    try { if (typeof _0xData !== 'undefined' && Array.isArray(_0xData)) lists.push(_0xData); } catch (e) {}
+    try { if (Array.isArray(window.NX_HIDDEN_GAMES)) lists.push(window.NX_HIDDEN_GAMES); } catch (e) {}
+    for (var li = 0; li < lists.length; li += 1) {
+      var list = lists[li];
+      for (var i = 0; i < list.length; i += 1) {
+        var game = list[i];
+        if (!game || typeof game !== 'object' || typeof game.url !== 'string') continue;
+        var next = fullSiteGameUrl(game.url);
+        if (next !== game.url) game.url = next;
+      }
+    }
+  }
+
+  /* Page scripts wrap window.launchGame (for launch stats, tab cloaks and
+     other checks) and usually call the wrapper they replaced. Put a small
+     wrapper into that chain, and again whenever another script adds a new
+     wrapper on top, so the game address is routed before the page opens it. */
+  function wrapGameLaunch() {
+    var current = window.launchGame;
+    if (typeof current !== 'function' || current.__nxOfflineGamesRouted) return false;
+    var wrapped = function () {
+      routeGameUrls();
+      return current.apply(this, arguments);
+    };
+    wrapped.__nxOfflineGamesRouted = true;
+    try {
+      for (var key in current) {
+        if (Object.prototype.hasOwnProperty.call(current, key)) wrapped[key] = current[key];
+      }
+    } catch (e) {}
+    try { window.launchGame = wrapped; } catch (e) { return false; }
+    return true;
+  }
+
+  routeGameUrls();
+  var launchTries = 0;
+  var launchTimer = setInterval(function () {
+    launchTries += 1;
+    routeGameUrls();
+    wrapGameLaunch();
+    if (launchTries >= 200) clearInterval(launchTimer);
+  }, 150);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { routeGameUrls(); wrapGameLaunch(); });
+  } else {
+    routeGameUrls();
+    wrapGameLaunch();
+  }
+
   var toast = null;
   var toastTimer = null;
   function showToast() {
@@ -285,9 +362,20 @@
   /* Links and sidebar buttons that lead to other pages cannot work in a
      one-file copy. Explain that instead of opening a missing file or running
      a page script that needs the network. Real links to other websites still
-     open normally. */
+     open normally. A game card is not a link, so run the page's own game
+     launch here, after routing the game address to the full site. This also
+     keeps cards that page scripts would open themselves on the full site. */
   document.addEventListener('click', function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var gameCard = event.target && event.target.closest ? event.target.closest('.game-card[data-game-id]') : null;
+    if (gameCard) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      routeGameUrls();
+      if (typeof window.launchGame === 'function') window.launchGame(gameCard.getAttribute('data-game-id'));
+      return;
+    }
     var pageButton = event.target && event.target.closest ? event.target.closest('#nav-extras, #nav-calculator, #nav-communications') : null;
     if (pageButton) {
       event.preventDefault();
