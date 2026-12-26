@@ -117,14 +117,18 @@ checks:
 The tests never open game URLs, so the service worker and its game downloads
 from the storage bucket are not exercised by the smoke run.
 
-`scripts/tests/offline.spec.mjs` has two tests. The first opens
+`scripts/tests/offline.spec.mjs` has three tests. The first opens
 `dist-offline/index.html` from `file://`, aborts anything that is not the local
 file or an embedded `data:` URL, and checks the same kind of home page loading
 and interactions plus that no network request is made. The second serves only
 that one file over `http://127.0.0.1` (every other path returns 404, like
 `https://glaeesas.github.io/`), clicks the controls that lead to other pages,
 and checks that they show the offline note without navigating or making a
-network request.
+network request. The third answers full-site game requests locally and checks
+that game cards open the game page on `https://glaxyias.github.io/`, that
+cards opened directly by page scripts do the same, that games with their own
+full address keep it, and that early access games still show the member notice
+on the offline page.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -169,6 +173,14 @@ no network access.
   Tools, Communications, Calculator) show a short note that the offline copy
   has the home page only instead of opening a missing page. Links to other
   websites still open normally.
+- Game cards do not open a missing page on the copy's host. Each game launch
+  goes to its full-site address on `https://glaxyias.github.io/`, where the
+  site's service worker loads the game files from the
+  `GLAXYIAS/nullx-games` GitHub repository first and from the Cloudflare R2
+  bucket when the repository does not have a file. Games that already have a
+  full address on this site (Eaglercraft, Veck.io, Super Star Car) or on
+  another site keep that address. Playing a game needs internet; the offline
+  file itself still makes no network request until a game is opened.
 - The weather widget shows its offline state, and cloud sign-in and sync stay
   local. Service-worker registration is blocked, and any old root service
   worker left on the host is unregistered (the main site's
