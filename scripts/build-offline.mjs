@@ -17,7 +17,9 @@
  *   - scripts/offline-shim.js is inlined at the top of the page: it serves the
  *     embedded helper scripts, JSON, and pictures that the home page normally
  *     loads later (emoji icons, crosshair, tab launcher, study plans, version
- *     check) and blocks all other network access,
+ *     check), blocks all other network access, and sends game launches to the
+ *     full site on https://glaxyias.github.io/ (its worker loads game files
+ *     from the GitHub nullx-games repo and the Cloudflare R2 bucket),
  *   - a Content-Security-Policy meta tag allows only inline styles/scripts and
  *     data: URLs, and blocks every network connection as a second guard.
  *
