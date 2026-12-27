@@ -322,11 +322,15 @@ test.describe('Null X offline single file', () => {
   });
 
   test('Import Save and Export Save reach the save server like the full site', async ({ browser }) => {
-    // Cloud Sync talks to the site's save server with fetch. The offline copy
-    // allows only that server's /load and /save calls, so these two buttons
-    // work as they do on https://glaxyias.github.io/. The test answers the
-    // save-server requests itself, so it never touches the real cloud save.
+    // Cloud Sync talks to the site's save server with fetch. The games read
+    // their saves from the browser storage of https://glaxyias.github.io/, so
+    // the Save buttons run there as on the full site; a copy on another host
+    // hands them over to https://glaxyias.github.io/offline.html. The test
+    // serves the offline file at that address and answers the save-server
+    // requests itself, so it never touches the real cloud save.
     const api = 'https://apithingy.jlsniperelite4.workers.dev';
+    const mainOffline = 'https://glaxyias.github.io/offline.html';
+    const offlineHtml = fs.readFileSync(OFFLINE_FILE, 'utf8');
     const cloudSaves = {
       'Boxing:mySave': JSON.stringify({ round: 4, wins: 7 }),
       '/Games/run-3/index.html:Run3': JSON.stringify({ distance: 214 }),
@@ -334,6 +338,11 @@ test.describe('Null X offline single file', () => {
     const { origin, close } = await startSingleFileServer();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const calls = [];
+    await context.route(mainOffline + '*', (route) => route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: offlineHtml,
+    }));
     await context.route(api + '/**', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -393,8 +402,11 @@ test.describe('Null X offline single file', () => {
       expect(calls).toEqual([]);
       expectOfflineClean(state);
 
-      // Import Save loads the cloud copy into this browser's storage.
+      // On another host, Import Save hands off to the offline page on
+      // glaxyias.github.io, where the games keep their saves, and runs there.
       await page.getByRole('button', { name: 'Import Save' }).click();
+      await expect(page).toHaveURL(mainOffline);
+      await expect(page).toHaveTitle('Null X');
       await expect(page.locator('#dashboard-sync-msg')).toContainText('Imported from cloud (2 saved entries)');
       const imported = await page.evaluate(() => ({
         boxing: localStorage.getItem('Boxing:mySave'),
@@ -407,8 +419,14 @@ test.describe('Null X offline single file', () => {
       expect(calls.map((call) => call.method)).toEqual(['GET']);
       expect(calls[0].path).toBe('/load');
       expect(calls[0].query).toBe('?username=Guest');
+      expect([...new Set(state.requests)]).toEqual([
+        origin + '/',
+        mainOffline + '?nx-save=import',
+        api + '/load?username=Guest',
+      ]);
 
-      // Export Save uploads this browser's saves under the same name.
+      // Export Save there uploads those saves under the same name, exactly
+      // like the full site (the gate is open after the import).
       await page.getByRole('button', { name: 'Export Save' }).click();
       await expect(page.locator('#dashboard-sync-msg')).toContainText('saved here,');
       await expect(page.locator('#dashboard-sync-msg')).toContainText('(3 kept from other devices)');
@@ -421,22 +439,51 @@ test.describe('Null X offline single file', () => {
       expect(exported.body.count).toBe(Object.keys(exported.body.saves).length);
       expect(typeof exported.body.timestamp).toBe('string');
 
-      // Nothing except the page and the save server's /load and /save was
-      // contacted, and the other-network block is still in place.
+      // A clean load on glaxyias.github.io makes only its own page request,
+      // and Import Save there runs in place.
+      await page.goto(mainOffline, { waitUntil: 'load' });
+      await expect(page.locator('#heroSection')).toBeVisible();
+      await page.waitForTimeout(400);
       expect([...new Set(state.requests)]).toEqual([
         origin + '/',
+        mainOffline + '?nx-save=import',
         api + '/load?username=Guest',
         api + '/save',
+        mainOffline,
       ]);
+      expect(calls.map((call) => call.method)).toEqual(['GET', 'POST']);
+      await page.getByRole('button', { name: 'Import Save' }).click();
+      await expect(page.locator('#dashboard-sync-msg')).toContainText('Imported from cloud (2 saved entries)');
+      expect(calls.map((call) => call.method)).toEqual(['GET', 'POST', 'GET']);
+
+      // Export Save from another host hands off too. A fresh page waits for
+      // the guest cloud-save check (five seconds, as on the full site) and
+      // then uploads the saves stored on glaxyias.github.io.
+      await page.goto(origin + '/', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Export Save' }).click();
+      await expect(page).toHaveURL(mainOffline);
+      await expect(page.locator('#dashboard-sync-msg')).toContainText('saved here,', { timeout: 20_000 });
+      expect(calls.map((call) => call.method)).toEqual(['GET', 'POST', 'GET', 'POST']);
+      expect(calls[3].path).toBe('/save');
+      expect(calls[3].body.saves['Boxing:mySave']).toBe(cloudSaves['Boxing:mySave']);
+
+      // Any other outside address is still refused.
       const other = await page.evaluate(() => fetch('https://example.com/offline-check').then(() => 'ok', () => 'blocked'));
       expect(other).toBe('blocked');
+      const networkStatus = await page.evaluate((base) => fetch(base + '/network-status').then(() => 'ok', () => 'blocked'), api);
+      expect(networkStatus).toBe('blocked');
       await page.waitForTimeout(300);
       expectOfflineClean(state);
-      expect([...new Set(state.requests)]).toEqual([
-        origin + '/',
-        api + '/load?username=Guest',
-        api + '/save',
-      ]);
+      for (const url of state.requests) {
+        const allowed = url === origin + '/'
+          || url === mainOffline
+          || url === mainOffline + '?nx-save=import'
+          || url === mainOffline + '?nx-save=export'
+          || url === api + '/load?username=Guest'
+          || url === api + '/save';
+        expect(allowed, url).toBe(true);
+      }
+      expect(state.requests.filter((url) => url === mainOffline + '?nx-save=export').length).toBe(1);
     } finally {
       await context.close();
       await close();
