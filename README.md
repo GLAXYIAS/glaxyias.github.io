@@ -117,7 +117,7 @@ checks:
 The tests never open game URLs, so the service worker and its game downloads
 from the storage bucket are not exercised by the smoke run.
 
-`scripts/tests/offline.spec.mjs` has three tests. The first opens
+`scripts/tests/offline.spec.mjs` has four tests. The first opens
 `dist-offline/index.html` from `file://`, aborts anything that is not the local
 file or an embedded `data:` URL, and checks the same kind of home page loading
 and interactions plus that no network request is made. The second serves only
@@ -129,7 +129,11 @@ that game cards open the game page on `https://glaxyias.github.io/`, that
 cards opened directly by page scripts do the same, that games with their own
 full address keep it, that a saved "player frame" setting does not block the
 open, and that early access games still show the member notice on the offline
-page.
+page. The fourth answers save-server requests locally and checks that the
+Cloud Sync Import Save and Export Save buttons reach only the save server's
+`/load` and `/save` calls: a clean load makes no request, Import Save loads
+the cloud copy into the browser, Export Save uploads the saves under the same
+name, and any other outside address is still refused.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -166,9 +170,14 @@ no network access.
   JSON files, and pictures the home page normally loads later (emoji icons,
   crosshair styles, tab launcher, study plans, `version.json`, background
   previews) from embedded copies, turns missing game-cover pictures into a
-  neutral placeholder, and blocks every other network request.
-- A `Content-Security-Policy` meta tag allows only inline scripts/styles and
-  `data:` URLs and blocks all connections as a second guard.
+  neutral placeholder, and blocks every other network request. The only
+  outside requests the page may still make are the site's save server's
+  `/load` and `/save` calls (`https://apithingy.jlsniperelite4.workers.dev`),
+  so the Cloud Sync Import Save and Export Save buttons work as they do on the
+  full site.
+- A `Content-Security-Policy` meta tag allows only inline scripts/styles,
+  `data:` URLs, and connections to those two save-server paths, and blocks
+  every other connection as a second guard.
 - Home, Library, Favorites, and the on-page dialogs and menus work offline.
   Links and sidebar buttons that open other pages (Settings, Premium, Polls,
   Tools, Communications, Calculator) show a short note that the offline copy
@@ -185,10 +194,14 @@ no network access.
   offline copy blocks frames, so games always open directly. Playing a game
   needs internet; the offline file itself still makes no network request
   until a game is opened.
-- The weather widget shows its offline state, and cloud sign-in and sync stay
-  local. Service-worker registration is blocked, and any old root service
-  worker left on the host is unregistered (the main site's
-  `/study-helper.js` worker is kept).
+- The weather widget shows its offline state. Cloud Sync behaves like the
+  full site: Import Save and Export Save use the save server (internet
+  needed; the server accepts requests from `file://` and from other hosts
+  such as `glaeesas.github.io`), and automatic sync stays off because sign-in
+  is off on both. Nothing is requested until a Save button is pressed.
+  Service-worker registration is blocked, and any old root service worker
+  left on the host is unregistered (the main site's `/study-helper.js`
+  worker is kept).
 
 The deploy workflow builds the offline file from the strict production
 `dist/`, copies it to `dist/offline.html` (served at
