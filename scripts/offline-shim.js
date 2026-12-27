@@ -9,8 +9,10 @@
  * What it does:
  *   - serves later-loaded helper scripts and small JSON files from embedded
  *     base64 copies, lets the Cloud Sync Import Save / Export Save requests
- *     reach the site's save server as they do on the full site, and refuses
- *     every other network request,
+ *     reach the site's save server on the main site's own offline page as
+ *     they do on the full site, hands those two buttons over to
+ *     https://glaxyias.github.io/offline.html on any other host (its storage
+ *     is the one the games use), and refuses every other network request,
  *   - points <img>, innerHTML pictures, and inline background pictures at
  *     embedded pictures or the neutral cover,
  *   - turns the duplicate stylesheet link the page adds into an empty data URL,
@@ -29,6 +31,8 @@
   var PLACEHOLDER = __NX_OFFLINE_PLACEHOLDER__;
   var SAVE_API = __NX_OFFLINE_SAVE_API__;
   var SITE_ORIGIN = FULL_SITE.replace(/\/+$/, '');
+  var ON_MAIN_SITE = false;
+  try { ON_MAIN_SITE = location.origin === SITE_ORIGIN; } catch (e) {}
   var cache = {};
 
   /* Games open on the full site in this tab. The page's about:blank game-tab
@@ -267,16 +271,15 @@
 
   /* Only the save server's Load and Save calls may leave this page, so the
      Cloud Sync Import Save and Export Save buttons behave as they do on the
-     full site. Other calls to that server (for example the network-status
-     check the page makes on load) and every other address stay blocked. The
-     save server answers with a wildcard CORS header, so these two calls also
-     work from file:// and from another host such as glaeesas.github.io. */
+     full site when they run here (on https://glaxyias.github.io/). Other
+     calls to that server (for example the network-status check the page makes
+     on load) and every other address stay blocked. */
   function isSaveApiRequest(url) {
     try {
       var target = new URL(String(url), location.href);
-      var api = new URL(SAVE_API);
+      var api = new URL(SAVE_API.url);
       if (target.protocol !== 'https:' || target.origin !== api.origin) return false;
-      return target.pathname === '/save' || target.pathname === '/load';
+      return SAVE_API.paths.indexOf(target.pathname) !== -1;
     } catch (e) {
       return false;
     }
@@ -297,6 +300,49 @@
       return Promise.reject(new TypeError('Offline copy: network access is off.'));
     };
   } catch (e) {}
+
+  /* ---- Cloud Sync -------------------------------------------------------
+   * The games open on https://glaxyias.github.io/ and read their saves from
+   * that site's browser storage. On the main site's own offline page
+   * (https://glaxyias.github.io/offline.html) the Import Save and Export Save
+   * buttons use the save server directly, exactly like the full site. A copy
+   * opened from file:// or from another host (for example
+   * https://glaeesas.github.io/) has different storage, so its Save buttons
+   * open the same offline page on https://glaxyias.github.io/ and run the same
+   * action there, where the games can see the result. */
+  function cloudActionFor(button) {
+    var code = (button && button.getAttribute && button.getAttribute('onclick')) || '';
+    if (/cloudLoad\s*\(/.test(code)) return 'import';
+    if (/cloudSave\s*\(/.test(code)) return 'export';
+    return '';
+  }
+
+  function runRequestedCloudAction() {
+    if (!ON_MAIN_SITE) return;
+    var action = '';
+    try { action = new URLSearchParams(location.search).get('nx-save') || ''; } catch (e) {}
+    if (action !== 'import' && action !== 'export') return;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    var msg = document.getElementById('dashboard-sync-msg');
+    try { if (msg && msg.scrollIntoView) msg.scrollIntoView({ block: 'center' }); } catch (e) {}
+    if (action === 'import' && typeof window.cloudLoad === 'function') {
+      window.cloudLoad('dashboard-sync-msg', true);
+    } else if (action === 'export' && typeof window.cloudSave === 'function') {
+      /* Export stays off until the cloud-save check is done, exactly as on the
+         full site; for a guest that check ends after five seconds. */
+      if (window.NXSaveGate && typeof window.NXSaveGate.whenReady === 'function') {
+        window.NXSaveGate.whenReady(function () { window.cloudSave('dashboard-sync-msg', true); });
+      } else {
+        window.cloudSave('dashboard-sync-msg', true);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runRequestedCloudAction);
+  } else {
+    runRequestedCloudAction();
+  }
 
   /* ---- Games ------------------------------------------------------------
    * Games are not inside this one-file copy. Their files live on the full
@@ -428,6 +474,17 @@
      keeps cards that page scripts would open themselves on the full site. */
   document.addEventListener('click', function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!ON_MAIN_SITE) {
+      var cloudButton = event.target && event.target.closest ? event.target.closest('button[onclick]') : null;
+      var cloudAction = cloudActionFor(cloudButton);
+      if (cloudAction) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        window.location.href = SITE_ORIGIN + '/offline.html?nx-save=' + cloudAction;
+        return;
+      }
+    }
     var gameCard = event.target && event.target.closest ? event.target.closest('.game-card[data-game-id]') : null;
     if (gameCard) {
       event.preventDefault();
