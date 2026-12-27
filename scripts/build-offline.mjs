@@ -17,11 +17,15 @@
  *   - scripts/offline-shim.js is inlined at the top of the page: it serves the
  *     embedded helper scripts, JSON, and pictures that the home page normally
  *     loads later (emoji icons, crosshair, tab launcher, study plans, version
- *     check), blocks all other network access, and sends game launches to the
- *     full site on https://glaxyias.github.io/ (its worker loads game files
- *     from the GitHub nullx-games repo and the Cloudflare R2 bucket),
- *   - a Content-Security-Policy meta tag allows only inline styles/scripts and
- *     data: URLs, and blocks every network connection as a second guard.
+ *     check), lets the Cloud Sync Import Save / Export Save calls (/load and
+ *     /save) reach the site's save server as on the full site, blocks all
+ *     other network access, and sends game launches to the full site on
+ *     https://glaxyias.github.io/
+ *     (its worker loads game files from the GitHub nullx-games repo and the
+ *     Cloudflare R2 bucket),
+ *   - a Content-Security-Policy meta tag allows only inline styles/scripts,
+ *     data: URLs, and connections to the save server's /save and /load
+ *     paths, and blocks every other network connection as a second guard.
  *
  * Usage: node scripts/build-offline.mjs [--dist <dir>] [--out <file>]
  */
@@ -48,6 +52,10 @@ const SHIM_FILE = path.join(ROOT, 'scripts', 'offline-shim.js');
 const CACHE_DIR = path.join(os.tmpdir(), 'nx-offline-cache');
 
 const FULL_SITE_URL = 'https://glaxyias.github.io/';
+// The site's Cloud Sync server (lessons/_records/progress.js and
+// cloud-progress.js). Its /save and /load calls are the only outside requests
+// the offline page may make; a clean page load still makes none.
+const SAVE_API_URL = 'https://apithingy.jlsniperelite4.workers.dev';
 const FA_VERSION = '6.4.0';
 const FA_BASE = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FA_VERSION}/`;
 const FONT_AWESOME = {
@@ -67,7 +75,7 @@ const CSP = [
   'img-src data:',
   'font-src data:',
   'media-src data:',
-  "connect-src 'none'",
+  `connect-src ${SAVE_API_URL}/save ${SAVE_API_URL}/load`,
   "frame-src 'none'",
   "worker-src 'none'",
   "object-src 'none'",
@@ -300,7 +308,8 @@ function buildShim(embedded) {
   shim = shim
     .replace('__NX_OFFLINE_FILES__', () => JSON.stringify(embedded))
     .replace('__NX_OFFLINE_FULL_SITE__', () => JSON.stringify(FULL_SITE_URL))
-    .replace('__NX_OFFLINE_PLACEHOLDER__', () => JSON.stringify(PLACEHOLDER_URI));
+    .replace('__NX_OFFLINE_PLACEHOLDER__', () => JSON.stringify(PLACEHOLDER_URI))
+    .replace('__NX_OFFLINE_SAVE_API__', () => JSON.stringify(SAVE_API_URL));
   if (shim.includes('__NX_OFFLINE_')) throw new Error('scripts/offline-shim.js still has an unreplaced placeholder');
   return shim.trim();
 }
