@@ -6,8 +6,8 @@
  *         scripts/build-production.mjs)
  * Output: dist-offline/index.html
  *
- * The offline file makes zero network requests. It works when opened from
- * file://, from a USB stick, or from any static host (for example
+ * The offline file opens with zero network requests. It works when opened
+ * from file://, from a USB stick, or from any static host (for example
  * https://glaeesas.github.io/):
  *   - the packed page payload is unpacked and the production host gate removed,
  *   - every local script, stylesheet, font, and image is inlined,
@@ -20,9 +20,11 @@
  *     check), lets the Cloud Sync Import Save / Export Save calls (/load and
  *     /save) reach the site's save server as on the full site, blocks all
  *     other network access, and sends game launches to the full site on
- *     https://glaxyias.github.io/
- *     (its worker loads game files from the GitHub nullx-games repo and the
- *     Cloudflare R2 bucket),
+ *     https://glaxyias.github.io/ (its worker loads game files from the
+ *     GitHub nullx-games repo and the Cloudflare R2 bucket). On any host
+ *     other than https://glaxyias.github.io/ those two Save buttons first
+ *     open https://glaxyias.github.io/offline.html, whose browser storage
+ *     the games share, and run the same action there,
  *   - a Content-Security-Policy meta tag allows only inline styles/scripts,
  *     data: URLs, and connections to the save server's /save and /load
  *     paths, and blocks every other network connection as a second guard.
@@ -56,6 +58,9 @@ const FULL_SITE_URL = 'https://glaxyias.github.io/';
 // cloud-progress.js). Its /save and /load calls are the only outside requests
 // the offline page may make; a clean page load still makes none.
 const SAVE_API_URL = 'https://apithingy.jlsniperelite4.workers.dev';
+// The only save-server paths the offline page may call or connect to. The CSP
+// and the runtime shim both read this list, so they cannot drift apart.
+const SAVE_API_PATHS = ['/save', '/load'];
 const FA_VERSION = '6.4.0';
 const FA_BASE = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FA_VERSION}/`;
 const FONT_AWESOME = {
@@ -75,7 +80,7 @@ const CSP = [
   'img-src data:',
   'font-src data:',
   'media-src data:',
-  `connect-src ${SAVE_API_URL}/save ${SAVE_API_URL}/load`,
+  `connect-src ${SAVE_API_PATHS.map((p) => SAVE_API_URL + p).join(' ')}`,
   "frame-src 'none'",
   "worker-src 'none'",
   "object-src 'none'",
@@ -309,7 +314,7 @@ function buildShim(embedded) {
     .replace('__NX_OFFLINE_FILES__', () => JSON.stringify(embedded))
     .replace('__NX_OFFLINE_FULL_SITE__', () => JSON.stringify(FULL_SITE_URL))
     .replace('__NX_OFFLINE_PLACEHOLDER__', () => JSON.stringify(PLACEHOLDER_URI))
-    .replace('__NX_OFFLINE_SAVE_API__', () => JSON.stringify(SAVE_API_URL));
+    .replace('__NX_OFFLINE_SAVE_API__', () => JSON.stringify({ url: SAVE_API_URL, paths: SAVE_API_PATHS }));
   if (shim.includes('__NX_OFFLINE_')) throw new Error('scripts/offline-shim.js still has an unreplaced placeholder');
   return shim.trim();
 }
