@@ -129,11 +129,13 @@ that game cards open the game page on `https://glaxyias.github.io/`, that
 cards opened directly by page scripts do the same, that games with their own
 full address keep it, that a saved "player frame" setting does not block the
 open, and that early access games still show the member notice on the offline
-page. The fourth answers save-server requests locally and checks that the
-Cloud Sync Import Save and Export Save buttons reach only the save server's
-`/load` and `/save` calls: a clean load makes no request, Import Save loads
-the cloud copy into the browser, Export Save uploads the saves under the same
-name, and any other outside address is still refused.
+page. The fourth serves the offline file at `https://glaxyias.github.io/offline.html`
+and answers save-server requests locally. It checks that a clean load makes
+no request, that Import Save and Export Save on another host hand off to the
+offline page on `https://glaxyias.github.io/` and run there, that Import Save
+loads the cloud copy into the browser storage the games use, that Export Save
+uploads the saves under the same name, and that any other outside address is
+still refused.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -193,12 +195,17 @@ no network access.
   "player frame" choice in Settings is paused for the launch, because the
   offline copy blocks frames, so games always open directly. Playing a game
   needs internet; the offline file itself still makes no network request
-  until a game is opened.
+  until a game is opened or a Save button is pressed.
 - The weather widget shows its offline state. Cloud Sync behaves like the
-  full site: Import Save and Export Save use the save server (internet
-  needed; the server accepts requests from `file://` and from other hosts
-  such as `glaeesas.github.io`), and automatic sync stays off because sign-in
-  is off on both. Nothing is requested until a Save button is pressed.
+  full site. On https://glaxyias.github.io/offline.html the Import Save and
+  Export Save buttons call the save server (internet needed) against the
+  same browser storage the games use. On a copy opened from `file://` or
+  another host such as https://glaeesas.github.io/, those two buttons open
+  https://glaxyias.github.io/offline.html and run the same action there,
+  because the games open on `glaxyias.github.io` and read their saves from
+  that site's storage; the address in the bar changes to the full site.
+  Automatic sync stays off because sign-in is off on the full site too.
+  Nothing is requested until a Save button or a game is used.
   Service-worker registration is blocked, and any old root service worker
   left on the host is unregistered (the main site's `/study-helper.js`
   worker is kept).
