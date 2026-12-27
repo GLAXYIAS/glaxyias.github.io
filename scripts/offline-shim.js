@@ -1,14 +1,16 @@
 /*
  * Runtime shim for the single-file offline copy of the Null X home page.
  *
- * scripts/build-offline.mjs reads this file, replaces the three NX_OFFLINE_*
+ * scripts/build-offline.mjs reads this file, replaces the four NX_OFFLINE_*
  * placeholder tokens below (embedded files, full-site URL, placeholder
- * picture), syntax-checks the result, and inlines it at the top of the
- * offline <head>. It runs before any page script.
+ * picture, save server), syntax-checks the result, and inlines it at the top
+ * of the offline <head>. It runs before any page script.
  *
  * What it does:
  *   - serves later-loaded helper scripts and small JSON files from embedded
- *     base64 copies and refuses every other network request,
+ *     base64 copies, lets the Cloud Sync Import Save / Export Save requests
+ *     reach the site's save server as they do on the full site, and refuses
+ *     every other network request,
  *   - points <img>, innerHTML pictures, and inline background pictures at
  *     embedded pictures or the neutral cover,
  *   - turns the duplicate stylesheet link the page adds into an empty data URL,
@@ -25,6 +27,7 @@
   var FILES = __NX_OFFLINE_FILES__;
   var FULL_SITE = __NX_OFFLINE_FULL_SITE__;
   var PLACEHOLDER = __NX_OFFLINE_PLACEHOLDER__;
+  var SAVE_API = __NX_OFFLINE_SAVE_API__;
   var SITE_ORIGIN = FULL_SITE.replace(/\/+$/, '');
   var cache = {};
 
@@ -262,11 +265,31 @@
     }
   } catch (e) {}
 
+  /* Only the save server's Load and Save calls may leave this page, so the
+     Cloud Sync Import Save and Export Save buttons behave as they do on the
+     full site. Other calls to that server (for example the network-status
+     check the page makes on load) and every other address stay blocked. The
+     save server answers with a wildcard CORS header, so these two calls also
+     work from file:// and from another host such as glaeesas.github.io. */
+  function isSaveApiRequest(url) {
+    try {
+      var target = new URL(String(url), location.href);
+      var api = new URL(SAVE_API);
+      if (target.protocol !== 'https:' || target.origin !== api.origin) return false;
+      return target.pathname === '/save' || target.pathname === '/load';
+    } catch (e) {
+      return false;
+    }
+  }
+
   /* The page asks for small JSON files (study plans, version). Answer them from
-     the embedded copies; refuse every other request. */
+     the embedded copies; pass save-server requests through; refuse every
+     other request. */
   try {
-    window.fetch = function (input) {
+    var nativeFetch = window.fetch;
+    window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || String(input);
+      if (isSaveApiRequest(url)) return nativeFetch.call(window, input, init);
       var hit = lookup(url);
       if (hit) {
         return Promise.resolve(new Response(hit.bytes, { status: 200, headers: { 'Content-Type': mimeFor(hit.key) } }));
