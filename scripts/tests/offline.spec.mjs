@@ -320,4 +320,126 @@ test.describe('Null X offline single file', () => {
       await close();
     }
   });
+
+  test('Import Save and Export Save reach the save server like the full site', async ({ browser }) => {
+    // Cloud Sync talks to the site's save server with fetch. The offline copy
+    // allows only that server's /load and /save calls, so these two buttons
+    // work as they do on https://glaxyias.github.io/. The test answers the
+    // save-server requests itself, so it never touches the real cloud save.
+    const api = 'https://apithingy.jlsniperelite4.workers.dev';
+    const cloudSaves = {
+      'Boxing:mySave': JSON.stringify({ round: 4, wins: 7 }),
+      '/Games/run-3/index.html:Run3': JSON.stringify({ distance: 214 }),
+    };
+    const { origin, close } = await startSingleFileServer();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const calls = [];
+    await context.route(api + '/**', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const headers = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Content-Type': 'application/json',
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers, body: '' });
+        return;
+      }
+      const body = request.postData() ? JSON.parse(request.postData()) : null;
+      calls.push({ method: request.method(), path: url.pathname, query: url.search, body });
+      if (request.method() === 'GET' && url.pathname === '/load') {
+        await route.fulfill({
+          status: 200,
+          headers,
+          body: JSON.stringify({
+            success: true,
+            username: url.searchParams.get('username'),
+            saves: cloudSaves,
+            count: Object.keys(cloudSaves).length,
+          }),
+        });
+        return;
+      }
+      if (request.method() === 'POST' && url.pathname === '/save') {
+        const count = Object.keys((body && body.saves) || {}).length;
+        await route.fulfill({
+          status: 200,
+          headers,
+          body: JSON.stringify({ success: true, stored: count + 1, recovered: 3 }),
+        });
+        return;
+      }
+      await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'not found' }) });
+    });
+    try {
+      const page = await context.newPage();
+      const state = watchOfflinePage(page);
+      await page.goto(origin + '/', { waitUntil: 'load' });
+      await expect(page).toHaveTitle('Null X');
+      await expect(page.locator('#heroSection')).toBeVisible();
+
+      // The security policy allows connections only to the save server's
+      // /save and /load paths, and the page's fetch helper blocks the rest.
+      const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+      expect(csp).toContain('connect-src ' + api + '/save ' + api + '/load');
+      expect(csp).not.toContain("connect-src 'none'");
+
+      // A clean load still makes no request outside the page itself, including
+      // the page's own network-status check, which stays blocked.
+      await page.waitForTimeout(400);
+      expect([...new Set(state.requests)]).toEqual([origin + '/']);
+      expect(calls).toEqual([]);
+      expectOfflineClean(state);
+
+      // Import Save loads the cloud copy into this browser's storage.
+      await page.getByRole('button', { name: 'Import Save' }).click();
+      await expect(page.locator('#dashboard-sync-msg')).toContainText('Imported from cloud (2 saved entries)');
+      const imported = await page.evaluate(() => ({
+        boxing: localStorage.getItem('Boxing:mySave'),
+        run3: localStorage.getItem('/Games/run-3/index.html:Run3'),
+      }));
+      expect(imported).toEqual({
+        boxing: cloudSaves['Boxing:mySave'],
+        run3: cloudSaves['/Games/run-3/index.html:Run3'],
+      });
+      expect(calls.map((call) => call.method)).toEqual(['GET']);
+      expect(calls[0].path).toBe('/load');
+      expect(calls[0].query).toBe('?username=Guest');
+
+      // Export Save uploads this browser's saves under the same name.
+      await page.getByRole('button', { name: 'Export Save' }).click();
+      await expect(page.locator('#dashboard-sync-msg')).toContainText('saved here,');
+      await expect(page.locator('#dashboard-sync-msg')).toContainText('(3 kept from other devices)');
+      expect(calls.map((call) => call.method)).toEqual(['GET', 'POST']);
+      const exported = calls[1];
+      expect(exported.path).toBe('/save');
+      expect(exported.body.username).toBe('Guest');
+      expect(exported.body.saves['Boxing:mySave']).toBe(cloudSaves['Boxing:mySave']);
+      expect(exported.body.saves['/Games/run-3/index.html:Run3']).toBe(cloudSaves['/Games/run-3/index.html:Run3']);
+      expect(exported.body.count).toBe(Object.keys(exported.body.saves).length);
+      expect(typeof exported.body.timestamp).toBe('string');
+
+      // Nothing except the page and the save server's /load and /save was
+      // contacted, and the other-network block is still in place.
+      expect([...new Set(state.requests)]).toEqual([
+        origin + '/',
+        api + '/load?username=Guest',
+        api + '/save',
+      ]);
+      const other = await page.evaluate(() => fetch('https://example.com/offline-check').then(() => 'ok', () => 'blocked'));
+      expect(other).toBe('blocked');
+      await page.waitForTimeout(300);
+      expectOfflineClean(state);
+      expect([...new Set(state.requests)]).toEqual([
+        origin + '/',
+        api + '/load?username=Guest',
+        api + '/save',
+      ]);
+    } finally {
+      await context.close();
+      await close();
+    }
+  });
 });
