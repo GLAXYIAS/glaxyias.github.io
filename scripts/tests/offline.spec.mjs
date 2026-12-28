@@ -490,48 +490,60 @@ test.describe('Null X offline single file', () => {
     }
   });
 
-  test('the file check opens from offline.html and tests the main site files one at a time', async ({ browser }) => {
+  test('the file check opens from offline.html and loads the main site files one at a time', async ({ browser }) => {
     test.setTimeout(180_000);
-    // offline.html?filecheck sends the browser to file-check.html, which tests
-    // the files the main site loads from https://glaxyias.github.io/ one at a
-    // time: first a request of the file's own kind (a preload), then a download
-    // compared with the real dist/ bytes. This test answers every request
-    // itself: most with the real dist/ bytes, four the way a blocking device
-    // answers (a failed request, a blocker that refuses only the script-kind
-    // request, a block page with the same number of other bytes, and an error
-    // status). It never touches the real site.
-    const api = 'https://apithingy.jlsniperelite4.workers.dev';
+    // offline.html?filecheck sends the browser to file-check.html: the home
+    // page HTML with every file held back. Nothing is loaded at start; each
+    // press loads the next file from https://glaxyias.github.io/ the way the
+    // home page loads it, or downloads and compares it. This test answers
+    // every request itself: most with the real dist/ bytes, three the way a
+    // blocking device answers (a failed script, a block page with the same
+    // number of other bytes, and an error status). It never touches the real
+    // site.
     const site = 'https://glaxyias.github.io';
+    const cdn = 'https://cdnjs.cloudflare.com';
     const offlineHtml = fs.readFileSync(OFFLINE_FILE, 'utf8');
     const checkHtml = fs.readFileSync(path.join(ROOT, 'dist-offline', 'file-check.html'), 'utf8');
-    const manifestMatch = checkHtml.match(/var MAIN_FILES = (\[.*?\]);\n/);
+    const manifestMatch = checkHtml.match(/var LOAD_TEST_FILES = (\[.*?\]);\n/);
     expect(manifestMatch).not.toBeNull();
     const mainFiles = JSON.parse(manifestMatch[1]);
     const total = mainFiles.length;
     expect(total).toBeGreaterThan(20);
     expect(mainFiles[0]).toMatchObject({ url: '/', path: 'index.html', kind: 'page' });
-    const paths = mainFiles.map((entry) => entry.path);
+    const paths = mainFiles.map((entry) => entry.path).filter(Boolean);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain('study-helper.js');
     expect(paths).toContain('study-tools/site-helper.js');
     expect(paths).toContain('typefaces/study-text.woff2');
     expect(paths).toContain('student-profile/profile.js');
     expect(paths).toContain('preferences/backgrounds.css');
-    // A preload's kind, and the request type the browser reports for it.
-    const preloadTypes = { script: 'script', worker: 'script', style: 'stylesheet', font: 'font', image: 'image' };
-    const ofKind = (kind) => mainFiles.filter((entry) => entry.kind === kind && entry.url !== '/');
-    const blockedNet = ofKind('script')[0];
-    const blockedType = ofKind('style')[1];
-    const blockedPage = ofKind('data')[0];
-    const blockedStatus = ofKind('data')[1];
-    expect(blockedNet && blockedType && blockedPage && blockedStatus).toBeTruthy();
-    // The finished summary lists the blocked files in the order they were tested.
-    const blockedSorted = [blockedNet, blockedType, blockedPage, blockedStatus].sort(
-      (a, b) => mainFiles.indexOf(a) - mainFiles.indexOf(b)
-    );
-    const blockedIdx = blockedSorted.map((entry) => mainFiles.indexOf(entry));
-    // A typed request that is refused stops the test for that file: no download follows.
-    const probeRefused = new Set([blockedNet, blockedType]);
+    const external = mainFiles.filter((entry) => entry.external);
+    expect(external.length).toBe(1);
+    expect(external[0].url.startsWith(cdn + '/')).toBe(true);
+    expect(external[0].path).toBeNull();
+    // Files the home page HTML loads with a tag are loaded for real; the page
+    // itself, the calculator page, the service worker, and files menus and
+    // popups open later are only downloaded and compared.
+    const typed = { script: 'script', style: 'stylesheet', font: 'font', image: 'image' };
+    const attached = mainFiles.filter((entry) => entry.attach && entry.path);
+    for (const entry of attached) expect(typed[entry.kind], entry.name).toBeTruthy();
+    expect(attached.filter((entry) => entry.kind === 'script').length).toBeGreaterThan(10);
+    expect(attached.filter((entry) => entry.kind === 'style').length).toBeGreaterThan(3);
+    expect(attached.some((entry) => entry.kind === 'image')).toBe(true);
+    for (const entry of mainFiles) {
+      if (entry.kind === 'page' || entry.kind === 'frame' || entry.kind === 'worker') expect(entry.attach, entry.name).toBeFalsy();
+    }
+    // Three files the blocking device answers in different ways:
+    const blockedScript = mainFiles.find((entry) => entry.name === '/study-tools/notes-window.js');
+    expect(blockedScript && blockedScript.attach && blockedScript.kind === 'script').toBeTruthy();
+    const blockedScriptAt = mainFiles.indexOf(blockedScript);
+    const laterPlain = mainFiles.slice(blockedScriptAt + 1).filter((entry) => !entry.attach);
+    const blockedPage = laterPlain[0];
+    const blockedStatus = laterPlain[1];
+    expect(blockedPage && blockedStatus).toBeTruthy();
+    const blockedPageAt = mainFiles.indexOf(blockedPage);
+    const blockedStatusAt = mainFiles.indexOf(blockedStatus);
+    const blockedSorted = [blockedScript, blockedPage, blockedStatus];
     const contentTypes = {
       '.css': 'text/css',
       '.js': 'text/javascript',
@@ -547,38 +559,35 @@ test.describe('Null X offline single file', () => {
     };
     const readReal = (entry) => fs.readFileSync(path.join(ROOT, 'dist', entry.path));
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const requested = [];
-    const unexpectedRequests = [];
-    let inFlight = 0;
-    let maxInFlight = 0;
-    await context.route(/^https:\/\/glaxyias\.github\.io\//, async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (url.pathname === '/offline.html') {
-        await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: offlineHtml });
-        return;
-      }
-      if (url.pathname === '/file-check.html') {
-        await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: checkHtml });
-        return;
-      }
-      const entry = mainFiles.find((item) => url.pathname === item.url.split('?')[0]);
-      if (!entry) {
-        unexpectedRequests.push(request.url());
-        await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
-        return;
-      }
-      const probe = url.searchParams.has('nxcheck');
-      requested.push({ url: request.url(), type: request.resourceType(), probe });
-      inFlight += 1;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 15));
-        if (entry === blockedNet) {
-          await route.abort('blockedbyclient');
-        } else if (entry === blockedType && probe) {
-          // A blocker that refuses only script-kind requests still lets the
-          // download through; the typed request must be the one that catches it.
+    const requests = []; // { entry, path, type }
+    const cdnRequests = [];
+    const otherRequests = []; // requests that are not on the list
+    const setupRoutes = async (ctx, list, cdnList, otherList) => {
+      await ctx.route(cdn + '/**', async (route) => {
+        cdnList.push(route.request().url());
+        await route.fulfill({ status: 200, contentType: 'text/css', body: '/* mock Font Awesome */' });
+      });
+      await ctx.route(/^https:\/\/glaxyias\.github\.io\//, async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.pathname === '/offline.html') {
+          await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: offlineHtml });
+          return;
+        }
+        if (url.pathname === '/file-check.html') {
+          await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: checkHtml });
+          return;
+        }
+        const entry = mainFiles.find((item) => item.path && url.pathname === item.url.split('?')[0]);
+        if (!entry) {
+          // Files the page's own scripts ask for that are not on the list.
+          otherList.push(request.url());
+          await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+          return;
+        }
+        list.push({ entry, path: url.pathname, type: request.resourceType() });
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        if (entry === blockedScript) {
           await route.abort('blockedbyclient');
         } else if (entry === blockedPage) {
           // A block page with exactly as many bytes as the real file.
@@ -592,99 +601,238 @@ test.describe('Null X offline single file', () => {
           const type = contentTypes[path.extname(entry.path).toLowerCase()] || 'application/octet-stream';
           await route.fulfill({ status: 200, contentType: type, body: readReal(entry) });
         }
-      } finally {
-        inFlight -= 1;
-      }
-    });
+      });
+    };
+    await setupRoutes(context, requests, cdnRequests, otherRequests);
     try {
       const page = await context.newPage();
       const state = watchOfflinePage(page);
-      // The failed and refused test requests log browser network messages;
-      // the weather message is the offline page's own allowed one.
+      // Failed test requests log browser network messages; CSP refusals for
+      // outside services and the weather message are not part of this test.
       const unexpectedConsole = () => state.consoleErrors.filter(
-        (text) => !/^Failed to load resource: /.test(text) && !ALLOWED_CONSOLE_ERRORS.some((re) => re.test(text))
+        (text) => !/^Failed to load resource: /.test(text)
+          && !/Content Security Policy/.test(text)
+          && !/^Refused to /.test(text)
+          && !ALLOWED_CONSOLE_ERRORS.some((re) => re.test(text))
       );
-      const baseOf = (raw) => {
-        const url = new URL(raw);
-        url.searchParams.delete('nxcheck');
-        return url.toString();
-      };
+      const bar = (id) => page.evaluate((key) => {
+        const root = document.getElementById('nx-loadbar').shadowRoot;
+        const node = root.getElementById(key);
+        return { text: node.textContent, hidden: node.hidden, href: node.getAttribute('href'), disabled: !!node.disabled };
+      }, id);
+      const clickBar = (id) => page.evaluate((key) => {
+        document.getElementById('nx-loadbar').shadowRoot.getElementById(key).click();
+      }, id);
+      const waitStatus = (re, timeout = 30_000) => page.waitForFunction((source) => {
+        const root = document.getElementById('nx-loadbar') && document.getElementById('nx-loadbar').shadowRoot;
+        return Boolean(root) && new RegExp(source).test(root.getElementById('status').textContent);
+      }, re.source, { timeout });
+      const statusOf = async () => (await bar('status')).text;
+
       await page.goto(site + '/offline.html?filecheck=1', { waitUntil: 'commit' });
       await expect(page).toHaveURL(site + '/file-check.html');
-      const status = page.locator('#nx-filecheck-status');
-      await expect(status).toContainText('No files tested yet (0 of ' + total + ')');
-      // The check page has its own policy that allows only the site's own files.
+      // The load test page has its own policy: the site's files and the Font
+      // Awesome style sheet only; frames, workers, and the save server are off.
       const checkCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
       expect(checkCsp).toContain("default-src 'none'");
       expect(checkCsp).toContain("script-src 'unsafe-inline' " + site);
-      expect(checkCsp).toContain("style-src 'unsafe-inline' " + site);
-      expect(checkCsp).toContain('img-src ' + site);
-      expect(checkCsp).toContain('font-src ' + site);
+      expect(checkCsp).toContain("style-src 'unsafe-inline' " + site + ' ' + cdn);
+      expect(checkCsp).toContain('img-src ' + site + ' ' + cdn + ' data:');
+      expect(checkCsp).toContain('font-src ' + site + ' ' + cdn + ' data:');
       expect(checkCsp).toContain('connect-src ' + site);
-      expect(checkCsp).not.toContain(api);
+      expect(checkCsp).toContain("frame-src 'none'");
+      expect(checkCsp).toContain("worker-src 'none'");
+      expect(checkCsp).not.toContain('workers.dev');
 
-      // Opening the check page requests nothing until a button is pressed.
+      // Opening the page shows the bar with nothing loaded and requests nothing.
+      await waitStatus(/^Nothing loaded yet\. Press "Load next file"\.$/);
       await page.waitForTimeout(400);
-      expect(requested).toEqual([]);
-      expect(unexpectedRequests).toEqual([]);
+      expect(await statusOf()).toBe('Nothing loaded yet. Press "Load next file".');
+      expect(await bar('count')).toMatchObject({ text: '0 of ' + total + ' loaded' });
+      expect((await bar('open')).hidden).toBe(true);
+      expect(requests).toEqual([]);
+      expect(cdnRequests).toEqual([]);
+      expect(otherRequests).toEqual([]);
+      // Only the redirect and the page itself were asked for.
+      expect(state.requests.filter((url) => url !== site + '/offline.html?filecheck=1')).toEqual([site + '/file-check.html']);
       expect(state.pageErrors).toEqual([]);
       expect(unexpectedConsole()).toEqual([]);
 
-      // One press tests exactly one file: the main page itself first.
-      await page.locator('#nx-filecheck-next').click();
-      await expect(status).toContainText('Loaded fine (1 of ' + total + '): index.html (the main page)');
-      await expect(page.locator('#nx-filecheck-row-0')).toContainText('Loaded');
-      expect(requested).toEqual([{ url: site + '/', type: 'fetch', probe: false }]);
+      // One press loads exactly one file: the main page itself, downloaded
+      // and compared with the real index.html.
+      await clickBar('next');
+      await waitStatus(new RegExp('^Loaded file 1 of ' + total + ': index\\.html \\(the main page\\)$'));
+      expect(requests.map((item) => [item.entry, item.type])).toEqual([[mainFiles[0], 'fetch']]);
 
-      // The next press tests only the next file. Files of a typed kind get a
-      // request of their own kind first (here a picture), then the download.
-      await page.locator('#nx-filecheck-next').click();
+      // The next press loads the next file only, as a real picture, then
+      // downloads it to compare the bytes that arrived.
+      await clickBar('next');
       const second = mainFiles[1];
-      await expect(status).toContainText('(2 of ' + total + '): ' + second.name);
-      const secondExpected = [];
-      if (preloadTypes[second.kind]) secondExpected.push({ base: site + second.url, type: preloadTypes[second.kind], probe: true });
-      secondExpected.push({ base: site + second.url, type: 'fetch', probe: false });
-      expect(requested.slice(1).map((item) => ({ base: baseOf(item.url), type: item.type, probe: item.probe }))).toEqual(secondExpected);
-      if (preloadTypes[second.kind]) expect(requested[1].url).toContain('nxcheck=');
+      await waitStatus(new RegExp('^Loaded file 2 of ' + total + ': '));
+      expect(second).toMatchObject({ attach: true, kind: 'image' });
+      expect(requests.slice(1).map((item) => [item.entry, item.type])).toEqual([
+        [second, 'image'],
+        [second, 'fetch'],
+      ]);
+      expect(await bar('open')).toMatchObject({
+        hidden: false,
+        href: '/file-check.html?loaded=2',
+        text: 'Open fresh test page with the first 2 files loaded',
+      });
 
-      // "Test all the rest" tests the remaining files one at a time and keeps
-      // going after a blocked file, so every blocked file is listed.
-      await page.locator('#nx-filecheck-all').click();
-      await expect(status).toContainText('Finished.', { timeout: 90_000 });
-      expect(unexpectedRequests).toEqual([]);
-      expect(maxInFlight).toBe(1);
-      const restExpected = [];
-      for (let index = 2; index < total; index += 1) {
-        const entry = mainFiles[index];
-        if (preloadTypes[entry.kind]) {
-          restExpected.push({ base: site + entry.url, type: preloadTypes[entry.kind], probe: true });
-          if (probeRefused.has(entry)) continue;
+      // "Load all the rest" loads files one at a time and stops at a file the
+      // device blocks, naming it at once. Pressing it again goes on.
+      await clickBar('all');
+      await waitStatus(new RegExp('^BLOCKED \\(' + (blockedScriptAt + 1) + ' of ' + total + '\\)'));
+      expect(await statusOf()).toContain('(' + (blockedScriptAt + 1) + ' of ' + total + '): ' + blockedScript.name);
+      expect(await bar('count')).toMatchObject({ text: blockedScriptAt + ' of ' + total + ' loaded - 1 blocked' });
+      expect(await bar('all')).toMatchObject({ text: 'Load all the rest' });
+      expect(requests.filter((item) => item.entry === blockedScript).map((item) => item.type)).toEqual(['script']);
+
+      await clickBar('all');
+      await waitStatus(new RegExp('^BLOCKED \\(' + (blockedPageAt + 1) + ' of ' + total + '\\)'));
+      expect(await statusOf()).toContain('(' + (blockedPageAt + 1) + ' of ' + total + '): ' + blockedPage.name + ' - the reply was not the real file');
+      expect(await bar('count')).toMatchObject({ text: (blockedPageAt - 1) + ' of ' + total + ' loaded - 2 blocked' });
+
+      await clickBar('all');
+      await waitStatus(new RegExp('^BLOCKED \\(' + (blockedStatusAt + 1) + ' of ' + total + '\\)'));
+      expect(await statusOf()).toContain('(' + (blockedStatusAt + 1) + ' of ' + total + '): ' + blockedStatus.name + ' - the server answered 403');
+      expect(await bar('count')).toMatchObject({ text: (blockedStatusAt - 2) + ' of ' + total + ' loaded - 3 blocked' });
+
+      await clickBar('all');
+      await waitStatus(/^Finished\. All |^Finished\. This device blocked /, 90_000);
+      expect(await statusOf()).toBe('Finished. This device blocked 3 of ' + total + ' files: '
+        + blockedSorted.map((entry) => entry.name).join(', ') + '. Tell Buffy these file names.');
+      expect(await page.evaluate(() => document.getElementById('nx-loadbar').shadowRoot.getElementById('status').className)).toContain('bad');
+      expect(await bar('count')).toMatchObject({ text: (total - 3) + ' of ' + total + ' loaded - 3 blocked' });
+      expect(await bar('next')).toMatchObject({ disabled: true });
+      expect(await bar('all')).toMatchObject({ disabled: true });
+      // With blocked files the fresh-page link says "try again", because a
+      // fresh page stops at the first blocked file.
+      expect(await bar('open')).toMatchObject({
+        hidden: false,
+        href: '/file-check.html?loaded=' + total,
+        text: 'Open fresh test page and try the first ' + total + ' files again',
+      });
+
+      // Every listed file was requested the right way: tag files with a
+      // request of their own kind, the others with a download that was
+      // compared, and the three blocked files as planned.
+      for (const entry of mainFiles) {
+        if (entry.external) continue;
+        const mine = requests.filter((item) => item.entry === entry);
+        const types = JSON.stringify(mine.map((item) => item.type));
+        if (entry === blockedScript) {
+          // The tag request fails. The site's own network guard may later
+          // fetch the same file to retry it; that is the page's doing.
+          expect(mine[0] && mine[0].type, entry.name).toBe('script');
+          expect(mine.every((item) => item.type === 'script' || item.type === 'fetch'), entry.name + ' ' + types).toBe(true);
+        } else if (entry === blockedPage || entry === blockedStatus) {
+          expect(types, entry.name).toBe('["fetch"]');
+        } else if (entry.attach) {
+          expect(mine.some((item) => item.type === typed[entry.kind]), entry.name + ' ' + types).toBe(true);
+          expect(mine.some((item) => item.type === 'fetch'), entry.name + ' ' + types).toBe(true);
+        } else {
+          expect(mine.some((item) => item.type === 'fetch'), entry.name + ' ' + types).toBe(true);
         }
-        restExpected.push({ base: site + entry.url, type: 'fetch', probe: false });
       }
-      expect(requested.slice(1 + secondExpected.length).map((item) => ({ base: baseOf(item.url), type: item.type, probe: item.probe }))).toEqual(restExpected);
-      const blockedNames = blockedSorted.map((entry) => entry.name);
-      await expect(status).toContainText('Finished. This device blocked 4 of ' + total + ' files: ' + blockedNames.join(', ') + '. Tell Buffy these file names.');
-      await expect(status).toHaveClass(/\bbad\b/);
-      for (const index of blockedIdx) {
-        await expect(page.locator('#nx-filecheck-row-' + index)).toContainText('BLOCKED');
-      }
-      for (let index = 0; index < total; index += 1) {
-        if (blockedIdx.includes(index)) continue;
-        await expect(page.locator('#nx-filecheck-row-' + index)).toContainText('Loaded');
-      }
+      expect(cdnRequests.length).toBeGreaterThan(0);
+      expect(cdnRequests.every((url) => url === external[0].url)).toBe(true);
       expect(state.pageErrors).toEqual([]);
       expect(unexpectedConsole()).toEqual([]);
+
+      // The page works like the home page after the files load: the library
+      // view shows game cards, and the profile pictures loaded.
+      await page.locator('#nav-games').click();
+      await expect(page.locator('.game-card').first()).toBeVisible();
+      expect(await page.evaluate(() => document.querySelectorAll('.game-card').length)).toBeGreaterThan(5);
+      expect(await page.locator('#welcome-text').textContent()).toBe('Hello, Guest');
+      const mediaLoaded = await page.evaluate(() => [...document.querySelectorAll('img.site-logo, #pfp-preview')].map((img) => img.complete && img.naturalWidth > 0));
+      expect(mediaLoaded).toEqual([true, true]);
+
+      // "Hide bar" gets the bar out of the way so the page can be used, and
+      // the small button brings it back.
+      const barVisibility = () => page.evaluate(() => {
+        const root = document.getElementById('nx-loadbar').shadowRoot;
+        const shown = (node) => Boolean(node.getClientRects().length);
+        return {
+          bar: shown(root.querySelector('.bar')),
+          pill: shown(root.getElementById('show')),
+          attr: document.documentElement.getAttribute('data-nx-loadbar'),
+          pad: getComputedStyle(document.body).paddingBottom,
+        };
+      });
+      expect(await barVisibility()).toMatchObject({ bar: true, pill: false, attr: 'open' });
+      await clickBar('min');
+      expect(await barVisibility()).toMatchObject({ bar: false, pill: true, attr: 'closed', pad: '0px' });
+      expect((await bar('show')).text).toBe('Show load test bar (' + (total - 3) + ' of ' + total + ' loaded, 3 blocked)');
+      await clickBar('show');
+      expect(await barVisibility()).toMatchObject({ bar: true, pill: false, attr: 'open' });
+
+      // The link opens a fresh page with the first files loaded: here the
+      // first five. Only those five files are requested (styles and the logo,
+      // no scripts yet). A separate browser window keeps the two pages' own
+      // requests apart.
+      const loadedContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const loadedRequests = [];
+      const loadedCdn = [];
+      const loadedOther = [];
+      await setupRoutes(loadedContext, loadedRequests, loadedCdn, loadedOther);
+      try {
+        const loadedPage = await loadedContext.newPage();
+        const loadedState = watchOfflinePage(loadedPage);
+        await loadedPage.goto(site + '/file-check.html?loaded=5', { waitUntil: 'commit' });
+        await loadedPage.waitForFunction(() => {
+          const root = document.getElementById('nx-loadbar') && document.getElementById('nx-loadbar').shadowRoot;
+          return Boolean(root) && /^Loaded file 5 of /.test(root.getElementById('status').textContent);
+        }, null, { timeout: 30_000 });
+        const loadedBar = await loadedPage.evaluate(() => {
+          const root = document.getElementById('nx-loadbar').shadowRoot;
+          const open = root.getElementById('open');
+          return {
+            status: root.getElementById('status').textContent,
+            count: root.getElementById('count').textContent,
+            openHidden: open.hidden,
+            openHref: open.getAttribute('href'),
+            openText: open.textContent,
+            allText: root.getElementById('all').textContent,
+          };
+        });
+        expect(loadedBar.status).toContain('Loaded file 5 of ' + total + ': ' + mainFiles[4].name);
+        expect(loadedBar.count).toBe('5 of ' + total + ' loaded');
+        expect(loadedBar.openHidden).toBe(false);
+        expect(loadedBar.openHref).toBe('/file-check.html?loaded=5');
+        expect(loadedBar.openText).toBe('Open fresh test page with the first 5 files loaded');
+        expect(loadedBar.allText).toBe('Load all the rest');
+        await loadedPage.waitForTimeout(300);
+        const firstFive = mainFiles.slice(0, 5);
+        for (const item of loadedRequests) expect(firstFive, item.path).toContain(item.entry);
+        for (const entry of firstFive) {
+          const mine = loadedRequests.filter((item) => item.entry === entry);
+          if (entry.attach) {
+            expect(mine.some((item) => item.type === typed[entry.kind]), entry.name).toBe(true);
+            expect(mine.some((item) => item.type === 'fetch'), entry.name).toBe(true);
+          } else {
+            expect(mine.map((item) => item.type), entry.name).toEqual(['fetch']);
+          }
+        }
+        expect(loadedCdn).toEqual([]);
+        expect(loadedOther).toEqual([]);
+        expect(loadedState.pageErrors).toEqual([]);
+      } finally {
+        await loadedContext.close();
+      }
 
       // The same address without "filecheck" is the normal offline page: no
-      // check page, and no main-site file requests.
-      const testedCount = requested.length;
+      // bar, no check, and no main-site file requests.
+      const testedCount = requests.length;
+      const testedCdn = cdnRequests.length;
       await page.goto(site + '/offline.html', { waitUntil: 'load' });
       await expect(page.locator('#heroSection')).toBeVisible();
-      await expect(page.locator('#nx-filecheck')).toHaveCount(0);
-      await expect(page.locator('#nx-filecheck-status')).toHaveCount(0);
+      await expect(page.locator('#nx-loadbar')).toHaveCount(0);
       await page.waitForTimeout(400);
-      expect(requested.length).toBe(testedCount);
+      expect(requests.length).toBe(testedCount);
+      expect(cdnRequests.length).toBe(testedCdn);
     } finally {
       await context.close();
     }
