@@ -132,7 +132,7 @@ open, and that early access games still show the member notice on the offline
 page. The fourth serves the offline file at `https://glaxyias.github.io/offline.html`
 and answers save-server requests locally. It checks that a clean load makes
 no request, that Import Save and Export Save on another host hand off to the
-offline page on `https://glaxyias.github.io/` and run them there, that Import Save
+offline page on `https://glaxyias.github.io/` and run there, that Import Save
 loads the cloud copy into the browser storage the games use, that Export Save
 uploads the saves under the same name, and that any other outside address is
 still refused. The fifth opens

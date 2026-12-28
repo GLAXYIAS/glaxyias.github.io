@@ -14,12 +14,16 @@
 # workflow, so the site is not deployed.
 #
 # After the strict production build, the offline file is built again from the
-# strict dist/ and copied to dist/offline.html. The workflow in the
-# glaeesas/glaeesas.github.io repository downloads that one file and serves it
-# as the only page on https://glaeesas.github.io/.
+# strict dist/ and copied to dist/offline.html. The same build writes
+# file-check.html (the optional file test that offline.html?filecheck opens),
+# staged at dist/file-check.html. The workflow in the
+# glaeesas/glaeesas.github.io repository downloads the one offline file and
+# serves it as the only page on https://glaeesas.github.io/.
 name: Deploy the Null X site to Pages
 
 on:
+  push:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -90,8 +94,10 @@ jobs:
       - name: Build the single-file offline copy from the production dist/
         run: npm run build:offline
 
-      - name: Stage the offline copy at /offline.html for the glaeesas.github.io workflow
-        run: cp dist-offline/index.html dist/offline.html
+      - name: Stage the offline copy at /offline.html and its file check page
+        run: |
+          cp dist-offline/index.html dist/offline.html
+          cp dist-offline/file-check.html dist/file-check.html
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
