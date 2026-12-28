@@ -27,17 +27,18 @@
  *     the games share, and run the same action there,
  *   - opened with ?filecheck (or #filecheck), the shim sends the browser to
  *     https://glaxyias.github.io/file-check.html. This script also writes
- *     that small page next to the offline file (file-check.html): it lists
- *     the files the full site loads from https://glaxyias.github.io/ in page
- *     order and tests them one at a time (a request of the file's own kind,
- *     then a cache-off download compared by size and SHA-256), so a file that
- *     a device blocks can be found. A normal open without that marker never
- *     leaves the offline page,
+ *     that page next to the offline file (file-check.html): the home page
+ *     HTML with every file held back (nothing loaded, nothing requested), and
+ *     a "Load next file" button that loads them one at a time for real from
+ *     https://glaxyias.github.io/ (or downloads and compares them when the
+ *     page does not use a tag), so a file that a device blocks can be found.
+ *     A normal open without that marker never leaves the offline page,
  *   - a Content-Security-Policy meta tag allows only inline styles/scripts,
  *     data: URLs, and connections to the save server's /save and /load
  *     paths, and blocks every other network connection as a second guard.
- *     file-check.html has its own policy that allows only the site's own
- *     files; the offline page itself never connects there.
+ *     file-check.html has its own policy that allows the site's files and
+ *     the Font Awesome style sheet from cdnjs, and turns frames and workers
+ *     off; the offline page itself never connects there.
  *
  * Usage: node scripts/build-offline.mjs [--dist <dir>] [--out <file>]
  */
@@ -80,6 +81,8 @@ const CHECK_SCRIPT_FILE = path.join(ROOT, 'scripts', 'offline-filecheck.js');
 const CHECK_OUT_FILE = path.join(path.dirname(OUT_FILE), 'file-check.html');
 const FA_VERSION = '6.4.0';
 const FA_BASE = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FA_VERSION}/`;
+// The one other site the home page's HTML loads a style sheet from.
+const EXTERNAL_STYLE_ORIGIN = new URL(FA_BASE).origin;
 const FONT_AWESOME = {
   css: { file: 'css/all.min.css', sha256: '1edb1725a9ea8ca4dcf2f5508cee183218aa1685e47c1b23056717f754f58ebf' },
   fonts: {
@@ -344,7 +347,9 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
   const list = [];
   const seen = new Set();
 
-  function addRef(ref, kind, baseDir) {
+  // attach: true only for files the home page HTML itself loads with a tag;
+  // later and on-demand files are only downloaded and compared.
+  function addRef(ref, kind, baseDir, attach) {
     const raw = String(ref == null ? '' : ref).trim();
     if (!raw || raw.charAt(0) === '#') return;
     // Files on other sites (Font Awesome, Pyodide, ...) are not part of this check.
@@ -376,6 +381,7 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
       path: rel,
       name: '/' + rel,
       kind,
+      attach: Boolean(attach),
       bytes: bytes.length,
       sha256: sha256(bytes),
     });
@@ -389,13 +395,16 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
         if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(refUrl)) continue;
         const font = /\.(?:woff2?|ttf|otf|eot)(?:[?#]|$)/i.test(refUrl);
         const image = /\.(?:svg|png|jpe?g|gif|webp|ico|avif|bmp)(?:[?#]|$)/i.test(refUrl);
-        addRef(refUrl, font ? 'font' : image ? 'image' : 'data', path.posix.dirname(rel));
+        addRef(refUrl, font ? 'font' : image ? 'image' : 'data', path.posix.dirname(rel), false);
       }
     }
   }
 
   function addTags(html, baseDir) {
     if (!html) return;
+    // Tags inside the home page load for real; tags of the calculator page,
+    // which is not attached, are only downloaded and compared.
+    const attach = baseDir === '';
     const tagRe = /<(script|link|img|iframe|source)\b([^>]*)>/gi;
     let match;
     while ((match = tagRe.exec(html))) {
@@ -403,13 +412,15 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
       const attrs = match[2];
       if (tag === 'script') {
         const src = attr(attrs, 'src');
-        if (src) addRef(src, 'script', baseDir);
+        if (src) addRef(src, 'script', baseDir, attach);
       } else if (tag === 'img' || tag === 'source') {
         const src = attr(attrs, 'src');
-        if (src) addRef(src, 'image', baseDir);
+        if (src) addRef(src, 'image', baseDir, attach);
       } else if (tag === 'iframe') {
+        // The calculator page is not attached (it would pull in its own files
+        // and the online Python code); it is only downloaded and compared.
         const src = attr(attrs, 'src');
-        if (src) addRef(src, 'frame', baseDir);
+        if (src) addRef(src, 'frame', baseDir, false);
       } else if (tag === 'link') {
         const href = attr(attrs, 'href');
         if (!href) continue;
@@ -424,7 +435,27 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
           else if (as === 'script') kind = 'script';
           else if (as === 'image') kind = 'image';
         }
-        if (kind) addRef(href, kind, baseDir);
+        if (!kind) continue;
+        if (/^(?:https?:)?\/\//i.test(href.trim())) {
+          // A style sheet on another site (Font Awesome on cdnjs) is loaded for
+          // real too, at its place in the page, but its bytes are not compared.
+          const abs = href.trim().startsWith('//') ? 'https:' + href.trim() : href.trim();
+          if (kind === 'style' && /^https:\/\//i.test(abs) && !seen.has('ext:' + abs)) {
+            seen.add('ext:' + abs);
+            list.push({
+              url: abs,
+              path: null,
+              name: abs.replace(/^https?:\/\//, '') + ' (another site)',
+              kind: 'style',
+              attach: true,
+              external: true,
+              bytes: 0,
+              sha256: '',
+            });
+          }
+          continue;
+        }
+        addRef(href, kind, baseDir, attach);
       }
     }
   }
@@ -460,37 +491,44 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
       /* not a packed page: scan the HTML as it is */
     }
     addTags(scanHtml, 'math-lab');
-    addRef('graphing-engine.py', 'data', 'math-lab'); // fetched by math-lab/graphing.js
+    addRef('graphing-engine.py', 'data', 'math-lab', false); // fetched by math-lab/graphing.js
   }
 
   // 4. Files the page's scripts ask for after the page has loaded, or when the
-  //    profile popup or the theme/settings panel is opened.
-  addRef('/study-helper.js', 'worker', ''); // the service worker that site-helper.js registers
-  addRef('/study-tools/group-call-widget.js', 'script', ''); // loaded by site-helper.js
-  addRef('/student-profile/profile.js', 'script', '');
-  addRef('/preferences/preferences.html?nxmodal=1', 'data', '');
-  addRef('/preferences/preferences.js', 'script', '');
-  addRef('/preferences/backgrounds.css', 'style', '');
+  //    profile popup or the theme/settings panel is opened. These are only
+  //    downloaded and compared, never run in the load test page.
+  addRef('/study-helper.js', 'worker', '', false); // the service worker that site-helper.js registers
+  addRef('/study-tools/group-call-widget.js', 'script', '', false); // loaded by site-helper.js
+  addRef('/student-profile/profile.js', 'script', '', false);
+  addRef('/preferences/preferences.html?nxmodal=1', 'data', '', false);
+  addRef('/preferences/preferences.js', 'script', '', false);
+  addRef('/preferences/backgrounds.css', 'style', '', false);
 
   // 5. Files the page loads when a setting or menu asks for them (the same
   //    files the offline copy keeps in its embedded file map).
   for (const rel of DYNAMIC_FILES) {
     const kind = /\.(?:svg|png|jpe?g|gif|webp|ico|avif|bmp)$/i.test(rel) ? 'image' : /\.json$/i.test(rel) ? 'data' : 'script';
-    addRef('/' + rel, kind, '');
+    addRef('/' + rel, kind, '', false);
   }
 
   return list;
 }
 
-/* The small page that offline.html?filecheck opens. It has its own security
- * policy (the offline page keeps its strict one), the file list, and
- * scripts/offline-filecheck.js inlined. */
+/* The "load test" page that offline.html?filecheck opens. Like the offline
+ * page it uses the home page HTML, but no file is inlined and none is loaded
+ * at start: every stylesheet, script, picture, font, and frame the home page
+ * asks for is held back in window.LOAD_TEST_FILES. Pressing "Load next file"
+ * loads the next file for real from https://glaxyias.github.io/ the way the
+ * home page's HTML loads it (or downloads and compares it for files the page
+ * does not load through a tag). It has its own security policy (the offline
+ * page keeps its strict one). */
 const FILE_CHECK_CSP = [
   "default-src 'none'",
   `script-src 'unsafe-inline' ${FULL_SITE_ORIGIN}`,
-  `style-src 'unsafe-inline' ${FULL_SITE_ORIGIN}`,
-  `img-src ${FULL_SITE_ORIGIN}`,
-  `font-src ${FULL_SITE_ORIGIN}`,
+  `style-src 'unsafe-inline' ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN}`,
+  `img-src ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN} data:`,
+  `font-src ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN} data:`,
+  `media-src ${FULL_SITE_ORIGIN}`,
   `connect-src ${FULL_SITE_ORIGIN}`,
   "frame-src 'none'",
   "worker-src 'none'",
@@ -499,63 +537,74 @@ const FILE_CHECK_CSP = [
   "form-action 'none'",
 ].join('; ');
 
-function buildFileCheckPage(mainFiles) {
+/* Returns the HTML with every tag that loads a file from the site made inert
+ * and tied to its entry in the list (data-nx-file): style sheet and font
+ * links keep their address in data-nx-href, pictures in data-nx-src, scripts
+ * are removed (the page script makes a new tag when its turn comes), and
+ * frames get no address. Inline scripts and styles stay: they are part of
+ * the HTML. */
+function holdBackTags(html, mainFiles) {
+  const byPath = new Map();
+  const byUrl = new Map();
+  mainFiles.forEach((entry, i) => {
+    if (entry.path) byPath.set(entry.path, i);
+    if (entry.external) byUrl.set(entry.url, i);
+  });
+  const base = FULL_SITE_ORIGIN + '/';
+  const absolute = (ref) => new URL(ref.trim(), base).href;
+  const withoutAttr = (attrs, name) => attrs.replace(new RegExp(`\\s${name}\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s>]+)`, 'i'), '');
+
+  let out = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrs) => {
+    if (attr(attrs, 'src') === null) return full;
+    return '';
+  });
+  out = out.replace(/<link\b([^>]*)>/gi, (full, attrs) => {
+    const href = attr(attrs, 'href');
+    if (href === null) return full;
+    const rels = (attr(attrs, 'rel') || '').toLowerCase().split(/\s+/);
+    if (rels.includes('icon')) return '<link rel="icon" href="data:,">';
+    if (!(rels.includes('stylesheet') || rels.includes('preload'))) return full;
+    const raw = href.trim();
+    let index = -1;
+    let abs = raw;
+    if (/^(?:https?:)?\/\//i.test(raw)) {
+      abs = raw.startsWith('//') ? 'https:' + raw : raw;
+      if (byUrl.has(abs)) index = byUrl.get(abs);
+    } else {
+      const rel = localRel(raw);
+      if (rel && byPath.has(rel)) index = byPath.get(rel);
+      abs = absolute(raw);
+    }
+    if (index === -1) return full;
+    return `<link${withoutAttr(attrs, 'href')} data-nx-file="${index}" data-nx-href="${escapeAttr(abs)}">`;
+  });
+  out = out.replace(/<img\b([^>]*)>/gi, (full, attrs) => {
+    const src = attr(attrs, 'src');
+    if (src === null) return full;
+    const rel = localRel(src);
+    if (!rel || !byPath.has(rel)) return full;
+    return `<img${withoutAttr(attrs, 'src')} data-nx-file="${byPath.get(rel)}" data-nx-src="${escapeAttr(absolute(src))}">`;
+  });
+  out = out.replace(/<iframe\b([^>]*)>/gi, (full, attrs) => {
+    if (attr(attrs, 'src') === null) return full;
+    return `<iframe${withoutAttr(attrs, 'src')} data-nx-hold="1">`;
+  });
+  return out;
+}
+
+function buildFileCheckPage(payload, mainFiles) {
   const checker = fs.readFileSync(CHECK_SCRIPT_FILE, 'utf8');
   if (checker.includes('__NX_OFFLINE_')) throw new Error('scripts/offline-filecheck.js still has a placeholder');
-  const script = `var MAIN_FILES = ${JSON.stringify(mainFiles)};\n${checker.trim()}`;
-  validateScript(script, 'file check page script');
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="${escapeAttr(FILE_CHECK_CSP)}">
-<meta name="robots" content="noindex">
-<title>File check for this device - Null X</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px 16px 48px; background: #0e0916; color: #f1eaff; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
-  .box { max-width: 860px; margin: 0 auto; }
-  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; color: #ffb35c; }
-  p { margin: 0 0 12px; color: #d9cff0; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
-  button { font: inherit; font-weight: 700; padding: 14px 22px; border-radius: 12px; border: 0; background: #ff8a00; color: #1b0e00; cursor: pointer; }
-  button.ghost { background: #2a1e3d; color: #f1eaff; }
-  button:disabled { opacity: .45; cursor: default; }
-  .status { margin: 16px 0; padding: 14px 16px; border-radius: 12px; border: 2px solid #4b3a6b; background: #1a1026; font-size: 18px; font-weight: 700; word-break: break-word; }
-  .status.good { border-color: #46c27a; background: #10261a; color: #d4ffe4; }
-  .status.bad { border-color: #ff6b6b; background: #3a1218; color: #ffd4d4; }
-  ol { list-style: none; margin: 18px 0 0; padding: 0; }
-  li { padding: 7px 10px; border-bottom: 1px solid #2a1e3d; font-size: 14px; word-break: break-word; }
-  li .num, li .kind, li .res { color: #a999c7; }
-  li.now { background: #1f1730; }
-  li.ok .res { color: #6fe09a; }
-  li.bad { background: #2a1218; }
-  li.bad .res { color: #ff8f8f; }
-  .note { font-size: 13px; color: #a999c7; margin-top: 18px; }
-  a { color: #ffb35c; }
-</style>
-</head>
-<body>
-<div class="box">
-  <h1>File check for this device</h1>
-  <p>This tests the files that the main site loads from ${FULL_SITE_ORIGIN.replace(/^https?:\/\//, '')}, one file at a time. For each file it says if this device loaded the real file or blocked it.</p>
-  <div class="status" id="nx-filecheck-status">Loading the list...</div>
-  <div class="row">
-    <button type="button" id="nx-filecheck-next">Test next file</button>
-    <button type="button" id="nx-filecheck-all" class="ghost">Test all the rest</button>
-  </div>
-  <ol id="nx-filecheck-list"></ol>
-  <p class="note">If every file says Loaded here but the main page still fails on this device, tell Buffy that too.</p>
-  <p class="note">A normal open of the offline page does not show this check. It opens only from the offline page with filecheck in the address.</p>
-  <p><a href="/offline.html">Open the normal offline page</a></p>
-</div>
-<script>
-${escapeInlineScript(script)}
-</script>
-</body>
-</html>
-`;
+  const script = `var LOAD_TEST_FILES = ${JSON.stringify(mainFiles)};\n${checker.trim()}`;
+  validateScript(script, 'load test page script');
+  let head = holdBackTags(payload.m, mainFiles) + '\n' + holdBackTags(payload.d, mainFiles);
+  const body = holdBackTags(payload.h, mainFiles);
+  const charsetTag = /<meta\s+charset=["']?utf-8["']?\s*\/?>/i.exec(head);
+  const cspTag = `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(FILE_CHECK_CSP)}">`;
+  if (charsetTag) head = head.replace(charsetTag[0], `${charsetTag[0]}\n${cspTag}`);
+  else head = `${cspTag}\n${head}`;
+  const barCss = '<style data-nx-loadbar-css="1">html[data-nx-loadbar="open"] body{padding-bottom:calc(var(--nx-loadbar-h, 212px) + 19px) !important}</style>';
+  return `<!DOCTYPE html>\n<html lang="en">\n<head>\n${head}\n${barCss}\n</head>\n<body>\n<div id="nx-loadbar"></div>\n${body}\n<script>\n${escapeInlineScript(script)}\n</script>\n</body>\n</html>\n`;
 }
 
 async function main() {
@@ -730,7 +779,7 @@ async function main() {
   const shim = buildShim(embedded);
   validateScript(shim, 'offline runtime shim');
   const mainFiles = collectMainSiteFiles(headMarkup, headScripts, bodyHtml);
-  const fileCheckHtml = buildFileCheckPage(mainFiles);
+  const fileCheckHtml = buildFileCheckPage({ m: headMarkup, d: headScripts, h: bodyHtml }, mainFiles);
 
   /* ---- assemble ---- */
   const charsetTag = /<meta\s+charset=["']?utf-8["']?\s*\/?>/i.exec(head);
@@ -778,7 +827,7 @@ async function main() {
 
   const sizeMb = (Buffer.byteLength(out) / (1024 * 1024)).toFixed(2);
   console.log(`Offline file: ${path.relative(ROOT, OUT_FILE)} (${sizeMb} MiB, ${Object.keys(embedded).length} runtime files embedded)`);
-  console.log(`File check page: ${path.relative(ROOT, CHECK_OUT_FILE)} (${mainFiles.length} main-site files listed)`);
+  console.log(`Load test page: ${path.relative(ROOT, CHECK_OUT_FILE)} (${mainFiles.length} files listed)`);
   for (const note of [...new Set(notes)]) console.log(`  note: ${note}`);
 }
 
