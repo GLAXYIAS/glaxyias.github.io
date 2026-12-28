@@ -392,7 +392,7 @@ test.describe('Null X offline single file', () => {
       // The security policy allows connections only to the save server's
       // /save and /load paths, and the page's fetch helper blocks the rest.
       const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-      expect(csp).toContain('connect-src ' + api + '/save ' + api + '/load');
+      expect(csp).toContain('connect-src ' + api + '/save ' + api + '/load;');
       expect(csp).not.toContain("connect-src 'none'");
 
       // A clean load still makes no request outside the page itself, including
@@ -487,6 +487,206 @@ test.describe('Null X offline single file', () => {
     } finally {
       await context.close();
       await close();
+    }
+  });
+
+  test('the file check opens from offline.html and tests the main site files one at a time', async ({ browser }) => {
+    test.setTimeout(180_000);
+    // offline.html?filecheck sends the browser to file-check.html, which tests
+    // the files the main site loads from https://glaxyias.github.io/ one at a
+    // time: first a request of the file's own kind (a preload), then a download
+    // compared with the real dist/ bytes. This test answers every request
+    // itself: most with the real dist/ bytes, four the way a blocking device
+    // answers (a failed request, a blocker that refuses only the script-kind
+    // request, a block page with the same number of other bytes, and an error
+    // status). It never touches the real site.
+    const api = 'https://apithingy.jlsniperelite4.workers.dev';
+    const site = 'https://glaxyias.github.io';
+    const offlineHtml = fs.readFileSync(OFFLINE_FILE, 'utf8');
+    const checkHtml = fs.readFileSync(path.join(ROOT, 'dist-offline', 'file-check.html'), 'utf8');
+    const manifestMatch = checkHtml.match(/var MAIN_FILES = (\[.*?\]);\n/);
+    expect(manifestMatch).not.toBeNull();
+    const mainFiles = JSON.parse(manifestMatch[1]);
+    const total = mainFiles.length;
+    expect(total).toBeGreaterThan(20);
+    expect(mainFiles[0]).toMatchObject({ url: '/', path: 'index.html', kind: 'page' });
+    const paths = mainFiles.map((entry) => entry.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain('study-helper.js');
+    expect(paths).toContain('study-tools/site-helper.js');
+    expect(paths).toContain('typefaces/study-text.woff2');
+    expect(paths).toContain('student-profile/profile.js');
+    expect(paths).toContain('preferences/backgrounds.css');
+    // A preload's kind, and the request type the browser reports for it.
+    const preloadTypes = { script: 'script', worker: 'script', style: 'stylesheet', font: 'font', image: 'image' };
+    const ofKind = (kind) => mainFiles.filter((entry) => entry.kind === kind && entry.url !== '/');
+    const blockedNet = ofKind('script')[0];
+    const blockedType = ofKind('style')[1];
+    const blockedPage = ofKind('data')[0];
+    const blockedStatus = ofKind('data')[1];
+    expect(blockedNet && blockedType && blockedPage && blockedStatus).toBeTruthy();
+    // The finished summary lists the blocked files in the order they were tested.
+    const blockedSorted = [blockedNet, blockedType, blockedPage, blockedStatus].sort(
+      (a, b) => mainFiles.indexOf(a) - mainFiles.indexOf(b)
+    );
+    const blockedIdx = blockedSorted.map((entry) => mainFiles.indexOf(entry));
+    // A typed request that is refused stops the test for that file: no download follows.
+    const probeRefused = new Set([blockedNet, blockedType]);
+    const contentTypes = {
+      '.css': 'text/css',
+      '.js': 'text/javascript',
+      '.mjs': 'text/javascript',
+      '.json': 'application/json',
+      '.html': 'text/html; charset=utf-8',
+      '.woff2': 'font/woff2',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+      '.jpeg': 'image/jpeg',
+      '.jpg': 'image/jpeg',
+      '.py': 'text/x-python',
+    };
+    const readReal = (entry) => fs.readFileSync(path.join(ROOT, 'dist', entry.path));
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const requested = [];
+    const unexpectedRequests = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    await context.route(/^https:\/\/glaxyias\.github\.io\//, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.pathname === '/offline.html') {
+        await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: offlineHtml });
+        return;
+      }
+      if (url.pathname === '/file-check.html') {
+        await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: checkHtml });
+        return;
+      }
+      const entry = mainFiles.find((item) => url.pathname === item.url.split('?')[0]);
+      if (!entry) {
+        unexpectedRequests.push(request.url());
+        await route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' });
+        return;
+      }
+      const probe = url.searchParams.has('nxcheck');
+      requested.push({ url: request.url(), type: request.resourceType(), probe });
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        if (entry === blockedNet) {
+          await route.abort('blockedbyclient');
+        } else if (entry === blockedType && probe) {
+          // A blocker that refuses only script-kind requests still lets the
+          // download through; the typed request must be the one that catches it.
+          await route.abort('blockedbyclient');
+        } else if (entry === blockedPage) {
+          // A block page with exactly as many bytes as the real file.
+          const real = readReal(entry);
+          const page = Buffer.alloc(real.length, 0x20);
+          page.write('<!doctype html><h1>Blocked on this device</h1>', 0, 'utf8');
+          await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page });
+        } else if (entry === blockedStatus) {
+          await route.fulfill({ status: 403, contentType: 'text/html; charset=utf-8', body: 'Forbidden' });
+        } else {
+          const type = contentTypes[path.extname(entry.path).toLowerCase()] || 'application/octet-stream';
+          await route.fulfill({ status: 200, contentType: type, body: readReal(entry) });
+        }
+      } finally {
+        inFlight -= 1;
+      }
+    });
+    try {
+      const page = await context.newPage();
+      const state = watchOfflinePage(page);
+      // The failed and refused test requests log browser network messages;
+      // the weather message is the offline page's own allowed one.
+      const unexpectedConsole = () => state.consoleErrors.filter(
+        (text) => !/^Failed to load resource: /.test(text) && !ALLOWED_CONSOLE_ERRORS.some((re) => re.test(text))
+      );
+      const baseOf = (raw) => {
+        const url = new URL(raw);
+        url.searchParams.delete('nxcheck');
+        return url.toString();
+      };
+      await page.goto(site + '/offline.html?filecheck=1', { waitUntil: 'commit' });
+      await expect(page).toHaveURL(site + '/file-check.html');
+      const status = page.locator('#nx-filecheck-status');
+      await expect(status).toContainText('No files tested yet (0 of ' + total + ')');
+      // The check page has its own policy that allows only the site's own files.
+      const checkCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+      expect(checkCsp).toContain("default-src 'none'");
+      expect(checkCsp).toContain("script-src 'unsafe-inline' " + site);
+      expect(checkCsp).toContain("style-src 'unsafe-inline' " + site);
+      expect(checkCsp).toContain('img-src ' + site);
+      expect(checkCsp).toContain('font-src ' + site);
+      expect(checkCsp).toContain('connect-src ' + site);
+      expect(checkCsp).not.toContain(api);
+
+      // Opening the check page requests nothing until a button is pressed.
+      await page.waitForTimeout(400);
+      expect(requested).toEqual([]);
+      expect(unexpectedRequests).toEqual([]);
+      expect(state.pageErrors).toEqual([]);
+      expect(unexpectedConsole()).toEqual([]);
+
+      // One press tests exactly one file: the main page itself first.
+      await page.locator('#nx-filecheck-next').click();
+      await expect(status).toContainText('Loaded fine (1 of ' + total + '): index.html (the main page)');
+      await expect(page.locator('#nx-filecheck-row-0')).toContainText('Loaded');
+      expect(requested).toEqual([{ url: site + '/', type: 'fetch', probe: false }]);
+
+      // The next press tests only the next file. Files of a typed kind get a
+      // request of their own kind first (here a picture), then the download.
+      await page.locator('#nx-filecheck-next').click();
+      const second = mainFiles[1];
+      await expect(status).toContainText('(2 of ' + total + '): ' + second.name);
+      const secondExpected = [];
+      if (preloadTypes[second.kind]) secondExpected.push({ base: site + second.url, type: preloadTypes[second.kind], probe: true });
+      secondExpected.push({ base: site + second.url, type: 'fetch', probe: false });
+      expect(requested.slice(1).map((item) => ({ base: baseOf(item.url), type: item.type, probe: item.probe }))).toEqual(secondExpected);
+      if (preloadTypes[second.kind]) expect(requested[1].url).toContain('nxcheck=');
+
+      // "Test all the rest" tests the remaining files one at a time and keeps
+      // going after a blocked file, so every blocked file is listed.
+      await page.locator('#nx-filecheck-all').click();
+      await expect(status).toContainText('Finished.', { timeout: 90_000 });
+      expect(unexpectedRequests).toEqual([]);
+      expect(maxInFlight).toBe(1);
+      const restExpected = [];
+      for (let index = 2; index < total; index += 1) {
+        const entry = mainFiles[index];
+        if (preloadTypes[entry.kind]) {
+          restExpected.push({ base: site + entry.url, type: preloadTypes[entry.kind], probe: true });
+          if (probeRefused.has(entry)) continue;
+        }
+        restExpected.push({ base: site + entry.url, type: 'fetch', probe: false });
+      }
+      expect(requested.slice(1 + secondExpected.length).map((item) => ({ base: baseOf(item.url), type: item.type, probe: item.probe }))).toEqual(restExpected);
+      const blockedNames = blockedSorted.map((entry) => entry.name);
+      await expect(status).toContainText('Finished. This device blocked 4 of ' + total + ' files: ' + blockedNames.join(', ') + '. Tell Buffy these file names.');
+      await expect(status).toHaveClass(/\bbad\b/);
+      for (const index of blockedIdx) {
+        await expect(page.locator('#nx-filecheck-row-' + index)).toContainText('BLOCKED');
+      }
+      for (let index = 0; index < total; index += 1) {
+        if (blockedIdx.includes(index)) continue;
+        await expect(page.locator('#nx-filecheck-row-' + index)).toContainText('Loaded');
+      }
+      expect(state.pageErrors).toEqual([]);
+      expect(unexpectedConsole()).toEqual([]);
+
+      // The same address without "filecheck" is the normal offline page: no
+      // check page, and no main-site file requests.
+      const testedCount = requested.length;
+      await page.goto(site + '/offline.html', { waitUntil: 'load' });
+      await expect(page.locator('#heroSection')).toBeVisible();
+      await expect(page.locator('#nx-filecheck')).toHaveCount(0);
+      await expect(page.locator('#nx-filecheck-status')).toHaveCount(0);
+      await page.waitForTimeout(400);
+      expect(requested.length).toBe(testedCount);
+    } finally {
+      await context.close();
     }
   });
 });
