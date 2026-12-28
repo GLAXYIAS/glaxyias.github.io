@@ -22,7 +22,11 @@
  *     nullx-games repository first and from the Cloudflare R2 bucket as a
  *     backup, instead of opening a missing file on this copy's host,
  *   - shows a short note for links and sidebar buttons that lead to pages
- *     which are not part of the one-file copy.
+ *     which are not part of the one-file copy,
+ *   - when the address carries "filecheck" (offline.html?filecheck or
+ *     #filecheck), sends the browser to https://glaxyias.github.io/file-check.html,
+ *     the small page that checks the full site's files one at a time. A
+ *     normal load without that marker never leaves the offline page.
  */
 (function () {
   'use strict';
@@ -34,6 +38,17 @@
   var ON_MAIN_SITE = false;
   try { ON_MAIN_SITE = location.origin === SITE_ORIGIN; } catch (e) {}
   var cache = {};
+
+  /* The file check is opt-in through the address. Nothing else turns it on.
+     The check page lives on the main site, which is where the files it tests
+     live too. A normal open never has this marker and stays here. */
+  var FILE_CHECK = false;
+  try {
+    FILE_CHECK = /[?&]filecheck(?:=|&|$)/.test(location.search) || /^#filecheck(?:&|$)/.test(location.hash);
+  } catch (e) {}
+  if (FILE_CHECK) {
+    try { window.location.replace(SITE_ORIGIN + '/file-check.html'); } catch (e) {}
+  }
 
   /* Games open on the full site in this tab. The page's about:blank game-tab
      launcher would treat that full-site address as another site and wrap the
