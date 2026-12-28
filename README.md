@@ -117,7 +117,7 @@ checks:
 The tests never open game URLs, so the service worker and its game downloads
 from the storage bucket are not exercised by the smoke run.
 
-`scripts/tests/offline.spec.mjs` has four tests. The first opens
+`scripts/tests/offline.spec.mjs` has five tests. The first opens
 `dist-offline/index.html` from `file://`, aborts anything that is not the local
 file or an embedded `data:` URL, and checks the same kind of home page loading
 and interactions plus that no network request is made. The second serves only
@@ -132,10 +132,21 @@ open, and that early access games still show the member notice on the offline
 page. The fourth serves the offline file at `https://glaxyias.github.io/offline.html`
 and answers save-server requests locally. It checks that a clean load makes
 no request, that Import Save and Export Save on another host hand off to the
-offline page on `https://glaxyias.github.io/` and run there, that Import Save
+offline page on `https://glaxyias.github.io/` and run them there, that Import Save
 loads the cloud copy into the browser storage the games use, that Export Save
 uploads the saves under the same name, and that any other outside address is
-still refused.
+still refused. The fifth opens
+`https://glaxyias.github.io/offline.html?filecheck=1`, checks that it moves to
+`https://glaxyias.github.io/file-check.html`, and answers the main-site file
+requests itself. It checks that opening the check page makes no request, that
+one press of "Test next file" tests only the next file from
+`https://glaxyias.github.io/` (a request of the file's own kind first, then a
+download), and that "Test all the rest" tests every listed file one at a time.
+It also checks the four files the test blocks (a failed request, a blocker
+that refuses only the script-kind request, a block page with the same number
+of other bytes, and an error status) while marking the rest loaded, and that
+the same address without `filecheck` is the normal offline page with no panel
+and no file requests.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -209,12 +220,33 @@ no network access.
   Service-worker registration is blocked, and any old root service worker
   left on the host is unregistered (the main site's `/study-helper.js`
   worker is kept).
+- File check for a device that blocks the full site: open
+  https://glaxyias.github.io/offline.html?filecheck (or add `?filecheck` to
+  a downloaded copy). The offline page sends the browser to
+  https://glaxyias.github.io/file-check.html, a small page written next to
+  the offline file by `npm run build:offline` and deployed at
+  `/file-check.html`. It lists the files the home page loads from
+  https://glaxyias.github.io/ in page order (the page itself, stylesheets,
+  scripts, fonts, pictures, the calculator page, the service worker, and the
+  files menus and popups load later). "Test next file" makes a request of the
+  next file's own kind first (a preload as a script, style sheet, font, or
+  picture, which does not run or show the file), then downloads it with the
+  cache off and compares the reply with the copy built into the list (size
+  and SHA-256), one file at a time; "Test all the rest" does the same for
+  every remaining file. A file is marked Loaded when the real file arrived,
+  or BLOCKED when the request failed, got an error status, or got other bytes
+  (for example a block page). The finished page lists the blocked file names.
+  Files on other sites (Font Awesome, the calculator's Pyodide code) are not
+  checked. file-check.html has its own security policy that allows only the
+  site's own files; the offline page keeps its strict policy and a normal
+  open without `filecheck` makes no file-check request.
 
 The deploy workflow builds the offline file from the strict production
 `dist/`, copies it to `dist/offline.html` (served at
-https://glaxyias.github.io/offline.html), and uploads it with the rest of the
-site. The workflow in the `glaeesas/glaeesas.github.io` repository downloads
-that file and deploys it as the only file (`index.html`) on
+https://glaxyias.github.io/offline.html), copies its `file-check.html` page to
+`dist/file-check.html`, and uploads them with the rest of the site. The
+workflow in the `glaeesas/glaeesas.github.io` repository downloads that one
+file and deploys it as the only file (`index.html`) on
 https://glaeesas.github.io/.
 
 ## Deploy the production build
@@ -233,7 +265,8 @@ workflow**. The workflow:
    `SOURCE_DATE_EPOCH` set to the commit time. This builds the strict
    production `dist/` (only `glaxyias.github.io` is allowed).
 5. Removes the preview test output, runs `npm run build:offline` on the strict
-   `dist/` and copies the result to `dist/offline.html`.
+   `dist/`, and copies the result to `dist/offline.html` and the file check
+   page to `dist/file-check.html`.
 6. Uploads `dist/` with `actions/upload-pages-artifact` and publishes it with
    `actions/deploy-pages`.
 
