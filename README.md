@@ -137,16 +137,18 @@ loads the cloud copy into the browser storage the games use, that Export Save
 uploads the saves under the same name, and that any other outside address is
 still refused. The fifth opens
 `https://glaxyias.github.io/offline.html?filecheck=1`, checks that it moves to
-`https://glaxyias.github.io/file-check.html`, and answers the main-site file
-requests itself. It checks that opening the check page makes no request, that
-one press of "Test next file" tests only the next file from
-`https://glaxyias.github.io/` (a request of the file's own kind first, then a
-download), and that "Test all the rest" tests every listed file one at a time.
-It also checks the four files the test blocks (a failed request, a blocker
-that refuses only the script-kind request, a block page with the same number
-of other bytes, and an error status) while marking the rest loaded, and that
-the same address without `filecheck` is the normal offline page with no panel
-and no file requests.
+`https://glaxyias.github.io/file-check.html`, and answers every file request
+itself. It checks that opening the page loads nothing, that "Load next file"
+loads only the next file from `https://glaxyias.github.io/` the way the home
+page loads it (a script, a style sheet, a picture) and then compares the
+bytes that arrived, that "Load all the rest" loads every remaining file and
+stops at each blocked file (a failed script, a block page with the same
+number of other bytes, and an error status), that the page then names the
+blocked files and works like the home page (the library view shows game
+cards), that "Hide bar" gets the bar out of the way, and that `?loaded=5`
+starts a fresh page with the first five files loaded. It also checks that the
+same address without `filecheck` is the normal offline page with no bar and no
+file requests.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -220,26 +222,32 @@ no network access.
   Service-worker registration is blocked, and any old root service worker
   left on the host is unregistered (the main site's `/study-helper.js`
   worker is kept).
-- File check for a device that blocks the full site: open
+- File load test for a device that blocks the full site: open
   https://glaxyias.github.io/offline.html?filecheck (or add `?filecheck` to
   a downloaded copy). The offline page sends the browser to
-  https://glaxyias.github.io/file-check.html, a small page written next to
-  the offline file by `npm run build:offline` and deployed at
-  `/file-check.html`. It lists the files the home page loads from
-  https://glaxyias.github.io/ in page order (the page itself, stylesheets,
-  scripts, fonts, pictures, the calculator page, the service worker, and the
-  files menus and popups load later). "Test next file" makes a request of the
-  next file's own kind first (a preload as a script, style sheet, font, or
-  picture, which does not run or show the file), then downloads it with the
-  cache off and compares the reply with the copy built into the list (size
-  and SHA-256), one file at a time; "Test all the rest" does the same for
-  every remaining file. A file is marked Loaded when the real file arrived,
-  or BLOCKED when the request failed, got an error status, or got other bytes
-  (for example a block page). The finished page lists the blocked file names.
-  Files on other sites (Font Awesome, the calculator's Pyodide code) are not
-  checked. file-check.html has its own security policy that allows only the
-  site's own files; the offline page keeps its strict policy and a normal
-  open without `filecheck` makes no file-check request.
+  https://glaxyias.github.io/file-check.html, a page written next to the
+  offline file by `npm run build:offline` and deployed at `/file-check.html`.
+  It is the home page HTML with every style sheet, script, font, picture, and
+  the calculator page held back: nothing is loaded at start and nothing is
+  requested until a button is pressed. "Load next file" loads the next file
+  for real from https://glaxyias.github.io/ the way the home page loads it (a
+  style sheet link, a script tag, or a picture), so the page takes shape as
+  the files arrive. Files the page does not load with a tag (the
+  page itself, the calculator page, its Python code, the service worker, and
+  files that menus and popups open later) are downloaded with the cache off
+  and compared with the real file (size and SHA-256). After each file loads,
+  the same download checks the bytes that arrived. "Load all the rest" loads
+  every remaining file and stops at a file it cannot get. A file is marked
+  BLOCKED when the request failed, got an error status, or got other bytes
+  (for example a block page); the finished page names every blocked file.
+  After at least one file is loaded, a link opens a fresh page with the first
+  N files loaded, to test them again from the start. "Hide bar" gets the bar
+  out of the way so the page can be used. Font Awesome on cdnjs is loaded for
+  real, as the home page does, but from another site, so its bytes are not
+  compared. file-check.html has its own security policy that allows the
+  site's files and the Font Awesome style sheet, and turns frames and workers
+  off; the offline page keeps its strict policy and a normal open without
+  `filecheck` makes no file-check request.
 
 The deploy workflow builds the offline file from the strict production
 `dist/`, copies it to `dist/offline.html` (served at
