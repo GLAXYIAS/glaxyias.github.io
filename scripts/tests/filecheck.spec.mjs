@@ -226,18 +226,18 @@ test.describe('Null X offline single file', () => {
 
       await page.goto(site + '/offline.html?filecheck=1', { waitUntil: 'commit' });
       await expect(page).toHaveURL(site + '/file-check.html');
-      // The file test page has its own policy: the site's files, the Font
-      // Awesome style sheet on cdnjs, the calculator frame, and the two Save
-      // server paths; workers are still off.
+      // The file test page has its own wider policy so "Use the real site"
+      // can load the site's pages, chat, sign in, the Font Awesome style
+      // sheet, the calculator frame, and the save server. While that switch
+      // is off, the offline shim blocks every other request kind itself.
       const checkCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-      expect(checkCsp).toContain("default-src 'none'");
-      expect(checkCsp).toContain("script-src 'unsafe-inline' data: " + site);
-      expect(checkCsp).toContain("style-src 'unsafe-inline' data: " + site + ' ' + cdn);
-      expect(checkCsp).toContain('img-src data: ' + site + ' ' + cdn);
-      expect(checkCsp).toContain('font-src data: ' + site + ' ' + cdn);
-      expect(checkCsp).toContain('connect-src ' + site + ' https://apithingy.jlsniperelite4.workers.dev/save https://apithingy.jlsniperelite4.workers.dev/load');
-      expect(checkCsp).toContain('frame-src ' + site);
-      expect(checkCsp).toContain("worker-src 'none'");
+      expect(checkCsp).toContain("default-src 'self' data: blob: https:");
+      expect(checkCsp).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https:");
+      expect(checkCsp).toContain("style-src 'self' 'unsafe-inline' data: blob: https:");
+      expect(checkCsp).toContain("connect-src 'self' data: blob: https: wss:");
+      expect(checkCsp).toContain("worker-src 'self' blob:");
+      expect(checkCsp).toContain("object-src 'none'");
+      expect(checkCsp).toContain("form-action 'self' https:");
 
       // The page opens as the offline home page: the Files button is there,
       // every file is off, and nothing is requested.
@@ -319,6 +319,18 @@ test.describe('Null X offline single file', () => {
       expect(panel.rows[pageFontAt]).toMatchObject({ state: 'Off - using the offline copy' });
       expect(panel.rows[mainFiles.indexOf(profileEntry)]).toMatchObject({ state: 'Off - the offline copy does not use it' });
       expect(panel.rows[mainFiles.indexOf(workerEntry)]).toMatchObject({ state: 'Off - the offline copy does not use it' });
+      // The "Use the real site" connect switch starts off.
+      const siteBox = () => page.evaluate(() => {
+        const root = document.getElementById('nx-filemenu').shadowRoot;
+        const byId = (id) => root.getElementById(id);
+        return { cls: byId('site').className, state: byId('site-state').textContent, onHidden: byId('site-on').hidden, offHidden: byId('site-off').hidden };
+      });
+      expect(await siteBox()).toEqual({
+        cls: 'site',
+        state: 'Off - the offline copy. Turn on to use the real files from the site and connect like the main site.',
+        onHidden: false,
+        offHidden: true,
+      });
       await page.keyboard.press('Escape');
       expect((await panelState()).open).toBe(false);
 
