@@ -117,7 +117,9 @@ checks:
 The tests never open game URLs, so the service worker and its game downloads
 from the storage bucket are not exercised by the smoke run.
 
-`scripts/tests/offline.spec.mjs` has five tests. The first opens
+`scripts/tests/offline.spec.mjs` has four tests and
+`scripts/tests/filecheck.spec.mjs` has the fifth (both use the small shared
+helpers in `scripts/tests/offline-helpers.mjs`). The first opens
 `dist-offline/index.html` from `file://`, aborts anything that is not the local
 file or an embedded `data:` URL, and checks the same kind of home page loading
 and interactions plus that no network request is made. The second serves only
@@ -138,16 +140,22 @@ uploads the saves under the same name, and that any other outside address is
 still refused. The fifth opens
 `https://glaxyias.github.io/offline.html?filecheck=1`, checks that it moves to
 `https://glaxyias.github.io/file-check.html`, and answers every file request
-itself. It checks that opening the page loads nothing, that "Load next file"
-loads only the next file from `https://glaxyias.github.io/` the way the home
-page loads it (a script, a style sheet, a picture) and then compares the
-bytes that arrived, that "Load all the rest" loads every remaining file and
-stops at each blocked file (a failed script, a block page with the same
-number of other bytes, and an error status), that the page then names the
-blocked files and works like the home page (the library view shows game
-cards), that "Hide bar" gets the bar out of the way, and that `?loaded=5`
-starts a fresh page with the first five files loaded. It also checks that the
-same address without `filecheck` is the normal offline page with no bar and no
+itself. That page is the offline home page itself (the same built-in copies
+and offline shim) with a Files button instead of a load bar. It checks that
+the page opens with every file off, works like the offline page, and requests
+nothing; that the Files menu lists every file and its state; that "Turn on"
+for a style sheet or a once-embedded file reloads the page, downloads the
+real file from `https://glaxyias.github.io/`, compares it, and then lets the
+page use the real file (a style sheet link, a script tag, a picture, the
+font, the calculator frame, or a request passed to the site) in place of the
+built-in copy with no other file requested; that "Turn off" puts the built-in
+copy back with no request; that "Turn on all" with a blocking device (a
+failed request, a block page with the same number of other bytes, and an
+error status) turns on all but 3 files, names the 3 blocked files, keeps
+their built-in copies, and leaves a working page; that "Turn off" on a
+blocked file removes it from the list, and "Turn off all" puts every built-in
+copy back with no request. It also checks that the same address without
+`filecheck` is the normal offline page with no Files button, no bar, and no
 file requests.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
@@ -163,9 +171,11 @@ npm run test:smoke
 ```
 
 `npm run test:smoke` rebuilds `dist-offline/` from the current `dist/` and then
-runs both specs with `scripts/playwright.config.mjs`. Run a single spec with
+runs every spec in `scripts/tests/` with `scripts/playwright.config.mjs` (the
+smoke spec, `offline.spec.mjs`, and `filecheck.spec.mjs`). Run a single spec
+with
 `npx playwright test --config scripts/playwright.config.mjs scripts/tests/smoke.spec.mjs`
-(or `scripts/tests/offline.spec.mjs`).
+(or `scripts/tests/offline.spec.mjs` or `scripts/tests/filecheck.spec.mjs`).
 
 ## Offline single-file copy
 
@@ -222,32 +232,34 @@ no network access.
   Service-worker registration is blocked, and any old root service worker
   left on the host is unregistered (the main site's `/study-helper.js`
   worker is kept).
-- File load test for a device that blocks the full site: open
+- File test page for a device that blocks the full site: open
   https://glaxyias.github.io/offline.html?filecheck (or add `?filecheck` to
   a downloaded copy). The offline page sends the browser to
   https://glaxyias.github.io/file-check.html, a page written next to the
   offline file by `npm run build:offline` and deployed at `/file-check.html`.
-  It is the home page HTML with every style sheet, script, font, picture, and
-  the calculator page held back: nothing is loaded at start and nothing is
-  requested until a button is pressed. "Load next file" loads the next file
-  for real from https://glaxyias.github.io/ the way the home page loads it (a
-  style sheet link, a script tag, or a picture), so the page takes shape as
-  the files arrive. Files the page does not load with a tag (the
-  page itself, the calculator page, its Python code, the service worker, and
-  files that menus and popups open later) are downloaded with the cache off
-  and compared with the real file (size and SHA-256). After each file loads,
-  the same download checks the bytes that arrived. "Load all the rest" loads
-  every remaining file and stops at a file it cannot get. A file is marked
-  BLOCKED when the request failed, got an error status, or got other bytes
-  (for example a block page); the finished page names every blocked file.
-  After at least one file is loaded, a link opens a fresh page with the first
-  N files loaded, to test them again from the start. "Hide bar" gets the bar
-  out of the way so the page can be used. Font Awesome on cdnjs is loaded for
-  real, as the home page does, but from another site, so its bytes are not
-  compared. file-check.html has its own security policy that allows the
-  site's files and the Font Awesome style sheet, and turns frames and workers
-  off; the offline page keeps its strict policy and a normal open without
-  `filecheck` makes no file-check request.
+  It is the offline home page itself: the same built-in style sheets,
+  scripts, pictures, font, frame note, and offline shim, so it works at start
+  and makes no file request. A small "Files" button opens a menu that lists
+  every file the home page uses and says, for each one, whether the page is
+  using the offline copy or the real file. "Turn on" makes the page use the
+  real file from https://glaxyias.github.io/ the way the main site does: the
+  page reloads, downloads the file with the cache off, compares it with the
+  real file (size and SHA-256), and only then lets the page load it for real
+  (a style sheet link, a script tag, a picture, the font, the calculator
+  frame; for files the offline shim keeps embedded, the page's own request
+  goes to the site instead of the embedded copy). "Turn off" puts the
+  built-in copy back. "Turn on all" turns on every real file at once, and
+  "Turn off all" turns them all off again. A file is marked BLOCKED when its
+  download failed, got an error status, or got other bytes (for example a
+  block page); the page then names it in the menu, keeps using its built-in
+  copy, and still works. Font Awesome on cdnjs is loaded for real, as the
+  home page does, but from another site, so its bytes are not compared. The
+  service-worker file `/study-helper.js` is downloaded and compared only;
+  worker registration stays off. file-check.html has its own security policy
+  that allows the site's files, the Font Awesome style sheet, the calculator
+  frame from the site, and the two Save server paths; a normal open without
+  `filecheck` is the offline page with its strict policy, no Files button,
+  and no file-check request.
 
 The deploy workflow builds the offline file from the strict production
 `dist/`, copies it to `dist/offline.html` (served at
