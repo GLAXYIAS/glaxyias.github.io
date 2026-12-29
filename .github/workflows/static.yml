@@ -22,8 +22,9 @@
 name: Deploy the Null X site to Pages
 
 on:
-  push:
-    branches: ["main"]
+  # Paused while the file test page update is committed.
+  # push:
+  #   branches: ["main"]
   workflow_dispatch:
 
 permissions:
