@@ -38,10 +38,9 @@
  *   - a Content-Security-Policy meta tag allows only inline styles/scripts,
  *     data: URLs, and connections to the save server's /save and /load
  *     paths, and blocks every other network connection as a second guard.
- *     file-check.html has its own policy that allows the site's files, the
- *     Font Awesome style sheet on cdnjs, the calculator frame, and the two
- *     Save server paths, and turns workers off; the offline page itself
- *     never connects there.
+ *     file-check.html has its own policy that allows the sites the main page
+ *     uses; the offline page itself keeps its strict policy and never
+ *     connects there.
  *
  * Usage: node scripts/build-offline.mjs [--dist <dir>] [--out <file>]
  */
@@ -525,23 +524,26 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
  * scripts/offline-filecheck.js) lists every file the home page loads from
  * https://glaxyias.github.io/ and can turn each one on: the page reloads,
  * checks the real file's bytes, and loads it from the site the way the main
- * site does instead of the built-in copy. It has its own security policy
- * that allows the site's files, the Font Awesome style sheet on cdnjs, the
- * calculator frame, and the two Save server paths; the offline page itself
- * keeps its strict policy and never connects there. */
+ * site does instead of the built-in copy. "Use the real site" turns every
+ * file on and connects the page like the main site: links and buttons open
+ * the real pages, chat and sign in work, games open, and the site worker
+ * runs. While that switch is off, the offline shim keeps blocking every
+ * other address (fetch, XHR, sockets, forms, frames, workers) as before.
+ * Its security policy allows the sites the main page uses; the offline page
+ * itself keeps its strict policy and never connects there. */
 const FILE_CHECK_CSP = [
-  "default-src 'none'",
-  `script-src 'unsafe-inline' data: ${FULL_SITE_ORIGIN}`,
-  `style-src 'unsafe-inline' data: ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN}`,
-  `img-src data: ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN}`,
-  `font-src data: ${FULL_SITE_ORIGIN} ${EXTERNAL_STYLE_ORIGIN}`,
-  `media-src data: ${FULL_SITE_ORIGIN}`,
-  `connect-src ${FULL_SITE_ORIGIN} ${SAVE_API_PATHS.map((p) => SAVE_API_URL + p).join(' ')}`,
-  `frame-src ${FULL_SITE_ORIGIN}`,
-  "worker-src 'none'",
+  "default-src 'self' data: blob: https:",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https:",
+  "style-src 'self' 'unsafe-inline' data: blob: https:",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "connect-src 'self' data: blob: https: wss:",
+  "frame-src 'self' data: blob: https:",
+  "worker-src 'self' blob:",
   "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https:",
 ].join('; ');
 
 /* Builds file-check.html: the offline home page plus the Files menu. Every
@@ -699,7 +701,8 @@ function buildFileCheckPage(payload, mainFiles, faCss, shim, embedded) {
   if (checker.includes('__NX_OFFLINE_')) throw new Error('scripts/offline-filecheck.js still has a placeholder');
   const script = `var LOAD_TEST_FILES = ${JSON.stringify(mainFiles)};\n${checker.trim()}`;
   validateScript(script, 'file test page script');
-  const boot = 'window.__NX_FILE_TEST__ = { ok: {}, fetch: window.fetch ? window.fetch.bind(window) : null };';
+  const boot = 'window.__NX_FILE_TEST__ = { ok: {}, connect: false, fetch: window.fetch ? window.fetch.bind(window) : null };\n' +
+    'try { window.__NX_FILE_TEST__.connect = sessionStorage.getItem("nxFileTestConnect") === "1"; } catch (e) {}';
   const top = [
     `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(FILE_CHECK_CSP)}">`,
     `<meta name="nx-offline-copy" content="file-test">`,
