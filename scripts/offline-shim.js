@@ -25,8 +25,14 @@
  *     which are not part of the one-file copy,
  *   - when the address carries "filecheck" (offline.html?filecheck or
  *     #filecheck), sends the browser to https://glaxyias.github.io/file-check.html,
- *     the small page that checks the full site's files one at a time. A
- *     normal load without that marker never leaves the offline page.
+ *     the file test page (the offline home page with a Files menu that turns
+ *     single files on from the full site). A normal load without that marker
+ *     never leaves the offline page,
+ *   - on that file test page only (it sets window.__NX_FILE_TEST__), a file
+ *     whose path is in __NX_FILE_TEST__.ok is served from
+ *     https://glaxyias.github.io/ instead of the embedded copy or the empty
+ *     reply below, so the page uses the real file the way the main site does.
+ *     Without that marker (the normal offline page) nothing changes.
  */
 (function () {
   'use strict';
@@ -46,7 +52,7 @@
   try {
     FILE_CHECK = /[?&]filecheck(?:=|&|$)/.test(location.search) || /^#filecheck(?:&|$)/.test(location.hash);
   } catch (e) {}
-  if (FILE_CHECK) {
+  if (FILE_CHECK && !window.__NX_FILE_TEST__) {
     try { window.location.replace(SITE_ORIGIN + '/file-check.html'); } catch (e) {}
   }
 
@@ -112,8 +118,43 @@
   }
 
   function dataUrl(key) {
-    if (!cache[key]) cache[key] = 'data:' + mimeFor(key) + ';base64,' + FILES[key];
+    if (!cache[key]) {
+      // The emoji replacer copies itself into frames by cutting its own
+      // "study-tools/emoji-replacer.js" address off its script address and
+      // adding that path again. With a data: script address that makes an
+      // invalid frame address, so on the file test page give this one copy a
+      // fragment shaped like that path: the script bytes stay the same and a
+      // frame gets a valid data: address for the same copy.
+      var tail = testPage() && key === 'study-tools/emoji-replacer.js' ? '#' + key : '';
+      cache[key] = 'data:' + mimeFor(key) + ';base64,' + FILES[key] + tail;
+    }
     return cache[key];
+  }
+
+  /* The file test page (file-check.html) sets window.__NX_FILE_TEST__. Its
+     loader adds a path to __NX_FILE_TEST__.ok only after the real file was
+     downloaded from the full site with the cache off and matched the real
+     size and SHA-256. A file whose path is in that list is served from
+     https://glaxyias.github.io/ instead of the embedded copy (or the empty
+     reply the hooks below would use), so the page uses the real file just as
+     the main site does. Without that marker (the normal offline page) this
+     returns null every time. */
+  function testApproved(raw) {
+    var t = window.__NX_FILE_TEST__;
+    if (!t || !t.ok) return null;
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    var u;
+    try { u = new URL(s, SITE_ORIGIN + '/'); } catch (e) { return null; }
+    if (u.origin !== SITE_ORIGIN) return null;
+    var p = u.pathname;
+    try { p = decodeURIComponent(p); } catch (e) {}
+    p = p.replace(/^\/+/, '');
+    return t.ok[p] ? u.href : null;
+  }
+
+  function testPage() {
+    return Boolean(window.__NX_FILE_TEST__);
   }
 
   function lookup(url) {
@@ -127,8 +168,19 @@
     var s = String(raw == null ? '' : raw).trim();
     if (!s) return s;
     if (/^(?:data:|blob:|about:)/i.test(s)) return s;
+    var real = testApproved(s);
+    if (real) return real;
     var key = /^[a-z][a-z0-9+.-]*:/i.test(s) || s.indexOf('//') === 0 ? null : keyFor(s, 'image');
     return key ? dataUrl(key) : PLACEHOLDER;
+  }
+
+  /* A style sheet link the page sets: on the file test page a turned-on style
+     sheet (or a link to another site, the Font Awesome style sheet) keeps its
+     real address; everything else becomes the empty style sheet as before. */
+  function stylesheetHref(value) {
+    var real = testApproved(value);
+    if (!real && testPage() && /^https?:\/\//i.test(String(value).trim())) real = String(value).trim();
+    return real || 'data:text/css,';
   }
 
   function rewriteHtml(html) {
@@ -159,6 +211,8 @@
         enumerable: desc.enumerable,
         get: desc.get,
         set: function (value) {
+          var real = testApproved(value);
+          if (real) { desc.set.call(this, real); return; }
           var key = keyFor(value, 'data');
           desc.set.call(this, key ? dataUrl(key) : 'data:text/javascript,');
         }
@@ -200,7 +254,7 @@
       Element.prototype.setAttribute = function (name, value) {
         var n = String(name).toLowerCase();
         if (n === 'src' && this.tagName === 'IMG') value = assetUrl(value);
-        else if (n === 'href' && this.tagName === 'LINK' && /stylesheet/i.test(this.rel || '')) value = 'data:text/css,';
+        else if (n === 'href' && this.tagName === 'LINK' && /stylesheet/i.test(this.rel || '')) value = stylesheetHref(value);
         return origSetAttr.call(this, name, value);
       };
     }
@@ -211,7 +265,7 @@
         enumerable: linkDesc.enumerable,
         get: linkDesc.get,
         set: function (value) {
-          linkDesc.set.call(this, /stylesheet/i.test(this.rel || '') ? 'data:text/css,' : value);
+          linkDesc.set.call(this, /stylesheet/i.test(this.rel || '') ? stylesheetHref(value) : value);
         }
       });
     }
@@ -308,6 +362,8 @@
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || String(input);
       if (isSaveApiRequest(url)) return nativeFetch.call(window, input, init);
+      var real = testApproved(url);
+      if (real) return nativeFetch.call(window, typeof input === 'string' ? real : input, init);
       var hit = lookup(url);
       if (hit) {
         return Promise.resolve(new Response(hit.bytes, { status: 200, headers: { 'Content-Type': mimeFor(hit.key) } }));
