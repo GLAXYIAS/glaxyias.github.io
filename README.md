@@ -117,9 +117,10 @@ checks:
 The tests never open game URLs, so the service worker and its game downloads
 from the storage bucket are not exercised by the smoke run.
 
-`scripts/tests/offline.spec.mjs` has four tests and
-`scripts/tests/filecheck.spec.mjs` has the fifth (both use the small shared
-helpers in `scripts/tests/offline-helpers.mjs`). The first opens
+`scripts/tests/offline.spec.mjs` has four tests,
+`scripts/tests/filecheck.spec.mjs` has the fifth, and
+`scripts/tests/filecheck-site.spec.mjs` has the sixth (they use the small
+shared helpers in `scripts/tests/offline-helpers.mjs`). The first opens
 `dist-offline/index.html` from `file://`, aborts anything that is not the local
 file or an embedded `data:` URL, and checks the same kind of home page loading
 and interactions plus that no network request is made. The second serves only
@@ -156,7 +157,18 @@ their built-in copies, and leaves a working page; that "Turn off" on a
 blocked file removes it from the list, and "Turn off all" puts every built-in
 copy back with no request. It also checks that the same address without
 `filecheck` is the normal offline page with no Files button, no bar, and no
-file requests.
+file requests. The sixth answers every outside request locally and checks
+the "Use the real site" switch at the top of the Files menu: while it is off
+the page makes no request and `fetch`/XHR are refused; turning it on checks
+all 65 files, connects the page (the site worker `/study-helper.js` is
+registered and takes control, the weather, network-status and call-server
+requests go through the page's own scripts, Font Awesome loads from cdnjs),
+and makes the main-site buttons work (Settings opens the real settings page,
+Profile opens its panel, Calculator shows the real calculator frame, Tools
+shows its panel, Premium and Polls links open those pages, Communications
+opens the sign-in page for a guest and the chat room through the site worker
+for a chat name); turning it off returns to the offline copy, blocks
+requests again, and shows the offline note on links.
 
 Playwright is a test-only tool and is not part of the site build, so it is not
 listed in `package.json`. The deploy workflow installs the exact pinned runner
@@ -172,10 +184,11 @@ npm run test:smoke
 
 `npm run test:smoke` rebuilds `dist-offline/` from the current `dist/` and then
 runs every spec in `scripts/tests/` with `scripts/playwright.config.mjs` (the
-smoke spec, `offline.spec.mjs`, and `filecheck.spec.mjs`). Run a single spec
-with
+smoke spec, `offline.spec.mjs`, `filecheck.spec.mjs`, and
+`filecheck-site.spec.mjs`). Run a single spec with
 `npx playwright test --config scripts/playwright.config.mjs scripts/tests/smoke.spec.mjs`
-(or `scripts/tests/offline.spec.mjs` or `scripts/tests/filecheck.spec.mjs`).
+(or `scripts/tests/offline.spec.mjs`, `scripts/tests/filecheck.spec.mjs`, or
+`scripts/tests/filecheck-site.spec.mjs`).
 
 ## Offline single-file copy
 
@@ -255,11 +268,21 @@ no network access.
   copy, and still works. Font Awesome on cdnjs is loaded for real, as the
   home page does, but from another site, so its bytes are not compared. The
   service-worker file `/study-helper.js` is downloaded and compared only;
-  worker registration stays off. file-check.html has its own security policy
-  that allows the site's files, the Font Awesome style sheet, the calculator
-  frame from the site, and the two Save server paths; a normal open without
-  `filecheck` is the offline page with its strict policy, no Files button,
-  and no file-check request.
+  worker registration stays off. The top of the Files menu has a "Use the
+  real site" switch. "Turn on" under it turns all 65 files on, turns worker
+  registration back on, and reloads the page connected: the page then uses
+  the real files and also lets its own requests and links go through, so it
+  works like the main site (the site worker `/study-helper.js` registers and
+  takes control, chat opens through that worker, and the site's own server
+  requests, settings, profile, calculator, links, and buttons work). On the
+  live main site the Settings button opens an empty panel and the Calculator
+  button does nothing, so while connected these two open the real settings
+  page and the real calculator frame, and Tools shows its own panel instead
+  of the missing-file error. "Turn off" under it turns all files off and
+  reloads the plain offline copy. file-check.html has its own security policy
+  that allows the site's files and network use while connected; a normal
+  open without `filecheck` is the offline page with its strict policy, no
+  Files button, and no file-check request.
 
 The deploy workflow builds the offline file from the strict production
 `dist/`, copies it to `dist/offline.html` (served at
