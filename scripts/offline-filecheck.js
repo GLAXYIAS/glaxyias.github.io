@@ -23,6 +23,13 @@
  * The switches are kept in this tab (sessionStorage), so a reload remembers
  * them. "Turn off" puts the built-in copy back.
  *
+ * "Use the real site" is the connect switch. "Turn on" turns on every file
+ * and sets window.__NX_FILE_TEST__.connect (with a matching sessionStorage
+ * flag read before the page starts), so the page works like the main site:
+ * links and buttons open the real pages, chat and sign in work, games open,
+ * and the site worker runs. "Turn off" turns every file off and disconnects,
+ * back to the offline copy. Individual file switches do not change this.
+ *
  * Because files are attached after the page has loaded, scripts that wait for
  * DOMContentLoaded are helped: once that event has already fired, a listener
  * for it runs straight away instead of never.
@@ -30,8 +37,11 @@
 (function () {
   'use strict';
   var SITE = 'https://glaxyias.github.io';
+  var ON_SITE = false;
+  try { ON_SITE = location.origin === SITE; } catch (e) {}
   var TIMEOUT_MS = 20000;
   var STORE_KEY = 'nxFileTestOn';
+  var SITE_KEY = 'nxFileTestConnect';
   var files = Array.isArray(window.LOAD_TEST_FILES) ? window.LOAD_TEST_FILES : [];
   var total = files.length;
   var test = window.__NX_FILE_TEST__;
@@ -84,6 +94,10 @@
   }
   readOn();
 
+  function connected() {
+    return Boolean(test.connect) && ON_SITE;
+  }
+
   var onAt = [];
   var results = [];
   var running = false;
@@ -123,6 +137,14 @@
     '.panel[hidden]{display:none}',
     '.head{padding:10px 12px 8px;border-bottom:1px solid #3a2b55}',
     '.title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:#ffb35c;font-size:15px}',
+    '.site{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-radius:10px;border:2px solid #ff8a00;background:#1c1229}',
+    '.site.on{border-color:#46c27a;background:#10261a}',
+    '.siteinfo{flex:1 1 auto;min-width:0}',
+    '.sitetitle{font-weight:800;font-size:13.5px;color:#ffd7a8}',
+    '.site.on .sitetitle{color:#d4ffe4}',
+    '.sitestate{font-size:11.5px;color:#c9bfe0;margin-top:2px;word-break:break-word}',
+    '.site.on .sitestate{color:#9fe6b8}',
+    '.sitebtns{display:flex;gap:4px;flex:0 0 auto}',
     '.summary{margin-top:6px;padding:7px 9px;border-radius:8px;border:2px solid #4b3a6b;background:#1a1026;font-weight:700;word-break:break-word}',
     '.summary.good{border-color:#46c27a;background:#10261a;color:#d4ffe4}',
     '.summary.bad{border-color:#ff6b6b;background:#3a1218;color:#ffd4d4}',
@@ -149,6 +171,10 @@
     '<div class="panel" id="panel" hidden>',
     '  <div class="head">',
     '    <div class="title"><span>Files on this device</span><button type="button" class="ghost small" id="close">Close</button></div>',
+    '    <div class="site" id="site">',
+    '      <div class="siteinfo"><div class="sitetitle">Use the real site</div><div class="sitestate" id="site-state"></div></div>',
+    '      <div class="sitebtns"><button type="button" class="small" id="site-on">Turn on</button><button type="button" class="small ghost" id="site-off" hidden>Turn off</button></div>',
+    '    </div>',
     '    <div class="summary" id="summary"></div>',
     '    <div class="actions"><button type="button" class="small" id="on-all">Turn on all</button><button type="button" class="small ghost" id="off-all">Turn off all</button></div>',
     '  </div>',
@@ -160,6 +186,10 @@
   }
   var pill = el('files');
   var panel = el('panel');
+  var siteEl = el('site');
+  var siteState = el('site-state');
+  var siteOnBtn = el('site-on');
+  var siteOffBtn = el('site-off');
   var summaryEl = el('summary');
   var listEl = el('list');
   var closeBtn = el('close');
@@ -221,7 +251,8 @@
      checked (this page never loads them), and the calculator's own files are
      loaded by the calculator page. */
   function onText(entry) {
-    if (entry.kind === 'page' || entry.kind === 'worker') return 'On - checked. This page does not load it.';
+    if (entry.kind === 'worker') return connected() ? 'On - the page uses it for chat and games.' : 'On - checked. This page does not load it.';
+    if (entry.kind === 'page') return 'On - checked. This page does not load it.';
     if (entry.kind === 'frame' || entry.kind === 'font' || entry.attach) return 'On - real file from the site';
     if (entry.path && entry.path.indexOf('math-lab/') === 0) return 'On - checked. The calculator page loads it.';
     return 'On - checked. The page asks for it when needed.';
@@ -234,7 +265,8 @@
     r.act.disabled = false;
     r.off.hidden = true;
     if (!onAt[i]) {
-      r.state.textContent = entry.builtin === 'none' ? 'Off - the offline copy does not use it' : 'Off - using the offline copy';
+      if (entry.kind === 'worker' && connected()) r.state.textContent = 'Off - not checked. The real site still uses it for chat and games.';
+      else r.state.textContent = entry.builtin === 'none' ? 'Off - the offline copy does not use it' : 'Off - using the offline copy';
       r.state.className = 'fstate';
       r.act.textContent = 'Turn on';
     } else if (!results[i]) {
@@ -282,6 +314,16 @@
     }
   }
 
+  function renderSite() {
+    var on = connected();
+    siteEl.className = 'site' + (on ? ' on' : '');
+    siteState.textContent = on
+      ? 'On - uses the real files from the site. Links, chat, sign in, and all buttons work like the main site.'
+      : 'Off - the offline copy. Turn on to use the real files from the site and connect like the main site.';
+    siteOnBtn.hidden = on;
+    siteOffBtn.hidden = !on;
+  }
+
   function updateUi() {
     if (running) {
       pill.textContent = 'Files - loading...';
@@ -292,12 +334,34 @@
       if (c.blocked) parts.push(c.blocked + ' blocked');
       pill.textContent = 'Files' + (parts.length ? ' (' + parts.join(', ') + ')' : '');
     }
+    renderSite();
     for (var i = 0; i < total; i += 1) renderRow(i);
     renderSummary();
   }
 
   function reloadPage() {
     try { location.reload(); } catch (e) {}
+  }
+  function setConnected(on) {
+    try {
+      if (on) sessionStorage.setItem(SITE_KEY, '1');
+      else sessionStorage.removeItem(SITE_KEY);
+    } catch (e) {}
+    test.connect = Boolean(on);
+  }
+  /* "Use the real site": turn every file on and connect like the main site. */
+  function siteTurnOn() {
+    setConnected(true);
+    for (var i = 0; i < total; i += 1) onSet[files[i].url] = true;
+    writeOn();
+    reloadPage();
+  }
+  /* Back to the offline copy: disconnect and turn every file off. */
+  function siteTurnOff() {
+    setConnected(false);
+    onSet = {};
+    writeOn();
+    reloadPage();
   }
   function turnOff(at) {
     delete onSet[files[at].url];
@@ -317,6 +381,8 @@
   }
   pill.addEventListener('click', function () { panel.hidden = !panel.hidden; });
   closeBtn.addEventListener('click', function () { panel.hidden = true; });
+  siteOnBtn.addEventListener('click', siteTurnOn);
+  siteOffBtn.addEventListener('click', siteTurnOff);
   onAllBtn.addEventListener('click', function () {
     for (var i = 0; i < total; i += 1) onSet[files[i].url] = true;
     writeOn();
