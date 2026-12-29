@@ -1,26 +1,29 @@
 /*
- * Load test page script for file-check.html (opened from
+ * File test page script for file-check.html (opened from
  * https://glaxyias.github.io/offline.html?filecheck).
  *
- * scripts/build-offline.mjs writes file-check.html from the home page HTML.
- * No file is inlined and none is loaded at start: every stylesheet, script,
- * picture, font, and frame the home page asks for is held back, and the list
- * of those files (with the real size and SHA-256 of each) is put into
- * window.LOAD_TEST_FILES.
+ * scripts/build-offline.mjs writes file-check.html as the offline home page:
+ * every file is already in the page as a built-in copy (style sheets in
+ * <style data-nx-builtin> tags, scripts in inert text/plain blocks, data:
+ * pictures and fonts, the embedded runtime files served by the offline shim),
+ * so the page works at once with no network request.
  *
- * "Load next file" loads the next file for real from
- * https://glaxyias.github.io/, the way the home page's HTML loads it (a style
- * sheet link, a script tag, or a picture), or downloads it and compares size
- * and SHA-256 for files the page does not load through a tag (the page
- * itself, the calculator page, data files, the service worker, and files
- * that menus and popups open later). Font Awesome on cdnjs is loaded for real
- * with its link, but from another site, so its bytes are not compared.
- * Loaded files stay in the page, so the page looks and works more like the
- * full site as files are added. A file that fails to load, or arrives
- * changed, is marked BLOCKED. Nothing is requested until a button is pressed,
- * and ?loaded=N loads the first N files automatically.
+ * This script adds the Files menu. The menu lists every file the home page
+ * loads from https://glaxyias.github.io/ (window.LOAD_TEST_FILES). "Turn on"
+ * makes the page use the real file from the site instead of the built-in
+ * copy: the page reloads, this script first downloads the turned-on files
+ * with the cache off and compares size and SHA-256 with the real files, then
+ * loads each one the way the main site does (a style sheet link, a script
+ * tag, a picture, the calculator frame, or the address the page itself asks
+ * for). The offline shim serves a real file only after its bytes matched
+ * (window.__NX_FILE_TEST__.ok). A file whose request fails, gets an error
+ * status, or gets other bytes (for example a block page) is marked BLOCKED
+ * and named in the menu, and the page keeps using the built-in copy for it.
  *
- * Because files are added after the page has loaded, scripts that wait for
+ * The switches are kept in this tab (sessionStorage), so a reload remembers
+ * them. "Turn off" puts the built-in copy back.
+ *
+ * Because files are attached after the page has loaded, scripts that wait for
  * DOMContentLoaded are helped: once that event has already fired, a listener
  * for it runs straight away instead of never.
  */
@@ -28,14 +31,15 @@
   'use strict';
   var SITE = 'https://glaxyias.github.io';
   var TIMEOUT_MS = 20000;
+  var STORE_KEY = 'nxFileTestOn';
   var files = Array.isArray(window.LOAD_TEST_FILES) ? window.LOAD_TEST_FILES : [];
   var total = files.length;
-  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-  var knownPaths = {};
-  for (var k = 0; k < files.length; k += 1) {
-    var kp = files[k].url.split('?')[0].split('#')[0];
-    if (kp && kp.charAt(0) === '/') knownPaths[kp] = true;
-  }
+  var test = window.__NX_FILE_TEST__;
+  if (!test) { test = {}; window.__NX_FILE_TEST__ = test; }
+  if (!test.ok) test.ok = {};
+  // The true fetch, saved before the offline shim took window.fetch over.
+  var nativeFetch = null;
+  try { nativeFetch = test.fetch || (window.fetch ? window.fetch.bind(window) : null); } catch (e) { nativeFetch = null; }
 
   // Files are added after the page has loaded. Scripts that start on
   // DOMContentLoaded would never run, so such listeners run at once now.
@@ -54,29 +58,55 @@
     };
   } catch (e) {}
 
-  // A service worker would load files in the background; its file is loaded
-  // and checked with the other files instead.
-  try {
-    if (navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
-      navigator.serviceWorker.register = function () {
-        return Promise.reject(new Error('Load test: service workers are off.'));
-      };
-    }
-  } catch (e) {}
+  var fontAt = -1;
+  var pageFontAt = -1;
+  for (var fi = 0; fi < total; fi += 1) {
+    if (files[fi].kind === 'font' && fontAt === -1) fontAt = fi;
+    if (files[fi].path === 'study-styles/page-font.css') pageFontAt = fi;
+  }
 
-  var host = document.getElementById('nx-loadbar');
+  /* ---- the switches kept for this tab ---- */
+  var onSet = {};
+  function readOn() {
+    try {
+      var raw = JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]');
+      if (Array.isArray(raw)) {
+        for (var i = 0; i < raw.length; i += 1) onSet[String(raw[i])] = true;
+      }
+    } catch (e) {}
+  }
+  function writeOn() {
+    var list = [];
+    for (var key in onSet) {
+      if (Object.prototype.hasOwnProperty.call(onSet, key) && onSet[key]) list.push(key);
+    }
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  readOn();
+
+  var onAt = [];
+  var results = [];
+  var running = false;
+  var progressText = '';
+
+  /* ---- the Files menu ---- */
+  var host = document.createElement('div');
+  host.id = 'nx-filemenu';
+  document.body.appendChild(host);
   var root = null;
   try {
-    root = host && host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-  } catch (e) {
-    root = host;
-  }
-  if (!root) return;
+    root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+  } catch (e) { root = host; }
   try {
+    // The host takes no space and lets clicks through; the button and the
+    // panel inside the shadow root take clicks.
     host.style.setProperty('position', 'fixed', 'important');
     host.style.setProperty('left', '0', 'important');
-    host.style.setProperty('right', '0', 'important');
-    host.style.setProperty('bottom', '0', 'important');
+    host.style.setProperty('top', '0', 'important');
+    host.style.setProperty('width', '0', 'important');
+    host.style.setProperty('height', '0', 'important');
+    host.style.setProperty('overflow', 'visible', 'important');
+    host.style.setProperty('pointer-events', 'none', 'important');
     host.style.setProperty('z-index', '2147483647', 'important');
     host.style.setProperty('display', 'block', 'important');
     host.style.setProperty('margin', '0', 'important');
@@ -88,214 +118,222 @@
   root.innerHTML = [
     '<style>',
     '*{box-sizing:border-box}',
-    '.bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483647;pointer-events:auto;background:#120c1c;color:#f1eaff;border-top:2px solid #ff8a00;padding:9px 12px 11px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;box-shadow:0 -8px 24px rgba(0,0,0,.55)}',
-    '.bar[hidden]{display:none}',
-    '.pill{position:fixed;left:8px;bottom:8px;z-index:2147483647;pointer-events:auto;font:700 12px/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:7px 11px;border-radius:999px;border:1px solid #ff8a00;background:#120c1c;color:#ffb35c;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}',
-    '.pill[hidden]{display:none}',
-    '.top{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1100px;margin:0 auto 5px}',
-    '.topright{display:flex;align-items:center;gap:8px}',
-    'button.small{padding:5px 10px;font-size:12px;border-radius:8px}',
-    '.title{font-weight:800;color:#ffb35c;font-size:15px}',
-    '.count{font-weight:700;color:#d9cff0;font-size:13px}',
-    '.status{max-width:1100px;margin:0 auto 7px;padding:7px 10px;border-radius:8px;border:2px solid #4b3a6b;background:#1a1026;font-weight:700;font-size:14px;word-break:break-word}',
-    '.status.good{border-color:#46c27a;background:#10261a;color:#d4ffe4}',
-    '.status.bad{border-color:#ff6b6b;background:#3a1218;color:#ffd4d4}',
-    '.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1100px;margin:0 auto}',
-    'button{font:inherit;font-weight:700;padding:9px 15px;border-radius:10px;border:0;background:#ff8a00;color:#1b0e00;cursor:pointer}',
+    '.pill{position:fixed;left:10px;bottom:10px;z-index:2147483647;pointer-events:auto;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:9px 13px;border-radius:999px;border:1px solid #ff8a00;background:#120c1c;color:#ffb35c;box-shadow:0 4px 14px rgba(0,0,0,.55);cursor:pointer}',
+    '.panel{position:fixed;left:10px;bottom:54px;z-index:2147483647;pointer-events:auto;width:min(580px,calc(100vw - 20px));max-height:min(72vh,640px);display:flex;flex-direction:column;background:#120c1c;color:#f1eaff;border:2px solid #ff8a00;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.65);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow:hidden}',
+    '.panel[hidden]{display:none}',
+    '.head{padding:10px 12px 8px;border-bottom:1px solid #3a2b55}',
+    '.title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:#ffb35c;font-size:15px}',
+    '.summary{margin-top:6px;padding:7px 9px;border-radius:8px;border:2px solid #4b3a6b;background:#1a1026;font-weight:700;word-break:break-word}',
+    '.summary.good{border-color:#46c27a;background:#10261a;color:#d4ffe4}',
+    '.summary.bad{border-color:#ff6b6b;background:#3a1218;color:#ffd4d4}',
+    '.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+    'button{font:inherit;font-weight:700;padding:7px 11px;border-radius:9px;border:0;background:#ff8a00;color:#1b0e00;cursor:pointer}',
     'button.ghost{background:#2a1e3d;color:#f1eaff}',
     'button:disabled{opacity:.45;cursor:default}',
-    '.open{color:#ffb35c;font-weight:700;font-size:13px;text-decoration:underline;margin-left:4px}',
-    '.open[hidden]{display:none}',
-    '.log{max-width:1100px;margin:7px auto 0;max-height:56px;overflow-y:auto;font-size:12px;color:#c9bfe0}',
-    '.log[hidden]{display:none}',
-    '.log div{padding:1px 0;word-break:break-word}',
-    '.log .bad{color:#ff9c9c}',
-    '.log .ok{color:#9fe6b8}',
-    '@media (max-width:560px){.bar{padding:6px 8px 8px;font-size:13px}.title{font-size:12px}.count{font-size:11px}button.small{padding:4px 8px;font-size:11px}.status{margin-bottom:5px;padding:5px 8px;font-size:12px;line-height:1.3}.row{gap:5px}button{padding:7px 10px;font-size:13px}.open{font-size:11px;line-height:1.3;margin-left:0}.log{max-height:28px;font-size:11px;margin-top:5px}}',
+    '.list{overflow-y:auto;padding:2px 8px 8px}',
+    '.row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #241833}',
+    '.row:last-child{border-bottom:0}',
+    '.info{flex:1 1 auto;min-width:0}',
+    '.fname{font-weight:700;font-size:12.5px;word-break:break-all}',
+    '.fstate{font-size:11.5px;color:#c9bfe0;margin-top:1px;word-break:break-word}',
+    '.fstate.ok{color:#9fe6b8}',
+    '.fstate.bad{color:#ff9c9c}',
+    '.fstate.on{color:#ffd7a8}',
+    '.row.on .fname{color:#9fe6b8}',
+    '.row.blocked .fname{color:#ff9c9c}',
+    '.rowbtns{display:flex;gap:4px;flex:0 0 auto}',
+    'button.small{padding:5px 8px;font-size:11.5px;border-radius:8px}',
+    '@media (max-width:560px){.panel{left:6px;bottom:50px;width:calc(100vw - 12px);max-height:76vh}.pill{left:6px;bottom:6px;padding:7px 10px;font-size:12px}.row{padding:6px 2px}}',
     '</style>',
-    '<div class="bar">',
-    '  <div class="top"><span class="title">Load test for this device</span><span class="topright"><span class="count" id="count"></span><button type="button" id="min" class="ghost small" title="Hide this bar so you can use the page">Hide bar</button></span></div>',
-    '  <div class="status" id="status">Loading the list...</div>',
-    '  <div class="row">',
-    '    <button type="button" id="next">Load next file</button>',
-    '    <button type="button" id="all" class="ghost">Load all the rest</button>',
-    '    <a id="open" class="open" target="_blank" rel="noopener" hidden></a>',
+    '<button type="button" class="pill" id="files">Files</button>',
+    '<div class="panel" id="panel" hidden>',
+    '  <div class="head">',
+    '    <div class="title"><span>Files on this device</span><button type="button" class="ghost small" id="close">Close</button></div>',
+    '    <div class="summary" id="summary"></div>',
+    '    <div class="actions"><button type="button" class="small" id="on-all">Turn on all</button><button type="button" class="small ghost" id="off-all">Turn off all</button></div>',
     '  </div>',
-    '  <div class="log" id="log" hidden></div>',
-    '</div>',
-    '<button type="button" id="show" class="pill" hidden></button>'
+    '  <div class="list" id="list"></div>',
+    '</div>'
   ].join('');
   function el(id) {
     return (root.getElementById && root.getElementById(id)) || root.querySelector('#' + id);
   }
-  var statusEl = el('status');
-  var countEl = el('count');
-  var nextBtn = el('next');
-  var allBtn = el('all');
-  var openEl = el('open');
-  var logEl = el('log');
-  var barEl = root.querySelector('.bar');
-  var minBtn = el('min');
-  var showBtn = el('show');
+  var pill = el('files');
+  var panel = el('panel');
+  var summaryEl = el('summary');
+  var listEl = el('list');
+  var closeBtn = el('close');
+  var onAllBtn = el('on-all');
+  var offAllBtn = el('off-all');
 
-  var index = 0;
-  var okCount = 0;
-  var busy = false;
-  var auto = false;
-  var blocked = [];
-
-  function setStatus(text, cls) {
-    statusEl.textContent = text;
-    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  var rows = [];
+  for (var ri = 0; ri < total; ri += 1) {
+    var entry = files[ri];
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.setAttribute('data-at', String(ri));
+    var info = document.createElement('div');
+    info.className = 'info';
+    var nameEl = document.createElement('div');
+    nameEl.className = 'fname';
+    nameEl.textContent = entry.name;
+    var stateEl = document.createElement('div');
+    stateEl.className = 'fstate';
+    info.appendChild(nameEl);
+    info.appendChild(stateEl);
+    var btns = document.createElement('div');
+    btns.className = 'rowbtns';
+    var act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'small act';
+    var off = document.createElement('button');
+    off.type = 'button';
+    off.className = 'small ghost off';
+    off.textContent = 'Turn off';
+    off.hidden = true;
+    btns.appendChild(act);
+    btns.appendChild(off);
+    row.appendChild(info);
+    row.appendChild(btns);
+    listEl.appendChild(row);
+    (function (at, actBtn, offBtn) {
+      actBtn.addEventListener('click', function () { rowAction(at); });
+      offBtn.addEventListener('click', function () { turnOff(at); });
+    })(ri, act, off);
+    rows.push({ row: row, state: stateEl, act: act, off: off });
   }
 
-  function addLog(text, cls) {
-    var line = document.createElement('div');
-    line.className = cls || '';
-    line.textContent = text;
-    logEl.appendChild(line);
-    logEl.hidden = false;
-    logEl.scrollTop = logEl.scrollHeight;
+  function counts() {
+    var onOk = 0;
+    var blocked = 0;
+    for (var i = 0; i < total; i += 1) {
+      if (!onAt[i] || !results[i]) continue;
+      if (results[i].ok) onOk += 1;
+      else blocked += 1;
+    }
+    return { onOk: onOk, blocked: blocked };
+  }
+
+  /* What "on" means for a file, in plain words. Tag files (style sheets,
+     scripts, pictures), the page font, and the calculator frame are loaded
+     from the site by the page. Files the page asks for later get the real
+     file when it asks. The page itself and the service worker are only
+     checked (this page never loads them), and the calculator's own files are
+     loaded by the calculator page. */
+  function onText(entry) {
+    if (entry.kind === 'page' || entry.kind === 'worker') return 'On - checked. This page does not load it.';
+    if (entry.kind === 'frame' || entry.kind === 'font' || entry.attach) return 'On - real file from the site';
+    if (entry.path && entry.path.indexOf('math-lab/') === 0) return 'On - checked. The calculator page loads it.';
+    return 'On - checked. The page asks for it when needed.';
+  }
+
+  function renderRow(i) {
+    var entry = files[i];
+    var r = rows[i];
+    r.row.className = 'row';
+    r.act.disabled = false;
+    r.off.hidden = true;
+    if (!onAt[i]) {
+      r.state.textContent = entry.builtin === 'none' ? 'Off - the offline copy does not use it' : 'Off - using the offline copy';
+      r.state.className = 'fstate';
+      r.act.textContent = 'Turn on';
+    } else if (!results[i]) {
+      r.state.textContent = 'Turning on...';
+      r.state.className = 'fstate on';
+      r.act.textContent = 'Wait...';
+      r.act.disabled = true;
+    } else if (results[i].ok) {
+      r.row.className = 'row on';
+      r.state.textContent = onText(entry);
+      r.state.className = 'fstate ok';
+      r.act.textContent = 'Turn off';
+    } else {
+      r.row.className = 'row blocked';
+      r.state.textContent = 'BLOCKED - ' + results[i].why + '. Tell Buffy this file name.';
+      r.state.className = 'fstate bad';
+      r.act.textContent = 'Try again';
+      r.off.hidden = false;
+    }
+  }
+
+  function renderSummary() {
+    if (running) {
+      summaryEl.textContent = progressText || 'Turning on files...';
+      summaryEl.className = 'summary';
+      return;
+    }
+    var c = counts();
+    var blockedNames = [];
+    for (var i = 0; i < total; i += 1) {
+      if (onAt[i] && results[i] && !results[i].ok) blockedNames.push(files[i].name);
+    }
+    if (blockedNames.length) {
+      summaryEl.textContent = 'Finished. This device blocked ' + blockedNames.length + ' of ' + total + ' files: ' + blockedNames.join(', ') + '. Tell Buffy these file names. The page still works.';
+      summaryEl.className = 'summary bad';
+    } else if (c.onOk === total) {
+      summaryEl.textContent = 'Finished. All ' + total + ' files are on and passed the check. If the page still fails on this device, tell Buffy that too.';
+      summaryEl.className = 'summary good';
+    } else if (c.onOk > 0) {
+      summaryEl.textContent = 'Finished. ' + c.onOk + ' of ' + total + ' files are on and passed the check.';
+      summaryEl.className = 'summary good';
+    } else {
+      summaryEl.textContent = 'All ' + total + ' files are off. The page is using the offline copies.';
+      summaryEl.className = 'summary';
+    }
   }
 
   function updateUi() {
-    var done = index >= total;
-    nextBtn.disabled = busy || auto || done || !total;
-    allBtn.disabled = done || !total || (busy && !auto);
-    allBtn.textContent = auto ? 'Stop loading' : 'Load all the rest';
-    countEl.textContent = okCount + ' of ' + total + ' loaded' + (blocked.length ? ' - ' + blocked.length + ' blocked' : '');
-    if (okCount > 0 && index > 0) {
-      openEl.hidden = false;
-      // A fresh page stops at a blocked file, so with a blocked file in the
-      // list the link says "try again" instead of promising all are loaded.
-      openEl.textContent = blocked.length
-        ? 'Open fresh test page and try the first ' + index + ' ' + (index === 1 ? 'file' : 'files') + ' again'
-        : 'Open fresh test page with the first ' + index + ' ' + (index === 1 ? 'file' : 'files') + ' loaded';
-      openEl.href = location.pathname + '?loaded=' + index;
+    if (running) {
+      pill.textContent = 'Files - loading...';
     } else {
-      openEl.hidden = true;
+      var c = counts();
+      var parts = [];
+      if (c.onOk) parts.push(c.onOk + ' on');
+      if (c.blocked) parts.push(c.blocked + ' blocked');
+      pill.textContent = 'Files' + (parts.length ? ' (' + parts.join(', ') + ')' : '');
     }
-    showBtn.textContent = 'Show load test bar (' + okCount + ' of ' + total + ' loaded' + (blocked.length ? ', ' + blocked.length + ' blocked' : '') + ')';
-    syncBarSpace();
+    for (var i = 0; i < total; i += 1) renderRow(i);
+    renderSummary();
   }
 
-  // The page gets bottom padding equal to the open bar, so the bar never
-  // covers the end of the page; with the bar hidden there is none.
-  function syncBarSpace() {
-    var open = !barEl.hidden;
-    document.documentElement.setAttribute('data-nx-loadbar', open ? 'open' : 'closed');
-    if (!open) return;
-    var h = Math.ceil(barEl.getBoundingClientRect().height || 0);
-    if (h > 0) document.documentElement.style.setProperty('--nx-loadbar-h', h + 'px');
+  function reloadPage() {
+    try { location.reload(); } catch (e) {}
   }
-  function setBarOpen(open) {
-    barEl.hidden = !open;
-    showBtn.hidden = open;
-    syncBarSpace();
+  function turnOff(at) {
+    delete onSet[files[at].url];
+    writeOn();
+    reloadPage();
   }
-  minBtn.addEventListener('click', function () { setBarOpen(false); });
-  showBtn.addEventListener('click', function () { setBarOpen(true); });
-  window.addEventListener('resize', syncBarSpace);
-  if (typeof ResizeObserver === 'function') {
-    try { new ResizeObserver(syncBarSpace).observe(barEl); } catch (e) {}
+  function turnOn(at) {
+    onSet[files[at].url] = true;
+    writeOn();
+    reloadPage();
   }
+  function rowAction(at) {
+    if (onAt[at] && !results[at]) return; // still turning on
+    if (!onAt[at]) turnOn(at);
+    else if (results[at] && results[at].ok) turnOff(at);
+    else reloadPage(); // blocked: try again
+  }
+  pill.addEventListener('click', function () { panel.hidden = !panel.hidden; });
+  closeBtn.addEventListener('click', function () { panel.hidden = true; });
+  onAllBtn.addEventListener('click', function () {
+    for (var i = 0; i < total; i += 1) onSet[files[i].url] = true;
+    writeOn();
+    reloadPage();
+  });
+  offAllBtn.addEventListener('click', function () {
+    onSet = {};
+    writeOn();
+    reloadPage();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') panel.hidden = true;
+  });
 
+  /* ---- checking and loading the turned-on files ---- */
   function siteUrl(entry) {
     return /^https?:\/\//i.test(entry.url) ? entry.url : SITE + entry.url;
-  }
-
-  function pathOfUrl(raw) {
-    try {
-      var u = new URL(raw, SITE + '/');
-      return u.origin === SITE ? u.pathname : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /* True when the page itself has already loaded this file (for example a
-     script its scripts added on their own). Tags this script added are
-     skipped, so they do not count as the page's own. */
-  function pageAlreadyLoaded(selector, entry) {
-    var want = pathOfUrl(SITE + entry.url);
-    var nodes = document.querySelectorAll(selector);
-    for (var i = 0; i < nodes.length; i += 1) {
-      var n = nodes[i];
-      if (n.getAttribute('data-nx-owned') === '1') continue;
-      var raw = n.getAttribute('src') || n.getAttribute('href');
-      if (!raw) continue;
-      if (pathOfUrl(raw) === want) return true;
-    }
-    return false;
-  }
-
-  /* Takes a file back out of the page when it failed or timed out, so a slow
-     reply that comes later cannot run or show the file after it was reported
-     BLOCKED. */
-  function takeBack(target) {
-    try {
-      if (target.tagName === 'SCRIPT' && target.getAttribute('data-nx-owned') === '1') {
-        if (target.parentNode) target.parentNode.removeChild(target);
-        return;
-      }
-      if (target.tagName === 'LINK') target.removeAttribute('href');
-      else if (target.tagName === 'IMG') target.removeAttribute('src');
-    } catch (e) {}
-  }
-
-  function waitForLoad(target) {
-    return new Promise(function (resolve) {
-      var done = false;
-      var timer = setTimeout(function () {
-        finish({ ok: false, why: 'no answer after 20 seconds' });
-      }, TIMEOUT_MS);
-      function finish(result) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        target.removeEventListener('load', onLoad);
-        target.removeEventListener('error', onError);
-        if (!result.ok) takeBack(target);
-        resolve(result);
-      }
-      function onLoad() { finish({ ok: true }); }
-      function onError() { finish({ ok: false, why: 'the request failed' }); }
-      target.addEventListener('load', onLoad);
-      target.addEventListener('error', onError);
-    });
-  }
-
-  /* Turns a held-back <link> or <img> from the page into a real one. */
-  function activateElement(node) {
-    node.setAttribute('data-nx-owned', '1');
-    var wait = waitForLoad(node);
-    if (node.tagName === 'LINK') node.setAttribute('href', node.getAttribute('data-nx-href'));
-    else node.setAttribute('src', node.getAttribute('data-nx-src'));
-    return wait;
-  }
-
-  function attachElements(nodes) {
-    var waits = [];
-    for (var i = 0; i < nodes.length; i += 1) waits.push(activateElement(nodes[i]));
-    return Promise.all(waits).then(function (results) {
-      for (var j = 0; j < results.length; j += 1) {
-        if (!results[j].ok) return results[j];
-      }
-      return { ok: true };
-    });
-  }
-
-  /* Adds a script that the home page HTML does not have as a tag. Every tag
-     file the HTML has (style sheets, scripts, pictures) is already in the
-     page as a held tag, so only a script can need a new tag here. */
-  function attachNew(entry) {
-    if (entry.kind !== 'script') return Promise.resolve({ ok: false, why: 'could not find where to load it' });
-    var node = document.createElement('script');
-    node.setAttribute('data-nx-owned', '1');
-    var wait = waitForLoad(node);
-    node.src = siteUrl(entry);
-    document.body.appendChild(node);
-    return wait;
   }
 
   function sha256Hex(buffer) {
@@ -312,10 +350,13 @@
     return Promise.resolve('');
   }
 
-  /* Downloads the file with the cache off and compares its size and SHA-256
-     with the real file, so a block page or another changed reply is caught.
-     The timer stays on through the whole download. */
+  /* Downloads the real file with the cache off and compares its size and
+     SHA-256, so a block page or another changed reply is caught before the
+     file is used. The timer stays on through the whole download. */
   function verifyBytes(entry) {
+    // The Font Awesome style sheet is on another site; it is loaded for real
+    // with its link, and its bytes are not compared with a local copy.
+    if (entry.external) return Promise.resolve({ ok: true });
     if (!nativeFetch) return Promise.resolve({ ok: false, why: 'the request failed' });
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var settled = false;
@@ -334,7 +375,13 @@
         if (buffer.byteLength !== entry.bytes) return done({ ok: false, why: 'the reply was not the real file' });
         return sha256Hex(buffer).then(function (hex) {
           if (hex && entry.sha256 && hex !== entry.sha256) return done({ ok: false, why: 'the reply was not the real file' });
-          return done({ ok: true });
+          var result = { ok: true };
+          // The page-font style sheet names the page font file; keep its text
+          // so it can be used with the offline font while the font file is off.
+          if (entry.path === 'study-styles/page-font.css') {
+            try { result.text = new TextDecoder('utf-8').decode(buffer); } catch (e) {}
+          }
+          return done(result);
         });
       });
     }, function () {
@@ -356,118 +403,220 @@
     });
   }
 
-  function checkEntry(entry, at) {
-    // Only the files the home page HTML loads with a tag are loaded for real;
-    // the page itself, the calculator page, data files, the service worker,
-    // and the files menus and popups open later are downloaded and compared.
-    if (!entry.attach) return verifyBytes(entry);
-    var held = document.querySelectorAll('[data-nx-file="' + at + '"]');
-    if (held.length) {
-      return attachElements(held).then(function (result) {
-        if (!result.ok) return result;
-        if (entry.external) return { ok: true };
-        return verifyBytes(entry);
-      });
-    }
-    if (entry.external || entry.kind !== 'script') return Promise.resolve({ ok: false, why: 'could not find where to load it' });
-    if (pageAlreadyLoaded('script[src]', entry)) return verifyBytes(entry);
-    return attachNew(entry).then(function (result) {
-      if (!result.ok) return result;
-      return verifyBytes(entry);
-    });
-  }
-
-  function finishAll() {
-    if (blocked.length) {
-      var names = [];
-      for (var b = 0; b < blocked.length; b += 1) names.push(blocked[b].entry.name);
-      setStatus('Finished. This device blocked ' + names.length + ' of ' + total + ' files: ' + names.join(', ') + '. Tell Buffy these file names.', 'bad');
-    } else {
-      setStatus('Finished. All ' + total + ' files loaded fine. If the page still fails on this device, tell Buffy that too.', 'good');
-    }
-  }
-
-  function runOne() {
-    if (busy || index >= total) return Promise.resolve({ skipped: true });
-    var at = index;
-    var item = files[at];
-    busy = true;
-    updateUi();
-    setStatus('Loading file ' + (at + 1) + ' of ' + total + ': ' + item.name, '');
-    return Promise.resolve().then(function () {
-      return checkEntry(item, at);
-    }).catch(function () {
-      // An unexpected error must not leave the buttons disabled for good.
-      return { ok: false, why: 'something went wrong while loading it' };
-    }).then(function (result) {
-      busy = false;
-      index = at + 1;
-      if (result.ok) {
-        okCount += 1;
-        addLog((at + 1) + '. Loaded ' + item.name, 'ok');
-      } else {
-        blocked.push({ at: at, entry: item, why: result.why });
-        addLog((at + 1) + '. BLOCKED ' + item.name + ' - ' + result.why, 'bad');
-        if (auto) auto = false;
+  function waitForLoad(target) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        finish({ ok: false, why: 'no answer after 20 seconds' });
+      }, TIMEOUT_MS);
+      function finish(result) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        target.removeEventListener('load', onLoad);
+        target.removeEventListener('error', onError);
+        resolve(result);
       }
-      if (index >= total) finishAll();
-      else if (result.ok) setStatus('Loaded file ' + (at + 1) + ' of ' + total + ': ' + item.name, 'good');
-      else setStatus('BLOCKED (' + (at + 1) + ' of ' + total + '): ' + item.name + ' - ' + result.why + '. Tell Buffy this file name.', 'bad');
-      updateUi();
-      return result;
+      function onLoad() { finish({ ok: true }); }
+      function onError() { finish({ ok: false, why: 'the request failed' }); }
+      target.addEventListener('load', onLoad);
+      target.addEventListener('error', onError);
     });
   }
 
-  function runAuto(limit) {
-    if (auto || busy || index >= total) return;
-    auto = true;
+  /* ---- built-in copies (used while a file is off or blocked) ---- */
+  function builtinStyle(at) {
+    return document.querySelector('style[data-nx-builtin="' + at + '"]');
+  }
+  function activateBuiltinStyle(at) {
+    var node = builtinStyle(at);
+    if (!node) return;
+    // When the font file itself is turned on and the built-in page-font style
+    // sheet stays in use, point its @font-face at the real font on the site.
+    if (at === pageFontAt && fontAt !== -1 && onAt[fontAt] && results[fontAt] && results[fontAt].ok) {
+      node.textContent = node.textContent.replace(/url\("data:font\/woff2;base64,[^"]*"\)/g, 'url("' + siteUrl(files[fontAt]) + '")');
+    }
+    node.media = 'all';
+  }
+  function deactivateBuiltinStyle(at) {
+    var node = builtinStyle(at);
+    if (node) node.media = 'not all';
+  }
+  function runBuiltinScript(at) {
+    var block = document.querySelector('script[type="text/plain"][data-nx-builtin="' + at + '"]');
+    if (!block) return { ok: false, why: 'could not find where to load it' };
+    var s = document.createElement('script');
+    s.setAttribute('data-nx-builtin-run', String(at));
+    s.textContent = block.textContent;
+    document.body.appendChild(s);
+    return { ok: true };
+  }
+  function loadBuiltin(at) {
+    var entry = files[at];
+    if (entry.kind === 'style') {
+      activateBuiltinStyle(at);
+      return { ok: true };
+    }
+    if (entry.kind === 'script') return runBuiltinScript(at);
+    // A picture already shows its built-in copy; the calculator shows its
+    // offline note. Nothing else is needed.
+    return { ok: true };
+  }
+
+  /* ---- real files, loaded the way the main site loads them ---- */
+  function attachRealStyle(at) {
+    var link = document.querySelector('link[data-nx-file="' + at + '"]');
+    if (!link) return Promise.resolve({ ok: false, why: 'could not find where to load it' });
+    // The page-font style sheet names the page font file. While the font file
+    // is off (or blocked), use the real style sheet's text with the offline
+    // font copy in place of the site font address, so the site font file is
+    // not fetched without being turned on. The offline font copy is inside
+    // the built-in page-font style sheet.
+    var fontOk = fontAt !== -1 && onAt[fontAt] && results[fontAt] && results[fontAt].ok;
+    if (at === pageFontAt && !fontOk) {
+      var builtin = builtinStyle(at);
+      var css = (results[at] && results[at].text) || (builtin ? builtin.textContent : '');
+      var from = builtin ? /url\("(data:font\/woff2;base64,[^"]*)"\)/.exec(builtin.textContent) : null;
+      if (css && from) {
+        var style = document.createElement('style');
+        style.setAttribute('data-nx-real', String(at));
+        style.textContent = css.replace(/url\(\s*["']?[^"')]*\.woff2[^"')]*["']?\s*\)/gi, 'url("' + from[1] + '")');
+        if (link.parentNode) link.parentNode.insertBefore(style, link);
+        else document.head.appendChild(style);
+        return Promise.resolve({ ok: true });
+      }
+    }
+    var wait = waitForLoad(link);
+    link.href = siteUrl(files[at]);
+    return wait.then(function (res) {
+      if (!res.ok) { try { link.removeAttribute('href'); } catch (e) {} }
+      return res;
+    });
+  }
+  function attachRealScript(at) {
+    var s = document.createElement('script');
+    s.setAttribute('data-nx-real', String(at));
+    var wait = waitForLoad(s);
+    s.src = siteUrl(files[at]);
+    document.body.appendChild(s);
+    return wait.then(function (res) {
+      if (!res.ok) { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) {} }
+      return res;
+    });
+  }
+  function attachRealImage(at) {
+    var img = document.querySelector('img[data-nx-file="' + at + '"]');
+    if (!img) return Promise.resolve({ ok: false, why: 'could not find where to load it' });
+    var builtinSrc = img.getAttribute('src') || '';
+    var wait = waitForLoad(img);
+    img.src = siteUrl(files[at]);
+    return wait.then(function (res) {
+      if (!res.ok) { try { img.setAttribute('src', builtinSrc); } catch (e) {} }
+      return res;
+    });
+  }
+  function showRealFrame(at) {
+    var box = document.querySelector('[data-nx-frame-box="' + at + '"]');
+    var tpl = document.querySelector('template[data-nx-frame-tpl="' + at + '"]');
+    var note = document.querySelector('[data-nx-frame-note="' + at + '"]');
+    if (!box || !tpl || !tpl.content) return false;
+    var frame = tpl.content.querySelector('iframe');
+    if (!frame) return false;
+    var node = document.importNode(frame, true);
+    box.appendChild(node);
+    if (note) note.style.display = 'none';
+    box.style.display = '';
+    node.src = siteUrl(files[at]);
+    return true;
+  }
+
+  function runLoad() {
+    onAt = [];
+    results = [];
+    var onIdx = [];
+    for (var i = 0; i < total; i += 1) {
+      onAt[i] = Boolean(onSet[files[i].url]);
+      if (onAt[i]) onIdx.push(i);
+    }
+    running = true;
+    var checked = 0;
+    progressText = onIdx.length
+      ? 'Turning on ' + onIdx.length + ' ' + (onIdx.length === 1 ? 'file' : 'files') + '... checking ' + checked + ' of ' + onIdx.length
+      : 'Loading the offline copies...';
     updateUi();
-    (function advance() {
-      if (!auto || index >= total || (limit && index >= limit)) {
-        auto = false;
+
+    var checks = onIdx.map(function (at) {
+      return verifyBytes(files[at]).then(function (res) {
+        results[at] = res.ok ? { ok: true, text: res.text } : { ok: false, why: res.why || 'the request failed' };
+        checked += 1;
+        progressText = 'Turning on ' + onIdx.length + ' ' + (onIdx.length === 1 ? 'file' : 'files') + '... checked ' + checked + ' of ' + onIdx.length;
         updateUi();
-        return;
+        return results[at];
+      });
+    });
+
+    return Promise.all(checks).then(function () {
+      // Only files whose bytes matched are handed to the offline shim as real
+      // files; everything else keeps its built-in copy.
+      for (var k = 0; k < onIdx.length; k += 1) {
+        var at = onIdx[k];
+        if (results[at].ok && files[at].path) test.ok[files[at].path] = true;
       }
-      runOne().then(advance);
-    })();
+      // Walk the tag files in page order: built-in copy or real file. The
+      // calculator frame is not a tag file of the home page HTML, but it is
+      // shown in its place when its file is turned on and matched.
+      var attachOrder = [];
+      for (var a = 0; a < total; a += 1) {
+        if (files[a].attach || files[a].kind === 'frame') attachOrder.push(a);
+      }
+      function step(pos) {
+        if (pos >= attachOrder.length) return Promise.resolve();
+        var at = attachOrder[pos];
+        var entry = files[at];
+        var real = onAt[at] && results[at] && results[at].ok;
+        progressText = 'Loading ' + entry.name + '...';
+        updateUi();
+        if (!real) {
+          loadBuiltin(at);
+          return Promise.resolve().then(function () { return step(pos + 1); });
+        }
+        var work;
+        if (entry.kind === 'style') work = attachRealStyle(at);
+        else if (entry.kind === 'script') work = attachRealScript(at);
+        else if (entry.kind === 'image') work = attachRealImage(at);
+        else if (entry.kind === 'frame') work = Promise.resolve(showRealFrame(at) ? { ok: true } : { ok: false, why: 'could not find where to load it' });
+        else work = Promise.resolve(loadBuiltin(at));
+        return work.then(function (res) {
+          if (res && res.ok) {
+            results[at] = { ok: true };
+            if (entry.kind === 'style') deactivateBuiltinStyle(at);
+          } else {
+            results[at] = { ok: false, why: (res && res.why) || 'the request failed' };
+            if (entry.path) delete test.ok[entry.path];
+            loadBuiltin(at);
+          }
+          return step(pos + 1);
+        });
+      }
+      return step(0);
+    }).catch(function () {
+      // An unexpected error must not leave the menu stuck on "loading".
+    }).then(function () {
+      running = false;
+      updateUi();
+    });
   }
 
-  nextBtn.addEventListener('click', function () { runOne(); });
-  allBtn.addEventListener('click', function () {
-    if (auto) {
-      auto = false;
-      updateUi();
-      return;
-    }
-    runAuto(0);
-  });
-
-  // Resource errors from requests the page made on its own are noted in the log.
-  window.addEventListener('error', function (event) {
-    var t = event.target;
-    if (!t || !t.tagName) return;
-    if (t.getAttribute && t.getAttribute('data-nx-owned') === '1') return;
-    var raw = t.src || t.href || '';
-    if (!raw || raw.indexOf(SITE + '/') !== 0) return;
-    var path = raw.slice(SITE.length).split('#')[0];
-    if (!knownPaths[path.split('?')[0]]) return;
-    addLog('Page request failed: ' + path, 'bad');
-  }, true);
-
-  syncBarSpace();
+  /* ---- start: show the built-in copies, then turn on what is switched on ---- */
+  for (var si = 0; si < total; si += 1) {
+    if (files[si].attach && files[si].kind === 'style' && files[si].builtin === 'page') activateBuiltinStyle(si);
+  }
   if (!total) {
-    setStatus('The list of files is empty.', 'bad');
+    pill.textContent = 'Files';
+    summaryEl.textContent = 'The list of files is empty.';
     updateUi();
     return;
   }
-  setStatus('Nothing loaded yet. Press "Load next file".', '');
   updateUi();
-
-  var loadedParam = 0;
-  try { loadedParam = parseInt(new URLSearchParams(location.search).get('loaded') || '0', 10) || 0; } catch (e) { loadedParam = 0; }
-  if (loadedParam > 0) {
-    loadedParam = Math.min(loadedParam, total);
-    setStatus('Loading the first ' + loadedParam + ' ' + (loadedParam === 1 ? 'file' : 'files') + '...', '');
-    runAuto(loadedParam);
-  }
+  runLoad();
 })();
