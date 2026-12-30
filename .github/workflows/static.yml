@@ -22,8 +22,8 @@
 name: Deploy the Null X site to Pages
 
 on:
-  push:
-    branches: ["main"]
+  # push:
+    # branches: ["main"]
   workflow_dispatch:
 
 permissions:
