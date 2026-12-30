@@ -156,7 +156,7 @@ function guardGameAccount(request) {
     var url = new URL(request.url);
     var next = url.pathname + url.search;
     var target = new URL(
-      '/h/?nxauth=required&next=' + encodeURIComponent(next),
+      '/h/main.html?nxauth=required&next=' + encodeURIComponent(next),
       self.location.origin
     ).href;
     return Response.redirect(target, 302);

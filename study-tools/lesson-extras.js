@@ -136,7 +136,7 @@
     event.stopImmediatePropagation();
     if (!window.NXAuth || !window.NXAuth.isSignedIn()) {
       if (window.NXAuth) window.NXAuth.open('Sign in to continue.');
-      else window.location.assign((location.origin || '') + '/h/?nxauth=required&next=' + encodeURIComponent(url));
+      else window.location.assign((location.origin || '') + '/h/main.html?nxauth=required&next=' + encodeURIComponent(url));
       return;
     }
     window.location.assign(url);

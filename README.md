@@ -1,8 +1,8 @@
 # glaxyias.github.io
 
-The Null X site: https://glaxyias.github.io/h/ (no `/UBG` at the end). The
-main page lives at `/h/`; https://glaxyias.github.io/ sends the browser there
-at once.
+The Null X site: https://glaxyias.github.io/h/main.html (no `/UBG` at the
+end). The main page lives at `/h/main.html`; https://glaxyias.github.io/ and
+the old `/h/` address send the browser there at once.
 
 The readable HTML, CSS, and JavaScript files in this repository are the
 development source. They are never rewritten by the build. The deployable copy
@@ -26,10 +26,10 @@ On Windows, use `.venv\Scripts\python.exe` as the value of `PYTHON`.
 The build reads the source tree and writes only to `dist/`. It:
 
 1. Copies the site into `dist/` and leaves every source file untouched. The
-   main page (source `index.html`) is written to `dist/h/index.html` with its
-   local references made root-based, and `dist/index.html` becomes a small
-   page that sends the browser to `/h/` at once (keeping any query string
-   and `#hash`).
+   main page (source `main.html`) is written to `dist/h/main.html` with its
+   local references made root-based, and small redirect pages at
+   `dist/index.html`, `dist/main.html`, and `dist/h/index.html` send the
+   browser to `/h/main.html` at once (keeping any query string and `#hash`).
 2. Minifies and obfuscates the first-party JavaScript files. Scripts under
    300 bytes, and tiny inline scripts, are minified only because obfuscating
    trivial code adds overhead without hiding anything useful. The two embedded
@@ -104,9 +104,10 @@ for missing paths with a real 404 status). They live under `scripts/` so the
 production build never copies them into `dist/`. `scripts/tests/smoke.spec.mjs`
 checks:
 
-- the site root (`/` and `/index.html`) sends the browser to `/h/` and keeps
-  the query string and `#hash`;
-- the home page at `/h/` loads with its fonts, icons, and app scripts;
+- the site root (`/` and `/index.html`), `/main.html`, and the old `/h/`
+  address send the browser to `/h/main.html` and keep the query string and
+  `#hash`;
+- the home page at `/h/main.html` loads with its fonts, icons, and app scripts;
 - the System News modal, command palette, background picker, filters dialog,
   Library/Home switch, and small-screen menu open and close;
 - the service worker activates and controls the page after a reload;
@@ -200,7 +201,7 @@ smoke spec, `offline.spec.mjs`, `filecheck.spec.mjs`, and
 
 ## Offline single-file copy
 
-`npm run build:offline` reads `dist/h/index.html` (the main page; preview or
+`npm run build:offline` reads `dist/h/main.html` (the main page; preview or
 production) and writes `dist-offline/index.html`: the home page as one
 self-contained file of about 4.5 MiB that opens from `file://`, a USB stick,
 or any static host with no network access.
@@ -324,8 +325,9 @@ workflow**. The workflow:
 GitHub Pages must keep **Settings → Pages → Build and deployment → Source =
 GitHub Actions**. No backend, custom server, or paid hosting is needed. All
 existing relative asset paths are kept working. The main page is served at
-https://glaxyias.github.io/h/, and the site root https://glaxyias.github.io/
-sends the browser there at once.
+https://glaxyias.github.io/h/main.html, and the site root
+https://glaxyias.github.io/ and the old /h/ address send the browser there at
+once.
 
 You can also build by hand and push the generated files to any static host
 that serves the site at the domain root, but `dist/` is normally only an

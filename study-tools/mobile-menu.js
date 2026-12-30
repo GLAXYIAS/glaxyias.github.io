@@ -67,7 +67,7 @@
       if (s) s.click(); else window.location.href = '/preferences/preferences.html';
     } else if (what === 'home') {
       var h = document.getElementById('nav-home');
-      if (h) h.click(); else window.location.href = '/h/';
+      if (h) h.click(); else window.location.href = '/h/main.html';
     }
   });
 

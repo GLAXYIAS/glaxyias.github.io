@@ -31,7 +31,7 @@ test.describe('Null X offline single file', () => {
     const mainFiles = JSON.parse(manifestMatch[1]);
     const total = mainFiles.length;
     expect(total).toBeGreaterThan(20);
-    expect(mainFiles[0]).toMatchObject({ url: '/h/', path: 'h/index.html', kind: 'page', builtin: 'none' });
+    expect(mainFiles[0]).toMatchObject({ url: '/h/main.html', path: 'h/main.html', kind: 'page', builtin: 'none' });
     const paths = mainFiles.map((entry) => entry.path).filter(Boolean);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain('study-helper.js');

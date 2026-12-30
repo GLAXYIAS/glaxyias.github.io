@@ -2,7 +2,7 @@
 /**
  * Builds a single self-contained offline copy of the Null X home page.
  *
- * Input : dist/h/index.html (the main page of a production or preview build
+ * Input : dist/h/main.html (the main page of a production or preview build
  *         made by scripts/build-production.mjs)
  * Output: dist-offline/index.html
  *
@@ -67,10 +67,11 @@ const SHIM_FILE = path.join(ROOT, 'scripts', 'offline-shim.js');
 const CACHE_DIR = path.join(os.tmpdir(), 'nx-offline-cache');
 
 const FULL_SITE_URL = 'https://glaxyias.github.io/';
-// The main page of the site: dist/h/index.html is what
-// https://glaxyias.github.io/h/ serves. The site root sends the browser there.
-const MAIN_PAGE_REL = 'h/index.html';
-const MAIN_PAGE_URL = '/h/';
+// The main page of the site: dist/h/main.html is what
+// https://glaxyias.github.io/h/main.html serves. The site root and the old
+// /h/ address send the browser there.
+const MAIN_PAGE_REL = 'h/main.html';
+const MAIN_PAGE_URL = '/h/main.html';
 // The site's Cloud Sync server (lessons/_records/progress.js and
 // cloud-progress.js). Its /save and /load calls are the only outside requests
 // the offline page may make; a clean page load still makes none.
@@ -219,7 +220,7 @@ async function buildFontAwesomeCss() {
 
 function unpackProductionIndex(html) {
   const match = html.match(/<script\b[^>]*data-page-scramble="1"[^>]*>([\s\S]*?)<\/script>/i);
-  if (!match) throw new Error('dist/index.html has no packed page payload');
+  if (!match) throw new Error('the page has no packed page payload');
   const loader = match[1];
   const keyMatch = loader.match(/var\s+k\s*=\s*d\("([^"]+)"\)/);
   const dataMatch = loader.match(/,c\s*=\s*d\("([^"]+)"\)/);
@@ -466,7 +467,7 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
     }
   }
 
-  // 1. The main page itself: dist/h/index.html is what https://glaxyias.github.io/h/ serves.
+  // 1. The main page itself: dist/h/main.html is what https://glaxyias.github.io/h/main.html serves.
   const indexBytes = fs.readFileSync(path.join(DIST, MAIN_PAGE_REL));
   seen.add(MAIN_PAGE_REL);
   list.push({

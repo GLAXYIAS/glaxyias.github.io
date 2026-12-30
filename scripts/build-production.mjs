@@ -8,9 +8,10 @@
  *
  * Steps:
  *   1. Copy the site (minus build tooling) into dist/. The main page (source
- *      index.html) is published at h/index.html with its local references
- *      made root-based, and dist/index.html becomes a small page that sends
- *      the browser to /h/ at once (keeping any query string and #hash).
+ *      main.html) is published at h/main.html with its local references
+ *      made root-based, and small redirect pages at dist/index.html,
+ *      dist/main.html and dist/h/index.html send the browser to /h/main.html
+ *      at once (keeping any query string and #hash).
  *   2. Minify + obfuscate every JavaScript file; minify vendor runtimes.
  *   3. Bundle a few safe, self-contained script groups and rewrite those tags.
  *   4. Minify/obfuscate inline <script> and minify inline <style> blocks.
@@ -64,10 +65,14 @@ const PREVIEW_LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 const GATE_MESSAGE = 'L bozo. The code only works on my site.';
 const GATE_MARKER = 'data-nx-domain-gate="1"';
 
-// The main page lives at /h/ on the deployed site. Source index.html is built
-// as dist/h/index.html; dist/index.html sends the browser to /h/ at once.
-const HOME_PAGE_REL = 'h/index.html';
-const HOME_URL = '/h/';
+// The main page lives at /h/main.html on the deployed site. Source main.html
+// is built as dist/h/main.html; small redirect pages at index.html, main.html
+// and h/index.html send the browser to /h/main.html at once. The last one
+// keeps the old /h/ address working.
+const SOURCE_HOME_REL = 'main.html';
+const HOME_PAGE_REL = 'h/main.html';
+const HOME_URL = '/h/main.html';
+const REDIRECT_PAGES = ['index.html', 'main.html', 'h/index.html'];
 
 const PYTHON = process.env.PYTHON || 'python3';
 const OBFUSCATOR_SEED = 20261225;
@@ -346,7 +351,7 @@ function localRefToRel(htmlRel, rawRef) {
 }
 
 function relativeRef(fromHtmlRel, toRel) {
-  // The main page (h/index.html) keeps root-based references (see
+  // The main page (h/main.html) keeps root-based references (see
   // rewriteHomeRefsToRoot), so its new bundle tags use root-based paths too.
   if (fromHtmlRel === HOME_PAGE_REL) return '/' + toRel.replace(/^\.?\/+/, '');
   const fromDir = path.posix.dirname(fromHtmlRel);
@@ -379,14 +384,14 @@ function rootBasedRef(value) {
     return raw;
   }
   // The main page's relative paths resolve from the site root, so drop any
-  // leading ./ and ../ parts (../study-styles/x.css at /h/ is /study-styles/x.css).
+  // leading ./ and ../ parts (../study-styles/x.css at /h/main.html is /study-styles/x.css).
   return '/' + raw.replace(/^(?:\.\.?\/)+/, '');
 }
 
-/* The source main page (index.html) uses paths relative to the site root. At
- * /h/ those would point under /h/, so the copy published at h/index.html gets
- * root-based paths. Only real tag attributes are changed; script and style
- * text is skipped, and the source file is never written to. */
+/* The source main page (main.html) uses paths relative to the site root. At
+ * /h/main.html those would point under /h/, so the copy published at
+ * h/main.html gets root-based paths. Only real tag attributes are changed;
+ * script and style text is skipped, and the source file is never written to. */
 function rewriteHomeRefsToRoot(text) {
   const attrRe = /(\s(?:src|href|poster|data|action)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
   const edits = [];
@@ -402,9 +407,10 @@ function rewriteHomeRefsToRoot(text) {
   return applyEdits(text, edits);
 }
 
-/* The page served at the site root: it sends the browser to /h/ at once and
- * keeps the query string and the #hash (for example /?nxauth=required...). */
-function rootRedirectPage() {
+/* A small page that sends the browser to the main page at once and keeps the
+ * query string and the #hash (for example /?nxauth=required...). The build
+ * writes it at the site root, at /main.html and at the old /h/ address. */
+function mainPageRedirect() {
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -423,30 +429,32 @@ function rootRedirectPage() {
 }
 
 function publishHomePage() {
-  const rootIndex = path.join(DIST, 'index.html');
-  if (!fs.existsSync(rootIndex)) throw new Error('The site source has no index.html for the main page.');
-  const homeHtml = rewriteHomeRefsToRoot(fs.readFileSync(rootIndex, 'utf8'));
+  const sourceMain = path.join(DIST, SOURCE_HOME_REL);
+  if (!fs.existsSync(sourceMain)) throw new Error('The site source has no main.html for the main page.');
+  const homeHtml = rewriteHomeRefsToRoot(fs.readFileSync(sourceMain, 'utf8'));
   writeText(path.join(DIST, HOME_PAGE_REL), homeHtml);
-  fs.rmSync(rootIndex, { force: true });
-  writeText(rootIndex, rootRedirectPage());
+  fs.rmSync(sourceMain, { force: true });
+  for (const rel of REDIRECT_PAGES) writeText(path.join(DIST, rel), mainPageRedirect());
 }
 
 /* The page packer swaps every page's head and noscript for its standard
-   decoy, so the packed root redirect page gets its own no-JavaScript path to
-   the main page: a refresh and a visible link. Browsers with JavaScript run
-   the packed redirect, which also keeps the query string and the #hash. */
-const ROOT_NOSCRIPT = [
+   decoy, so each packed redirect page gets its own no-JavaScript path to the
+   main page: a refresh and a visible link. Browsers with JavaScript run the
+   packed redirect, which also keeps the query string and the #hash. */
+const REDIRECT_NOSCRIPT = [
   '<noscript>',
   `  <meta http-equiv="refresh" content="0; url=${HOME_URL}">`,
   `  <p>The main page moved to <a href="${HOME_URL}">glaxyias.github.io${HOME_URL}</a>.</p>`,
   '</noscript>',
 ].join('\n');
 
-function keepRootNoScriptFallback() {
-  const text = readText('index.html');
-  const next = text.replace(/<noscript>[\s\S]*?<\/noscript>/, ROOT_NOSCRIPT);
-  if (next === text) throw new Error('The packed root page has no noscript block for the main page fallback.');
-  writeText(path.join(DIST, 'index.html'), next);
+function keepRedirectNoScriptFallback() {
+  for (const rel of REDIRECT_PAGES) {
+    const text = readText(rel);
+    const next = text.replace(/<noscript>[\s\S]*?<\/noscript>/, REDIRECT_NOSCRIPT);
+    if (next === text) throw new Error(`The packed redirect page ${rel} has no noscript block for the main page fallback.`);
+    writeText(path.join(DIST, rel), next);
+  }
 }
 
 function collectScriptEntries(text) {
@@ -731,7 +739,7 @@ async function processInlineHtml(htmlRel, text) {
         logLevel: 'silent',
       });
     } catch (error) {
-      // The main page (h/index.html) has an old host-lock inline script with
+      // The main page (h/main.html) has an old host-lock inline script with
       // literal newlines inside a double-quoted string, so browsers throw a
       // SyntaxError and the script never runs. The production gate replaces
       // it. Drop it from dist (the source stays untouched); any other invalid
@@ -1087,8 +1095,8 @@ async function main() {
     skippedPackedPages: 0,
   };
 
-  if (!fs.existsSync(path.join(ROOT, 'index.html'))) {
-    throw new Error(`Source root does not look like the site: ${ROOT}`);
+  if (!fs.existsSync(path.join(ROOT, SOURCE_HOME_REL))) {
+    throw new Error(`Source root does not look like the site (no main.html): ${ROOT}`);
   }
   if (path.resolve(DIST) === path.resolve(ROOT) || path.basename(DIST) !== 'dist') {
     throw new Error('Refusing to build: output directory must be a separate dist/ folder.');
@@ -1165,8 +1173,8 @@ async function main() {
   }
   // The font step adds a style sheet link and a font preload using paths
   // relative to the page (for example ../study-styles/page-font.css). Keep
-  // the main page fully root-based so the same file works at /h/ and in the
-  // offline and file test builds.
+  // the main page fully root-based so the same file works at /h/main.html and
+  // in the offline and file test builds.
   writeText(path.join(DIST, HOME_PAGE_REL), rewriteHomeRefsToRoot(readText(HOME_PAGE_REL)));
 
   // 5. CSS minification (includes the generated page-font.css).
@@ -1203,8 +1211,8 @@ async function main() {
   stats.skippedPackedPages = htmlFiles.length - stats.packedPages;
   if (stats.packedPages <= 0) throw new Error('Page scrambling verification reported no pages.');
 
-  // 8b. The packed root page keeps a no-JavaScript path to the main page.
-  keepRootNoScriptFallback();
+  // 8b. The packed redirect pages keep a no-JavaScript path to the main page.
+  keepRedirectNoScriptFallback();
 
   // 9. Domain gate on every production HTML page (runs before any other script).
   const gateSource = buildGateSource(allowedHosts);

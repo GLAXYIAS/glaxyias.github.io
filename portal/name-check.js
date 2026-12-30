@@ -155,7 +155,7 @@
 
     say('Login successful! Redirecting...');
     setTimeout(function () {
-      window.location.href = '/h/';
+      window.location.href = '/h/main.html';
     }, 1500);
   }
 

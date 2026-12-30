@@ -158,7 +158,7 @@
           return next;
         }
       } catch (e) { /* ignore */ }
-      return '/h/';
+      return '/h/main.html';
     }
     return '';
   }
