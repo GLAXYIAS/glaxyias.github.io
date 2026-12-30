@@ -64,7 +64,7 @@
       var next = rawPath + (location.search || '');
       /* A game page can carry a <base href> pointing at a CDN, so the
          gate address must be absolute or the player lands on that CDN. */
-      location.replace((location.origin || '') + '/?nxauth=required&next=' + encodeURIComponent(next));
+      location.replace((location.origin || '') + '/h/?nxauth=required&next=' + encodeURIComponent(next));
     }
     caches.open('nx-auth-gate-v1').then(function (cache) {
       return cache.match(key);

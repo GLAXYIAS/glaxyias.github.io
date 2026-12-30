@@ -29,7 +29,6 @@ test.describe('Null X file test page: Use the real site', () => {
     expect(total).toBe(65);
     const byPath = (p) => mainFiles.find((entry) => entry.path === p);
     const frameEntry = mainFiles.find((entry) => entry.kind === 'frame');
-    const workerEntry = byPath('study-helper.js');
     const external = mainFiles.find((entry) => entry.external);
     const readReal = (entry) => fs.readFileSync(path.join(ROOT, 'dist', entry.path));
     const contentTypes = {
@@ -325,7 +324,7 @@ test.describe('Null X file test page: Use the real site', () => {
       expect(await page.evaluate(() => fetch('https://apithingy.jlsniperelite4.workers.dev/network-status').then(() => 'ok', () => 'blocked'))).toBe('blocked');
       expect(await visible('#nx-auth-gate')).toBe(false);
       expect(await page.evaluate(() => [...document.querySelectorAll('style[data-nx-builtin]')].every((s) => s.media === 'all'))).toBe(true);
-      await expectOfflineToast(page, 'a[href="surveys/index.html"]:visible');
+      await expectOfflineToast(page, 'a[href="/surveys/index.html"]:visible');
       expect(state.pageErrors).toEqual([]);
       expect(unexpectedConsole()).toEqual([]);
     } finally {

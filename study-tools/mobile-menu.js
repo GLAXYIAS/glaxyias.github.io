@@ -64,10 +64,10 @@
       }
     } else if (what === 'settings') {
       var s = document.getElementById('settingsBtn');
-      if (s) s.click(); else window.location.href = 'preferences/preferences.html';
+      if (s) s.click(); else window.location.href = '/preferences/preferences.html';
     } else if (what === 'home') {
       var h = document.getElementById('nav-home');
-      if (h) h.click(); else window.location.href = 'index.html';
+      if (h) h.click(); else window.location.href = '/h/';
     }
   });
 

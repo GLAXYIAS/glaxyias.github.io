@@ -1791,7 +1791,7 @@
     }
     var link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = 'study-styles/extra-features.css';
+    link.href = '/study-styles/extra-features.css';
     link.setAttribute('data-nxup-style', '');
     document.head.appendChild(link);
   }

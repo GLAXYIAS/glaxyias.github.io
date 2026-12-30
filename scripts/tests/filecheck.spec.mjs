@@ -31,7 +31,7 @@ test.describe('Null X offline single file', () => {
     const mainFiles = JSON.parse(manifestMatch[1]);
     const total = mainFiles.length;
     expect(total).toBeGreaterThan(20);
-    expect(mainFiles[0]).toMatchObject({ url: '/', path: 'index.html', kind: 'page', builtin: 'none' });
+    expect(mainFiles[0]).toMatchObject({ url: '/h/', path: 'h/index.html', kind: 'page', builtin: 'none' });
     const paths = mainFiles.map((entry) => entry.path).filter(Boolean);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain('study-helper.js');
@@ -290,7 +290,7 @@ test.describe('Null X offline single file', () => {
       await expect.poll(() => preview.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
       await page.keyboard.press('Escape');
       await expect(page.locator('#nx-bg-modal')).toBeHidden();
-      await expectOfflineToast(page, 'a[href="surveys/index.html"]:visible');
+      await expectOfflineToast(page, 'a[href="/surveys/index.html"]:visible');
       const fetchResult = await page.evaluate(() => fetch('https://example.com/offline-check').then(() => 'ok', () => 'blocked'));
       expect(fetchResult).toBe('blocked');
       expect(state.pageErrors).toEqual([]);

@@ -1869,7 +1869,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
 </style>
 </head>
 <body>
-<a href="/" class="back-btn" id="nx-back-btn">&larr; Back To Home</a>
+<a href="/h/" class="back-btn" id="nx-back-btn">&larr; Back To Home</a>
 <div id="back-btn-hint">Right-click the button to choose its position or Custom drag.</div>
 <div id="back-btn-menu" role="menu" aria-label="Back button position">
   <div class="menu-title">Button Position</div>
@@ -1926,7 +1926,7 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
   var GAME_EST = ${JSON.stringify(gameEstimate)};
   var GAME_KEY = '${gameKeyJs}';
   var LOAD_TIMES_KEY = 'nx_load_times_v1';
-  var HOME_TARGET = '/';
+  var HOME_TARGET = '/h/';
   var POS_KEY = 'nx_back_btn_pos';
 
   var backBtn = document.getElementById('nx-back-btn');
@@ -2218,7 +2218,8 @@ iframe { width: 100%; height: 100vh; border: 0; display: block; background: #000
     skipCloseWarnSoon();
     var sameUrl = false;
     try {
-      sameUrl = ((window.location.pathname === '/' || window.location.pathname === '/index.html') &&
+      sameUrl = ((window.location.pathname === '/h/' || window.location.pathname === '/h/index.html' ||
+        window.location.pathname === '/' || window.location.pathname === '/index.html') &&
         !window.location.search && !window.location.hash);
     } catch (e) {}
     try {
@@ -3233,7 +3234,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           Array.from(wrap.querySelectorAll('a')).forEach((a) => {
             const label = (a.textContent || '').replace(/\s+/g, ' ').trim();
-            if (/return home/i.test(label) || a.getAttribute('href') === '../index.html' || a.getAttribute('href') === '/index.html' || a.getAttribute('href') === '/') a.style.display = 'none';
+            if (/return home/i.test(label) || a.getAttribute('href') === '../index.html' || a.getAttribute('href') === '/index.html' || a.getAttribute('href') === '/' || a.getAttribute('href') === '/h/' || a.getAttribute('href') === '/h/index.html') a.style.display = 'none';
           });
 
           box.innerHTML = '';

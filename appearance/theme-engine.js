@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sec.style.setProperty('display', 'block', 'important');
         sec.innerHTML =
           '<h2 style="margin-top:0;color:#fff;font-family:sans-serif;">Calculator</h2>' +
-          '<iframe src="math-lab/index.html" title="Calculator" ' +
+          '<iframe src="/math-lab/index.html" title="Calculator" ' +
           'style="width:100%;height:calc(100vh - 160px);min-height:520px;border:1px solid rgba(255,138,0,0.35);' +
           'border-radius:8px;background:#000;"></iframe>';
       }

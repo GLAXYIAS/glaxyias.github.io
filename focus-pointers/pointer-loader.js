@@ -29,7 +29,7 @@
         if (known && known.src) return known.src.replace(/[^/]+$/, '');
         const path = window.location.pathname || '';
         if (/\/(?:preferences|study-groups|student-profile)\//i.test(path)) return '../focus-pointers/';
-        return 'focus-pointers/';
+        return '/focus-pointers/';
     }
 
     const BASE = getBasePath();

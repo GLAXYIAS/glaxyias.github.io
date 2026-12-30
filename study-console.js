@@ -970,7 +970,7 @@
     });
     $("#nx-version")?.addEventListener("click", async () => {
       try {
-        const data = await (await fetch("version.json", { cache: "no-store" })).json();
+        const data = await (await fetch("/version.json", { cache: "no-store" })).json();
         alert("Version: " + (data.version || JSON.stringify(data)));
       } catch {
         toast("Could not load version.json", "error");
@@ -982,7 +982,7 @@
         nav.click();
         toast("Calculator opened", "success");
       } else {
-        location.href = "math-lab/index.html";
+        location.href = "/math-lab/index.html";
       }
     });
     $("#nx-scroll-top")?.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));

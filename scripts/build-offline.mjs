@@ -2,8 +2,8 @@
 /**
  * Builds a single self-contained offline copy of the Null X home page.
  *
- * Input : dist/index.html (a production or preview build made by
- *         scripts/build-production.mjs)
+ * Input : dist/h/index.html (the main page of a production or preview build
+ *         made by scripts/build-production.mjs)
  * Output: dist-offline/index.html
  *
  * The offline file opens with zero network requests. It works when opened
@@ -67,6 +67,10 @@ const SHIM_FILE = path.join(ROOT, 'scripts', 'offline-shim.js');
 const CACHE_DIR = path.join(os.tmpdir(), 'nx-offline-cache');
 
 const FULL_SITE_URL = 'https://glaxyias.github.io/';
+// The main page of the site: dist/h/index.html is what
+// https://glaxyias.github.io/h/ serves. The site root sends the browser there.
+const MAIN_PAGE_REL = 'h/index.html';
+const MAIN_PAGE_URL = '/h/';
 // The site's Cloud Sync server (lessons/_records/progress.js and
 // cloud-progress.js). Its /save and /load calls are the only outside requests
 // the offline page may make; a clean page load still makes none.
@@ -402,11 +406,11 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
     }
   }
 
-  function addTags(html, baseDir) {
+  function addTags(html, baseDir, isMainPage) {
     if (!html) return;
     // Tags inside the home page load for real; tags of the calculator page,
     // which is not attached, are only downloaded and compared.
-    const attach = baseDir === '';
+    const attach = Boolean(isMainPage);
     const tagRe = /<(script|link|img|iframe|source)\b([^>]*)>/gi;
     let match;
     while ((match = tagRe.exec(html))) {
@@ -462,13 +466,13 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
     }
   }
 
-  // 1. The main page itself: dist/index.html is what https://glaxyias.github.io/ serves.
-  const indexBytes = fs.readFileSync(path.join(DIST, 'index.html'));
-  seen.add('index.html');
+  // 1. The main page itself: dist/h/index.html is what https://glaxyias.github.io/h/ serves.
+  const indexBytes = fs.readFileSync(path.join(DIST, MAIN_PAGE_REL));
+  seen.add(MAIN_PAGE_REL);
   list.push({
-    url: '/',
-    path: 'index.html',
-    name: 'index.html (the main page)',
+    url: MAIN_PAGE_URL,
+    path: MAIN_PAGE_REL,
+    name: MAIN_PAGE_REL + ' (the main page)',
     kind: 'page',
     bytes: indexBytes.length,
     sha256: sha256(indexBytes),
@@ -476,9 +480,9 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
 
   // 2. What the main page's HTML asks for, in page order. The packed page
   //    stores the head markup, the head scripts, and the body separately.
-  addTags(headMarkup, '');
-  addTags(headScripts, '');
-  addTags(bodyHtml, '');
+  addTags(headMarkup, 'h', true);
+  addTags(headScripts, 'h', true);
+  addTags(bodyHtml, 'h', true);
 
   // 3. The calculator page in the main page's iframe loads its own files.
   //    That page is packed like the home page, so unpack it before scanning.
@@ -492,7 +496,7 @@ function collectMainSiteFiles(headMarkup, headScripts, bodyHtml) {
     } catch {
       /* not a packed page: scan the HTML as it is */
     }
-    addTags(scanHtml, 'math-lab');
+    addTags(scanHtml, 'math-lab', false);
     addRef('graphing-engine.py', 'data', 'math-lab', false); // fetched by math-lab/graphing.js
   }
 
@@ -716,11 +720,11 @@ function buildFileCheckPage(payload, mainFiles, faCss, shim, embedded) {
 }
 
 async function main() {
-  if (!fs.existsSync(path.join(DIST, 'index.html'))) {
-    fail('dist/index.html is missing. Run "npm run build" or "npm run build:preview" first.');
+  if (!fs.existsSync(path.join(DIST, MAIN_PAGE_REL))) {
+    fail(`dist/${MAIN_PAGE_REL} (the main page) is missing. Run "npm run build" or "npm run build:preview" first.`);
   }
 
-  const sourceHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const sourceHtml = fs.readFileSync(path.join(DIST, MAIN_PAGE_REL), 'utf8');
   if (/data-nx-domain-gate/.test(sourceHtml)) notes.push('removed the production host gate from the head');
   const payload = unpackProductionIndex(sourceHtml);
   const headMarkup = payload.m;

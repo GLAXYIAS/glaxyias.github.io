@@ -7,7 +7,10 @@
  * there. Source files are never written to.
  *
  * Steps:
- *   1. Copy the site (minus build tooling) into dist/.
+ *   1. Copy the site (minus build tooling) into dist/. The main page (source
+ *      index.html) is published at h/index.html with its local references
+ *      made root-based, and dist/index.html becomes a small page that sends
+ *      the browser to /h/ at once (keeping any query string and #hash).
  *   2. Minify + obfuscate every JavaScript file; minify vendor runtimes.
  *   3. Bundle a few safe, self-contained script groups and rewrite those tags.
  *   4. Minify/obfuscate inline <script> and minify inline <style> blocks.
@@ -60,6 +63,11 @@ const PRODUCTION_HOSTS = ['glaxyias.github.io'];
 const PREVIEW_LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 const GATE_MESSAGE = 'L bozo. The code only works on my site.';
 const GATE_MARKER = 'data-nx-domain-gate="1"';
+
+// The main page lives at /h/ on the deployed site. Source index.html is built
+// as dist/h/index.html; dist/index.html sends the browser to /h/ at once.
+const HOME_PAGE_REL = 'h/index.html';
+const HOME_URL = '/h/';
 
 const PYTHON = process.env.PYTHON || 'python3';
 const OBFUSCATOR_SEED = 20261225;
@@ -115,6 +123,7 @@ const COPY_EXCLUDE_TOP = new Set([
   '.github',
   'node_modules',
   'dist',
+  'dist-offline',
   'scripts',
   '.venv',
   'venv',
@@ -337,6 +346,9 @@ function localRefToRel(htmlRel, rawRef) {
 }
 
 function relativeRef(fromHtmlRel, toRel) {
+  // The main page (h/index.html) keeps root-based references (see
+  // rewriteHomeRefsToRoot), so its new bundle tags use root-based paths too.
+  if (fromHtmlRel === HOME_PAGE_REL) return '/' + toRel.replace(/^\.?\/+/, '');
   const fromDir = path.posix.dirname(fromHtmlRel);
   let rel = path.posix.relative(fromDir === '.' ? '' : fromDir, toRel);
   if (!rel) rel = path.posix.basename(toRel);
@@ -356,6 +368,68 @@ function applyEdits(text, edits) {
     out = out.slice(0, edit.start) + edit.replacement + out.slice(edit.end);
   }
   return out;
+}
+
+/* ----------------------------------------------------------------- Home page */
+
+function rootBasedRef(value) {
+  const raw = String(value);
+  if (!raw || raw.startsWith('#') || raw.startsWith('?') || raw.startsWith('/') ||
+      /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) {
+    return raw;
+  }
+  // The main page's relative paths resolve from the site root, so drop any
+  // leading ./ and ../ parts (../study-styles/x.css at /h/ is /study-styles/x.css).
+  return '/' + raw.replace(/^(?:\.\.?\/)+/, '');
+}
+
+/* The source main page (index.html) uses paths relative to the site root. At
+ * /h/ those would point under /h/, so the copy published at h/index.html gets
+ * root-based paths. Only real tag attributes are changed; script and style
+ * text is skipped, and the source file is never written to. */
+function rewriteHomeRefsToRoot(text) {
+  const attrRe = /(\s(?:src|href|poster|data|action)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
+  const edits = [];
+  for (const tag of iterTags(text)) {
+    if (tag.close) continue;
+    const openTag = tag.openTag.replace(attrRe, (all, pre, dq, sq) => {
+      const quote = dq !== undefined ? '"' : "'";
+      const value = dq !== undefined ? dq : sq;
+      return pre + quote + rootBasedRef(value) + quote;
+    });
+    if (openTag !== tag.openTag) edits.push({ start: tag.start, end: tag.end, replacement: openTag });
+  }
+  return applyEdits(text, edits);
+}
+
+/* The page served at the site root: it sends the browser to /h/ at once and
+ * keeps the query string and the #hash (for example /?nxauth=required...). */
+function rootRedirectPage() {
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '  <meta charset="utf-8">',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+    '  <title>Page moved</title>',
+    `  <script>window.location.replace(${JSON.stringify(HOME_URL)} + window.location.search + window.location.hash);</script>`,
+    `  <noscript><meta http-equiv="refresh" content="0; url=${HOME_URL}"></noscript>`,
+    '</head>',
+    '<body>',
+    `  <p>The main page moved to <a href="${HOME_URL}">glaxyias.github.io${HOME_URL}</a>.</p>`,
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+function publishHomePage() {
+  const rootIndex = path.join(DIST, 'index.html');
+  if (!fs.existsSync(rootIndex)) throw new Error('The site source has no index.html for the main page.');
+  const homeHtml = rewriteHomeRefsToRoot(fs.readFileSync(rootIndex, 'utf8'));
+  writeText(path.join(DIST, HOME_PAGE_REL), homeHtml);
+  fs.rmSync(rootIndex, { force: true });
+  writeText(rootIndex, rootRedirectPage());
 }
 
 function collectScriptEntries(text) {
@@ -640,11 +714,12 @@ async function processInlineHtml(htmlRel, text) {
         logLevel: 'silent',
       });
     } catch (error) {
-      // index.html has an old host-lock inline script with literal newlines
-      // inside a double-quoted string, so browsers throw a SyntaxError and the
-      // script never runs. The production gate replaces it. Drop it from dist
-      // (the source stays untouched); any other invalid inline JS fails builds.
-      if (htmlRel === 'index.html' && /SITE LOCKED/.test(trimmed) && /var ALLOWED\s*=/.test(trimmed)) {
+      // The main page (h/index.html) has an old host-lock inline script with
+      // literal newlines inside a double-quoted string, so browsers throw a
+      // SyntaxError and the script never runs. The production gate replaces
+      // it. Drop it from dist (the source stays untouched); any other invalid
+      // inline JS fails builds.
+      if (htmlRel === HOME_PAGE_REL && /SITE LOCKED/.test(trimmed) && /var ALLOWED\s*=/.test(trimmed)) {
         pageCounts.invalidLegacy += 1;
         edits.push({ start: tag.start, end: close.end, replacement: '' });
         continue;
@@ -1010,6 +1085,7 @@ async function main() {
   fs.rmSync(DIST, { recursive: true, force: true });
   console.log('Copying source files into dist/ (source tree stays untouched)...');
   copySite(ROOT, DIST);
+  publishHomePage();
 
   const htmlFiles = walkRelFiles().filter((rel) => rel.endsWith('.html'));
   const jsFiles = walkRelFiles().filter((rel) => rel.endsWith('.js'));
@@ -1070,6 +1146,11 @@ async function main() {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+  // The font step adds a style sheet link and a font preload using paths
+  // relative to the page (for example ../study-styles/page-font.css). Keep
+  // the main page fully root-based so the same file works at /h/ and in the
+  // offline and file test builds.
+  writeText(path.join(DIST, HOME_PAGE_REL), rewriteHomeRefsToRoot(readText(HOME_PAGE_REL)));
 
   // 5. CSS minification (includes the generated page-font.css).
   await processCssFiles(cssFiles);

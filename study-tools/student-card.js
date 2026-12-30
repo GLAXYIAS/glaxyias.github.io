@@ -9,7 +9,7 @@
   'use strict';
 
   var WORKER = 'https://apithingy.jlsniperelite4.workers.dev';
-  var DEFAULT_PFP = 'pictures/student-avatar.png';
+  var DEFAULT_PFP = '/pictures/student-avatar.png';
   var RECOVERY_SALT = 'nullx-recovery-v1';
   var QUESTIONS = [
     'What was the name of your first pet?',
@@ -138,8 +138,8 @@
     noteEl.id = 'profile-guest-note';
     noteEl.style.cssText = 'color:#a5a0b5;font-size:13px;line-height:1.6;margin:0;';
     noteEl.innerHTML = 'You are not signed in yet. ' +
-      '<a href="portal/sign-in.html" style="color:#b98cff;font-weight:600;">Sign in</a> to set your avatar and bio, ' +
-      'or <a href="student-profile/profile.html" style="color:#b98cff;font-weight:600;">open the full profile page</a>.';
+      '<a href="/portal/sign-in.html" style="color:#b98cff;font-weight:600;">Sign in</a> to set your avatar and bio, ' +
+      'or <a href="/student-profile/profile.html" style="color:#b98cff;font-weight:600;">open the full profile page</a>.';
     var card = section.querySelector('.profile-card');
     if (card) card.appendChild(noteEl);
   }

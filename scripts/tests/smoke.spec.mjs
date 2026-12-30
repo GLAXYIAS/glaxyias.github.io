@@ -18,11 +18,27 @@ const SECONDARY_PAGES = [
 ];
 
 test.describe('Null X production build', () => {
+  test('the site root sends the browser to /h/ at once', async ({ page }) => {
+    // The main page lives at /h/. The root address and /index.html send the
+    // browser there and keep any query string and #hash.
+    for (const [from, to] of [
+      ['/', '/h/'],
+      ['/index.html', '/h/'],
+      ['/?from=root&x=1#top', '/h/?from=root&x=1#top'],
+    ]) {
+      await page.goto(from, { waitUntil: 'load' });
+      await expect(page, `${from} did not send the browser to ${to}`).toHaveURL(BASE_URL + to);
+      await expect(page).toHaveTitle('Null X');
+      await expect(page.locator('#heroSection')).toBeVisible();
+    }
+  });
+
   test('home page loads with its fonts and app scripts', async ({ page }) => {
     const monitor = trackPage(page);
-    monitor.setPath('/');
-    const response = await page.goto('/', { waitUntil: 'load' });
+    monitor.setPath('/h/');
+    const response = await page.goto('/h/', { waitUntil: 'load' });
     expect(response.status()).toBe(200);
+    await expect(page).toHaveURL(BASE_URL + '/h/');
     await expect(page).toHaveTitle('Null X');
     await expect(page.locator('#heroSection')).toBeVisible();
     await expect(page.locator('#nav-games')).toBeVisible();
@@ -45,13 +61,13 @@ test.describe('Null X production build', () => {
     expect(app.cloudSave).toBe('function');
     expect(app.devtools).toBe('object');
 
-    await monitor.expectClean('/');
+    await monitor.expectClean('/h/');
   });
 
   test('home page key interactions work', async ({ page }) => {
     const monitor = trackPage(page);
-    monitor.setPath('/');
-    await page.goto('/', { waitUntil: 'load' });
+    monitor.setPath('/h/');
+    await page.goto('/h/', { waitUntil: 'load' });
     await expect(page).toHaveTitle('Null X');
 
     // System News modal opens and closes with Escape.
@@ -100,13 +116,13 @@ test.describe('Null X production build', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#nx-mobile-menu')).toBeHidden();
 
-    await monitor.expectClean('/');
+    await monitor.expectClean('/h/');
   });
 
   test('service worker activates and controls the page after reload', async ({ page }) => {
     const monitor = trackPage(page);
-    monitor.setPath('/');
-    await page.goto('/', { waitUntil: 'load' });
+    monitor.setPath('/h/');
+    await page.goto('/h/', { waitUntil: 'load' });
     const ready = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return { error: 'serviceWorker is not available' };
       try {
@@ -126,7 +142,8 @@ test.describe('Null X production build', () => {
     await page.reload({ waitUntil: 'load' });
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     await expect(page).toHaveTitle('Null X');
-    await monitor.expectClean('/');
+    await expect(page).toHaveURL(BASE_URL + '/h/');
+    await monitor.expectClean('/h/');
   });
 
   test('preferences toggle saves and survives reload', async ({ page }) => {
@@ -211,7 +228,7 @@ test.describe('Null X production build', () => {
       ['/student-handbook/agreement.html', '/student-handbook/student-agreement.html'],
       ['/preferences/options-classic.html', '/preferences/options.html'],
       ['/preferences/preferences-classic.html', '/preferences/preferences.html'],
-      ['/student-profile/profile-classic.html', '/index.html'],
+      ['/student-profile/profile-classic.html', '/h/'],
     ];
     for (const [from, to] of ALIASES) {
       await test.step(from, async () => {
@@ -286,10 +303,10 @@ test.describe('Null X production build', () => {
         monitor.setPath(startPath);
         try {
           await page.goto(startPath, { waitUntil: 'load' });
-          await expect(page).toHaveURL(BASE_URL + '/index.html');
+          await expect(page).toHaveURL(BASE_URL + '/h/');
           await expect(page).toHaveTitle('Null X');
           await page.waitForTimeout(600);
-          monitor.setPath('/index.html');
+          monitor.setPath('/h/');
           await monitor.expectClean(startPath);
         } finally {
           monitor.dispose();

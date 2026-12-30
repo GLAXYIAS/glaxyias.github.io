@@ -155,7 +155,7 @@ test.describe('Null X offline single file', () => {
 
     // A link to another page explains that the offline copy has the home page
     // only, instead of opening a missing file.
-    await expectOfflineToast(page, 'a[href="surveys/index.html"]:visible');
+    await expectOfflineToast(page, 'a[href="/surveys/index.html"]:visible');
 
     // The page's own fetch helper refuses the network.
     const fetchResult = await page.evaluate(() => fetch('https://example.com/offline-check').then(() => 'ok', () => 'blocked'));
