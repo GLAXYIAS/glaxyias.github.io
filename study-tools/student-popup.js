@@ -2,7 +2,7 @@
  * Home-page profile modal shell.
  *
  * Opens the panel, keeps focus contained and closes it again. The panel content
- * is the profile card already present in index.html, filled by
+ * is the profile card already present in main.html, filled by
  * study-tools/student-card.js. The old iframe that loaded student-profile/profile.html (and
  * bounced to the login page when signed out) is gone.
  */

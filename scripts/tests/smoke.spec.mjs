@@ -38,6 +38,23 @@ test.describe('Null X production build', () => {
     }
   });
 
+  test('the redirect pages reach the main page without JavaScript', async ({ browser }) => {
+    // Packed redirect pages keep a noscript refresh so visitors with
+    // JavaScript off still reach /h/main.html from every old address.
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL: BASE_URL });
+    const page = await context.newPage();
+    try {
+      for (const from of ['/', '/index.html', '/main.html', '/h/', '/h/index.html']) {
+        await page.goto(from, { waitUntil: 'load' });
+        await expect(page, `${from} did not send the browser to /h/main.html without JavaScript`).toHaveURL(
+          BASE_URL + '/h/main.html'
+        );
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test('home page loads with its fonts and app scripts', async ({ page }) => {
     const monitor = trackPage(page);
     monitor.setPath('/h/main.html');

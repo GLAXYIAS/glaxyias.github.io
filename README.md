@@ -92,8 +92,10 @@ python3 -m http.server 3000 --directory dist
 ```
 
 The source files at the repository root have no production gate, so normal
-local development (for example `python3 -m http.server --directory .`) keeps
-working.
+local development keeps working: for example run
+`python3 -m http.server --directory .` and open
+`http://localhost:8000/main.html` (there is no source `index.html`; the build
+creates the redirect pages).
 
 ## Browser smoke tests
 
@@ -106,7 +108,7 @@ checks:
 
 - the site root (`/` and `/index.html`), `/main.html`, and the old `/h/`
   address send the browser to `/h/main.html` and keep the query string and
-  `#hash`;
+  `#hash` (and reach it with JavaScript off);
 - the home page at `/h/main.html` loads with its fonts, icons, and app scripts;
 - the System News modal, command palette, background picker, filters dialog,
   Library/Home switch, and small-screen menu open and close;

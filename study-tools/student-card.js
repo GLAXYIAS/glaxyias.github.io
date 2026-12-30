@@ -1,7 +1,7 @@
 /**
  * Profile card controller for the home-page Profile panel.
  *
- * The card markup already lives in index.html (#profileSection). This script
+ * The card markup already lives in main.html (#profileSection). This script
  * moves it into the modal, removes the old iframe element, and fills it from the
  * same Cloudflare endpoint the profile page uses. No nested document is created.
  */
