@@ -154,6 +154,10 @@ test.describe('Null X file test page: Use the real site', () => {
       const unexpectedConsole = () => state.consoleErrors.filter(
         (text) => !ALLOWED_CONSOLE_ERRORS.some((re) => re.test(text))
           && !/Content Security Policy|Refused to/.test(text)
+          // A dropped download logs a browser error even when the file check
+          // tries the file again and it then loads. The "Files (65 on)" state
+          // that every section waits for proves all the files loaded.
+          && !/Failed to load resource: net::ERR_FAILED/.test(text)
       );
       const clearLog = () => { state.consoleErrors.length = 0; state.pageErrors.length = 0; };
 

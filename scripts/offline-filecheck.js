@@ -40,6 +40,10 @@
   var ON_SITE = false;
   try { ON_SITE = location.origin === SITE; } catch (e) {}
   var TIMEOUT_MS = 20000;
+  // A dropped or cut-off download is tried again before a file is called
+  // blocked, so one bad moment on the network does not fail the check.
+  var RETRY_COUNT = 2;
+  var RETRY_PAUSE = 300;
   var STORE_KEY = 'nxFileTestOn';
   var SITE_KEY = 'nxFileTestConnect';
   var files = Array.isArray(window.LOAD_TEST_FILES) ? window.LOAD_TEST_FILES : [];
@@ -419,7 +423,7 @@
   /* Downloads the real file with the cache off and compares its size and
      SHA-256, so a block page or another changed reply is caught before the
      file is used. The timer stays on through the whole download. */
-  function verifyBytes(entry) {
+  function verifyOnce(entry) {
     // The Font Awesome style sheet is on another site; it is loaded for real
     // with its link, and its bytes are not compared with a local copy.
     if (entry.external) return Promise.resolve({ ok: true });
@@ -467,6 +471,22 @@
       clearTimeout(timer);
       return done(result || { ok: false, why: 'the request failed' });
     });
+  }
+  function verifyBytes(entry) {
+    return verifyTry(entry, RETRY_COUNT);
+  }
+  function verifyTry(entry, left) {
+    return verifyOnce(entry).then(function (result) {
+      if (result.ok || left <= 0) return result;
+      // A wrong HTTP answer (for example a block page) will not change on a
+      // second try; a dropped or cut-off download can.
+      if (/^the server answered /.test(result.why || '')) return result;
+      return pause(RETRY_PAUSE).then(function () { return verifyTry(entry, left - 1); });
+    });
+  }
+
+  function pause(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
 
   function waitForLoad(target) {
@@ -530,7 +550,8 @@
   }
 
   /* ---- real files, loaded the way the main site loads them ---- */
-  function attachRealStyle(at) {
+  function attachRealStyle(at, left) {
+    var triesLeft = typeof left === 'number' ? left : RETRY_COUNT;
     var link = document.querySelector('link[data-nx-file="' + at + '"]');
     if (!link) return Promise.resolve({ ok: false, why: 'could not find where to load it' });
     // The page-font style sheet names the page font file. While the font file
@@ -555,30 +576,38 @@
     var wait = waitForLoad(link);
     link.href = siteUrl(files[at]);
     return wait.then(function (res) {
-      if (!res.ok) { try { link.removeAttribute('href'); } catch (e) {} }
-      return res;
+      if (res.ok) return res;
+      try { link.removeAttribute('href'); } catch (e) {}
+      if (triesLeft <= 0) return res;
+      return pause(RETRY_PAUSE).then(function () { return attachRealStyle(at, triesLeft - 1); });
     });
   }
-  function attachRealScript(at) {
+  function attachRealScript(at, left) {
+    var triesLeft = typeof left === 'number' ? left : RETRY_COUNT;
     var s = document.createElement('script');
     s.setAttribute('data-nx-real', String(at));
     var wait = waitForLoad(s);
     s.src = siteUrl(files[at]);
     document.body.appendChild(s);
     return wait.then(function (res) {
-      if (!res.ok) { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) {} }
-      return res;
+      if (res.ok) return res;
+      try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) {}
+      if (triesLeft <= 0) return res;
+      return pause(RETRY_PAUSE).then(function () { return attachRealScript(at, triesLeft - 1); });
     });
   }
-  function attachRealImage(at) {
+  function attachRealImage(at, left) {
+    var triesLeft = typeof left === 'number' ? left : RETRY_COUNT;
     var img = document.querySelector('img[data-nx-file="' + at + '"]');
     if (!img) return Promise.resolve({ ok: false, why: 'could not find where to load it' });
     var builtinSrc = img.getAttribute('src') || '';
     var wait = waitForLoad(img);
     img.src = siteUrl(files[at]);
     return wait.then(function (res) {
-      if (!res.ok) { try { img.setAttribute('src', builtinSrc); } catch (e) {} }
-      return res;
+      if (res.ok) return res;
+      try { img.setAttribute('src', builtinSrc); } catch (e) {}
+      if (triesLeft <= 0) return res;
+      return pause(RETRY_PAUSE).then(function () { return attachRealImage(at, triesLeft - 1); });
     });
   }
   function showRealFrame(at) {

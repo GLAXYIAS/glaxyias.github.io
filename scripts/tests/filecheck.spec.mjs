@@ -489,7 +489,9 @@ test.describe('Null X offline single file', () => {
 
       // Every listed file was called the right way: turned-on files with a
       // download that was compared, tag files also with a request of their
-      // own kind, and the three blocked files with the one failed download.
+      // own kind, and the three blocked files with failed downloads only.
+      // A dropped or changed download is tried twice more before the file is
+      // called blocked; a wrong HTTP answer (403) is not tried again.
       for (const entry of mainFiles) {
         const mine = requests.filter((item) => item.entry === entry);
         const types = JSON.stringify(mine.map((item) => item.type));
@@ -510,7 +512,7 @@ test.describe('Null X offline single file', () => {
         expect(mine.length, entry.name + ' ' + types).toBeGreaterThan(0);
         expect(mine[0].type, entry.name + ' ' + types).toBe('fetch');
         if (blockedSorted.includes(entry)) {
-          expect(types, entry.name).toBe('["fetch"]');
+          expect(types, entry.name).toBe(entry === blockedStatus ? '["fetch"]' : '["fetch","fetch","fetch"]');
         } else if (entry === frameEntry) {
           expect(types, entry.name).toBe('["fetch","document"]');
         } else if (entry.attach || entry.kind === 'font') {
