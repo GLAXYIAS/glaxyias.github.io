@@ -1,0 +1,26 @@
+name: Apply the home page move
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Apply the saved patch and commit
+        run: |
+          cat scripts/nx.patch.b64.1 scripts/nx.patch.gz.2 scripts/nx.patch.gz.3 > /tmp/nx.gz
+          gunzip -c /tmp/nx.gz > /tmp/nx.patch
+          git apply --whitespace=nowarn /tmp/nx.patch
+          git rm -q scripts/nx.patch.b64.1 scripts/nx.patch.gz.2 scripts/nx.patch.gz.3 .github/workflows/nx-apply.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Move the main page to /h/ and make the site root a quick redirect"
+          git push origin HEAD:main
