@@ -413,7 +413,6 @@ function rootRedirectPage() {
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
     '  <title>Page moved</title>',
     `  <script>window.location.replace(${JSON.stringify(HOME_URL)} + window.location.search + window.location.hash);</script>`,
-    `  <noscript><meta http-equiv="refresh" content="0; url=${HOME_URL}"></noscript>`,
     '</head>',
     '<body>',
     `  <p>The main page moved to <a href="${HOME_URL}">glaxyias.github.io${HOME_URL}</a>.</p>`,
@@ -430,6 +429,24 @@ function publishHomePage() {
   writeText(path.join(DIST, HOME_PAGE_REL), homeHtml);
   fs.rmSync(rootIndex, { force: true });
   writeText(rootIndex, rootRedirectPage());
+}
+
+/* The page packer swaps every page's head and noscript for its standard
+   decoy, so the packed root redirect page gets its own no-JavaScript path to
+   the main page: a refresh and a visible link. Browsers with JavaScript run
+   the packed redirect, which also keeps the query string and the #hash. */
+const ROOT_NOSCRIPT = [
+  '<noscript>',
+  `  <meta http-equiv="refresh" content="0; url=${HOME_URL}">`,
+  `  <p>The main page moved to <a href="${HOME_URL}">glaxyias.github.io${HOME_URL}</a>.</p>`,
+  '</noscript>',
+].join('\n');
+
+function keepRootNoScriptFallback() {
+  const text = readText('index.html');
+  const next = text.replace(/<noscript>[\s\S]*?<\/noscript>/, ROOT_NOSCRIPT);
+  if (next === text) throw new Error('The packed root page has no noscript block for the main page fallback.');
+  writeText(path.join(DIST, 'index.html'), next);
 }
 
 function collectScriptEntries(text) {
@@ -1185,6 +1202,9 @@ async function main() {
   stats.packedPages = verifiedMatch ? Number(verifiedMatch[1]) : 0;
   stats.skippedPackedPages = htmlFiles.length - stats.packedPages;
   if (stats.packedPages <= 0) throw new Error('Page scrambling verification reported no pages.');
+
+  // 8b. The packed root page keeps a no-JavaScript path to the main page.
+  keepRootNoScriptFallback();
 
   // 9. Domain gate on every production HTML page (runs before any other script).
   const gateSource = buildGateSource(allowedHosts);
