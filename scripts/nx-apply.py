@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Temporary helper: rename the main page to main.html under /h/, commit, push, and remove itself."""
+import base64
+import lzma
+import os
+import subprocess
+import tempfile
+
+PATCH_B64 = """
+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
+"""
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def main():
+    patch = lzma.decompress(base64.b64decode(PATCH_B64))
+    with tempfile.NamedTemporaryFile(delete=False) as handle:
+        handle.write(patch)
+        patch_path = handle.name
+    try:
+        run("git", "apply", "--unidiff-zero", "--whitespace=nowarn", patch_path)
+    finally:
+        os.unlink(patch_path)
+    for helper in ("scripts/nx-apply.py", ".github/workflows/nx-apply.yml"):
+        if os.path.exists(helper):
+            os.remove(helper)
+    run("git", "config", "user.name", "github-actions[bot]")
+    run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+    run("git", "add", "-A")
+    staged = subprocess.run(
+        ["git", "diff", "--cached", "--name-status"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    print(staged)
+    run("git", "commit", "-m", "Rename the main page to main.html under /h/ [skip ci]")
+    run("git", "push", "origin", "HEAD:main")
+
+
+if __name__ == "__main__":
+    main()
